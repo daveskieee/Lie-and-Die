@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://traps/gravity_zone.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_zone"]
+size = Vector3(12, 9, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_zone"]
+size = Vector3(12, 9, 3)
+
+[node name="GravityZone" type="Area3D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape_zone")
+
+[node name="FieldMesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_zone")

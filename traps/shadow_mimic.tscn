@@ -1,0 +1,50 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://traps/shadow_mimic.gd" id="1_script"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_ghost"]
+radius = 0.4
+height = 1.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_ghost"]
+albedo_color = Color(0.08, 0.04, 0.14, 0.85)
+transparency = 1
+emission_enabled = true
+emission = Color(0.55, 0.1, 0.85, 1)
+emission_energy_multiplier = 0.9
+
+[sub_resource type="CapsuleMesh" id="Mesh_ghost"]
+material = SubResource("Mat_ghost")
+radius = 0.4
+height = 1.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_eyes"]
+albedo_color = Color(1, 0.12, 0.25, 1)
+emission_enabled = true
+emission = Color(1, 0.1, 0.2, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="Mesh_eyes"]
+material = SubResource("Mat_eyes")
+size = Vector3(0.44, 0.18, 0.56)
+
+[node name="ShadowMimic" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="GhostArea" type="Area3D" parent="."]
+visible = false
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GhostArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("CapsuleShape_ghost")
+disabled = true
+
+[node name="BodyMesh" type="MeshInstance3D" parent="GhostArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("Mesh_ghost")
+
+[node name="EyeMesh" type="MeshInstance3D" parent="GhostArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.98, 0)
+mesh = SubResource("Mesh_eyes")

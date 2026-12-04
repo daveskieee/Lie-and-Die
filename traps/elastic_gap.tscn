@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://traps/elastic_gap.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_ledge"]
+size = Vector3(4, 1, 2.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ledge"]
+size = Vector3(4, 1, 2.6)
+
+[node name="ElasticGap" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="LedgeBody" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="LedgeBody"]
+shape = SubResource("BoxShape_ledge")
+
+[node name="LedgeMesh" type="MeshInstance3D" parent="LedgeBody"]
+mesh = SubResource("BoxMesh_ledge")

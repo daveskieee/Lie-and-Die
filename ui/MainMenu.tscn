@@ -1,0 +1,220 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://ui/title_diorama.gd" id="2_diorama"]
+[ext_resource type="PackedScene" path="res://ui/JournalUI.tscn" id="3_journal"]
+[ext_resource type="PackedScene" path="res://ui/SettingsMenu.tscn" id="4_settings"]
+[ext_resource type="PackedScene" path="res://ui/ShopUI.tscn" id="5_shop"]
+[ext_resource type="PackedScene" path="res://ui/LeaderboardUI.tscn" id="6_lb"]
+
+[node name="MainMenu" type="Node"]
+script = ExtResource("1_menu")
+
+[node name="TitleDiorama" type="Node3D" parent="."]
+script = ExtResource("2_diorama")
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="MenuRoot" type="VBoxContainer" parent="UILayer"]
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 68.0
+offset_top = -255.0
+offset_right = 490.0
+offset_bottom = 225.0
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="LogoBox" type="HBoxContainer" parent="UILayer/MenuRoot"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LieLabel" type="Label" parent="UILayer/MenuRoot/LogoBox"]
+layout_mode = 2
+text = "LIE"
+
+[node name="AmpLabel" type="Label" parent="UILayer/MenuRoot/LogoBox"]
+layout_mode = 2
+text = "&"
+
+[node name="DieLabel" type="Label" parent="UILayer/MenuRoot/LogoBox"]
+layout_mode = 2
+text = "DIE"
+
+[node name="TaglineLabel" type="Label" parent="UILayer/MenuRoot"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.90, 0.98, 1)
+theme_override_font_sizes/font_size = 16
+text = "TRUST NOTHING. SURVIVE EVERYTHING."
+
+[node name="Buttons" type="VBoxContainer" parent="UILayer/MenuRoot"]
+layout_mode = 2
+theme_override_constants/separation = 13
+
+[node name="PlayButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(390, 56)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 22
+text = "PLAY  //  1-1 FIRST STEPS"
+alignment = 0
+
+[node name="LevelSelectButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(345, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 17
+text = "STAGES  (100 LEVELS)"
+alignment = 0
+
+[node name="ShopButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(325, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 17
+text = "SHOP  (SKINS & AURAS)"
+alignment = 0
+
+[node name="RankButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(305, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 17
+text = "GLOBAL RANKINGS"
+alignment = 0
+
+[node name="JournalButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(285, 42)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 16
+text = "TRAP FIELD GUIDE"
+alignment = 0
+
+[node name="SettingsButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(270, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 18
+text = "SETTINGS"
+alignment = 0
+
+[node name="ResetButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(230, 40)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 14
+text = "RESET SAVE"
+alignment = 0
+
+[node name="StatsBar" type="PanelContainer" parent="UILayer"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 68.0
+offset_top = -62.0
+offset_right = 560.0
+offset_bottom = -20.0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="UILayer/StatsBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="StatsLabel" type="Label" parent="UILayer/StatsBar/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "DEATHS: 0   //   STAGES: 1/10   //   TRAPS LOGGED: 0/10"
+
+[node name="LevelSelectOverlay" type="Control" parent="UILayer"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dimmer" type="ColorRect" parent="UILayer/LevelSelectOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.80)
+
+[node name="Center" type="CenterContainer" parent="UILayer/LevelSelectOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="UILayer/LevelSelectOverlay/Center"]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="UILayer/LevelSelectOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 22
+
+[node name="VBox" type="VBoxContainer" parent="UILayer/LevelSelectOverlay/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="Label" parent="UILayer/LevelSelectOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "WORLD 1 — EMERALD WORKSHOP"
+horizontal_alignment = 1
+
+[node name="WorldTabs" type="HBoxContainer" parent="UILayer/LevelSelectOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="LevelGrid" type="GridContainer" parent="UILayer/LevelSelectOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 5
+
+[node name="WarningLabel" type="Label" parent="UILayer/LevelSelectOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.44, 0.46, 1)
+theme_override_font_sizes/font_size = 15
+text = "Hover a stage to read the safety disclaimer."
+horizontal_alignment = 1
+
+[node name="CloseLevelsButton" type="Button" parent="UILayer/LevelSelectOverlay/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(210, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BACK"
+
+[node name="JournalUI" parent="UILayer" instance=ExtResource("3_journal")]
+
+[node name="SettingsMenu" parent="UILayer" instance=ExtResource("4_settings")]
+
+[node name="ShopUI" parent="UILayer" instance=ExtResource("5_shop")]
+
+[node name="LeaderboardUI" parent="UILayer" instance=ExtResource("6_lb")]
+
+[node name="TransitionVeil" type="ColorRect" parent="UILayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.04, 0.05, 0.08, 1)

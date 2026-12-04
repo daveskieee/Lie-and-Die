@@ -1,0 +1,173 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/splash_intro.gd" id="1_splash"]
+
+[node name="SplashIntro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_splash")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.09, 1)
+
+[node name="CenterSplash" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SplashVBox" type="VBoxContainer" parent="CenterSplash"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="LogoHolder" type="HBoxContainer" parent="CenterSplash/SplashVBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="LieLabel" type="Label" parent="CenterSplash/SplashVBox/LogoHolder"]
+layout_mode = 2
+text = "LIE"
+
+[node name="AmpLabel" type="Label" parent="CenterSplash/SplashVBox/LogoHolder"]
+layout_mode = 2
+text = "&"
+
+[node name="DieLabel" type="Label" parent="CenterSplash/SplashVBox/LogoHolder"]
+layout_mode = 2
+text = "DIE"
+
+[node name="TaglineLabel" type="Label" parent="CenterSplash/SplashVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 20
+text = "TRUST NOTHING. SURVIVE EVERYTHING."
+horizontal_alignment = 1
+
+[node name="SkipHint" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -46.0
+offset_right = 180.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.65, 0.70, 0.82, 0.65)
+theme_override_font_sizes/font_size = 13
+text = "TAP OR PRESS ANY KEY TO SKIP"
+horizontal_alignment = 1
+
+[node name="RegistrationCenter" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RegPanel" type="PanelContainer" parent="RegistrationCenter"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="RegistrationCenter/RegPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 26
+
+[node name="VBox" type="VBoxContainer" parent="RegistrationCenter/RegPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="RegistrationCenter/RegPanel/Margin/VBox"]
+layout_mode = 2
+text = "PLAYER REGISTRATION"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="RegistrationCenter/RegPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.80, 0.90, 1)
+theme_override_font_sizes/font_size = 14
+text = "Enter your name & age to join the Global Rankings!"
+horizontal_alignment = 1
+
+[node name="NameRow" type="HBoxContainer" parent="RegistrationCenter/RegPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="RegistrationCenter/RegPanel/Margin/VBox/NameRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Player Name"
+
+[node name="NameInput" type="LineEdit" parent="RegistrationCenter/RegPanel/Margin/VBox/NameRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 16
+placeholder_text = "e.g. Daveskiii"
+
+[node name="AgeRow" type="HBoxContainer" parent="RegistrationCenter/RegPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="RegistrationCenter/RegPanel/Margin/VBox/AgeRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Age"
+
+[node name="AgeSpin" type="SpinBox" parent="RegistrationCenter/RegPanel/Margin/VBox/AgeRow"]
+custom_minimum_size = Vector2(140, 42)
+layout_mode = 2
+min_value = 5.0
+max_value = 99.0
+value = 18.0
+
+[node name="ErrorLabel" type="Label" parent="RegistrationCenter/RegPanel/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.34, 0.38, 1)
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+
+[node name="EnterButton" type="Button" parent="RegistrationCenter/RegPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "ENTER THE GAUNTLET"
+
+[node name="Veil" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.04, 0.07, 1)

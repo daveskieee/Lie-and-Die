@@ -1,0 +1,40 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://traps/z_pop_wall.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_wall"]
+size = Vector3(1.4, 4, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall"]
+size = Vector3(1.4, 4, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape_push"]
+size = Vector3(1.7, 4.1, 2.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_shadow"]
+size = Vector3(1.4, 0.12, 2.2)
+
+[node name="ZPopWall" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WallBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallBody"]
+shape = SubResource("BoxShape_wall")
+
+[node name="WallMesh" type="MeshInstance3D" parent="WallBody"]
+mesh = SubResource("BoxMesh_wall")
+
+[node name="PushArea" type="Area3D" parent="WallBody"]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallBody/PushArea"]
+shape = SubResource("BoxShape_push")
+
+[node name="WarningShadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.92, 0)
+mesh = SubResource("BoxMesh_shadow")

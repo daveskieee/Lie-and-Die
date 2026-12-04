@@ -1,0 +1,312 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
+[ext_resource type="PackedScene" path="res://ui/JournalUI.tscn" id="2_journal"]
+[ext_resource type="PackedScene" path="res://ui/SettingsMenu.tscn" id="3_settings"]
+[ext_resource type="PackedScene" path="res://ui/TouchControls.tscn" id="4_touch"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_fake"]
+bg_color = Color(0.95, 0.72, 0.14, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.68, 0.16, 0.15, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud")
+
+[node name="TopBar" type="PanelContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 54.0
+grow_horizontal = 2
+
+[node name="Margin" type="MarginContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="TopBar/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="LevelLabel" type="Label" parent="TopBar/Margin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "1-1 First Steps — Grassland"
+
+[node name="CoinsLabel" type="Label" parent="TopBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.18, 1)
+theme_override_font_sizes/font_size = 20
+text = "Coins: 0"
+
+[node name="DeathsLabel" type="Label" parent="TopBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.36, 0.40, 1)
+theme_override_font_sizes/font_size = 20
+text = "Deaths: 0"
+
+[node name="BestLabel" type="Label" parent="TopBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.80, 0.22, 1)
+theme_override_font_sizes/font_size = 20
+text = "Best: --"
+
+[node name="JournalTopButton" type="Button" parent="TopBar/Margin/HBox"]
+layout_mode = 2
+focus_mode = 0
+text = "Field Guide (Tab)"
+
+[node name="PauseButton" type="Button" parent="TopBar/Margin/HBox"]
+layout_mode = 2
+focus_mode = 0
+text = "Pause (Esc)"
+
+[node name="ControlsHint" type="Label" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -34.0
+offset_right = 680.0
+offset_bottom = -10.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.98, 0.94, 0.84, 0.82)
+theme_override_font_sizes/font_size = 14
+text = "A/D or Arrows: Move  |  Space/W/Up: Jump & Double Jump  |  R: Retry  |  Tab: Journal  |  Esc: Rest"
+
+[node name="TauntPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 72.0
+offset_right = 260.0
+offset_bottom = 130.0
+grow_horizontal = 2
+
+[node name="Margin" type="MarginContainer" parent="TauntPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 12
+
+[node name="TauntLabel" type="Label" parent="TauntPanel/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.86, 1)
+theme_override_font_sizes/font_size = 19
+text = "You really trusted that sign?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NoteToast" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -410.0
+offset_top = 68.0
+offset_right = -18.0
+offset_bottom = 114.0
+grow_horizontal = 0
+
+[node name="Margin" type="MarginContainer" parent="NoteToast"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="NoteToastLabel" type="Label" parent="NoteToast/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.28, 1)
+theme_override_font_sizes/font_size = 15
+text = "Field Guide Updated: Helpful Coin Arc"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FakeVictoryOverlay" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 148.0
+offset_right = 280.0
+offset_bottom = 224.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBox_fake")
+
+[node name="Margin" type="MarginContainer" parent="FakeVictoryOverlay"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 14
+
+[node name="FakeVictoryLabel" type="Label" parent="FakeVictoryOverlay/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.06, 0.05, 1)
+theme_override_font_sizes/font_size = 28
+text = "VICTORY! ...WAIT, LOOK UP!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PauseOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.05, 0.03, 0.68)
+
+[node name="Center" type="CenterContainer" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="PauseOverlay/Center"]
+custom_minimum_size = Vector2(390, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="PauseOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="PauseOverlay/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="PauseOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.80, 0.20, 1)
+theme_override_font_sizes/font_size = 30
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="PauseOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.78, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+text = "Take a breather before the next trap."
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PauseOverlay/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Resume Run"
+
+[node name="JournalButton" type="Button" parent="PauseOverlay/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Trap Field Guide"
+
+[node name="SettingsButton" type="Button" parent="PauseOverlay/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Settings"
+
+[node name="RestartButton" type="Button" parent="PauseOverlay/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Restart Stage"
+
+[node name="MenuButton" type="Button" parent="PauseOverlay/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Main Menu"
+
+[node name="CompleteOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.05, 0.03, 0.72)
+
+[node name="Center" type="CenterContainer" parent="CompleteOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="CompleteOverlay/Center"]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="CompleteOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 26
+
+[node name="VBox" type="VBoxContainer" parent="CompleteOverlay/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleLabel" type="Label" parent="CompleteOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.94, 0.58, 1)
+theme_override_font_sizes/font_size = 28
+text = "STAGE CLEARED!"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="CompleteOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Level Deaths: 0"
+horizontal_alignment = 1
+
+[node name="BreakdownLabel" type="Label" parent="CompleteOverlay/Center/Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.80, 0.90, 1)
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="CompleteOverlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="NextLevelButton" type="Button" parent="CompleteOverlay/Center/Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(170, 44)
+layout_mode = 2
+text = "Next Chapter"
+
+[node name="MenuButton" type="Button" parent="CompleteOverlay/Center/Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(170, 44)
+layout_mode = 2
+text = "Title Page"
+
+[node name="JournalUI" parent="." instance=ExtResource("2_journal")]
+
+[node name="SettingsMenu" parent="." instance=ExtResource("3_settings")]
+
+[node name="TouchControls" parent="." instance=ExtResource("4_touch")]

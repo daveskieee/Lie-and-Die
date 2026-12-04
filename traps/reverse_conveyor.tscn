@@ -1,0 +1,35 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://traps/reverse_conveyor.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_belt"]
+size = Vector3(8, 0.8, 2.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_belt"]
+size = Vector3(8, 0.8, 2.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_detect"]
+size = Vector3(8.2, 0.6, 2.4)
+
+[node name="ReverseConveyor" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="BeltBody" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BeltBody"]
+shape = SubResource("BoxShape_belt")
+
+[node name="BeltMesh" type="MeshInstance3D" parent="BeltBody"]
+mesh = SubResource("BoxMesh_belt")
+
+[node name="DetectArea" type="Area3D" parent="BeltBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BeltBody/DetectArea"]
+shape = SubResource("BoxShape_detect")
+
+[node name="Stripes" type="Node3D" parent="BeltBody"]

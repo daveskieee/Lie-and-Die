@@ -1,0 +1,437 @@
+[gd_scene load_steps=42 format=3]
+
+[ext_resource type="Script" path="res://levels/level_base.gd" id="ext_level_base"]
+[ext_resource type="PackedScene" path="res://player/Player.tscn" id="ext_player"]
+[ext_resource type="PackedScene" path="res://player/GameCamera.tscn" id="ext_camera"]
+[ext_resource type="PackedScene" path="res://ui/HUD.tscn" id="ext_hud"]
+[ext_resource type="PackedScene" path="res://traps/rising_lava.tscn" id="ext_5"]
+[ext_resource type="PackedScene" path="res://traps/shy_bridge.tscn" id="ext_6"]
+[ext_resource type="PackedScene" path="res://traps/elastic_gap.tscn" id="ext_7"]
+[ext_resource type="PackedScene" path="res://traps/real_checkpoint.tscn" id="ext_8"]
+[ext_resource type="PackedScene" path="res://traps/real_goal.tscn" id="ext_9"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.14, 0.03, 0.02, 1)
+sky_horizon_color = Color(0.48, 0.12, 0.04, 1)
+ground_bottom_color = Color(0.22, 0.04, 0.01, 1)
+ground_horizon_color = Color(0.48, 0.12, 0.04, 1)
+
+[sub_resource type="Sky" id="SkyRes"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="EnvRes"]
+background_mode = 2
+sky = SubResource("SkyRes")
+ambient_light_source = 3
+ambient_light_color = Color(0.85, 0.36, 0.18, 1)
+ambient_light_energy = 0.65
+glow_enabled = true
+glow_intensity = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_plat_main"]
+albedo_color = Color(0.18, 0.14, 0.14, 1)
+roughness = 0.65
+metallic = 0.05
+
+[sub_resource type="StandardMaterial3D" id="Mat_plat_top"]
+albedo_color = Color(0.95, 0.34, 0.08, 1)
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.95, 0.34, 0.08, 1)
+emission_energy_multiplier = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_bg1"]
+albedo_color = Color(0.16, 0.1, 0.1, 1)
+roughness = 0.75
+
+[sub_resource type="StandardMaterial3D" id="Mat_bg2"]
+albedo_color = Color(0.85, 0.24, 0.05, 1)
+roughness = 0.6
+emission_enabled = true
+emission = Color(0.85, 0.24, 0.05, 1)
+emission_energy_multiplier = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Mat_fg"]
+albedo_color = Color(0.08, 0.04, 0.04, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_bg_box"]
+material = SubResource("Mat_bg1")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_bg_cyl"]
+material = SubResource("Mat_bg1")
+top_radius = 0.45
+bottom_radius = 0.55
+height = 1.0
+
+[sub_resource type="PrismMesh" id="Mesh_bg_prism"]
+material = SubResource("Mat_bg2")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_fg_box"]
+material = SubResource("Mat_fg")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_fg_cyl"]
+material = SubResource("Mat_fg")
+top_radius = 0.3
+bottom_radius = 0.4
+height = 1.0
+
+[sub_resource type="PrismMesh" id="Mesh_fg_prism"]
+material = SubResource("Mat_fg")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="BoxShape3D" id="BoxCol_Start"]
+size = Vector3(12, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Start"]
+material = SubResource("Mat_plat_main")
+size = Vector3(12, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="TopMesh_Start"]
+material = SubResource("Mat_plat_top")
+size = Vector3(12.1, 0.22, 2.88)
+
+[sub_resource type="BoxShape3D" id="BoxCol_Ledge1"]
+size = Vector3(7, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Ledge1"]
+material = SubResource("Mat_plat_main")
+size = Vector3(7, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="TopMesh_Ledge1"]
+material = SubResource("Mat_plat_top")
+size = Vector3(7.06, 0.22, 2.88)
+
+[sub_resource type="BoxShape3D" id="BoxCol_Ledge2"]
+size = Vector3(8, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Ledge2"]
+material = SubResource("Mat_plat_main")
+size = Vector3(8, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="TopMesh_Ledge2"]
+material = SubResource("Mat_plat_top")
+size = Vector3(8.06, 0.22, 2.88)
+
+[sub_resource type="BoxShape3D" id="BoxCol_Ledge3"]
+size = Vector3(7, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Ledge3"]
+material = SubResource("Mat_plat_main")
+size = Vector3(7, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="TopMesh_Ledge3"]
+material = SubResource("Mat_plat_top")
+size = Vector3(7.06, 0.22, 2.88)
+
+[sub_resource type="BoxShape3D" id="BoxCol_Ledge4"]
+size = Vector3(7, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Ledge4"]
+material = SubResource("Mat_plat_main")
+size = Vector3(7, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="TopMesh_Ledge4"]
+material = SubResource("Mat_plat_top")
+size = Vector3(7.06, 0.22, 2.88)
+
+[sub_resource type="BoxShape3D" id="BoxCol_Summit"]
+size = Vector3(12, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Summit"]
+material = SubResource("Mat_plat_main")
+size = Vector3(12, 1, 2.8)
+
+[sub_resource type="BoxMesh" id="TopMesh_Summit"]
+material = SubResource("Mat_plat_top")
+size = Vector3(12.1, 0.22, 2.88)
+
+[node name="Level8" type="Node3D"]
+script = ExtResource("ext_level_base")
+level_number = 8
+fall_limit_y = -10.0
+ceiling_limit_y = 24.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("EnvRes")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.353, 0.353, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 18, 12)
+light_color = Color(1, 0.64, 0.34, 1)
+light_energy = 1.30
+shadow_enabled = true
+
+[node name="Player" parent="." instance=ExtResource("ext_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="GameCamera" parent="." instance=ExtResource("ext_camera")]
+max_x = 92.0
+
+[node name="HUD" parent="." instance=ExtResource("ext_hud")]
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="Traps" type="Node3D" parent="."]
+
+[node name="Scenery" type="Node3D" parent="."]
+
+[node name="Background" type="Node3D" parent="Scenery"]
+
+[node name="Foreground" type="Node3D" parent="Scenery"]
+
+[node name="RisingLava" parent="Traps" instance=ExtResource("ext_5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, -4.5, 0)
+width = 120.0
+start_y = -4.5
+max_y = 11.5
+rise_speed = 0.46
+
+[node name="Start" type="StaticBody3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Start"]
+shape = SubResource("BoxCol_Start")
+
+[node name="MainMesh" type="MeshInstance3D" parent="Geometry/Start"]
+mesh = SubResource("BoxMesh_Start")
+
+[node name="TopTrim" type="MeshInstance3D" parent="Geometry/Start"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+mesh = SubResource("TopMesh_Start")
+
+[node name="ShyBridge1" parent="Traps" instance=ExtResource("ext_6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0.8, 0)
+plank_count = 4
+plank_color = Color(0.32, 0.2, 0.16, 1)
+
+[node name="Ledge1" type="StaticBody3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 1.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Ledge1"]
+shape = SubResource("BoxCol_Ledge1")
+
+[node name="MainMesh" type="MeshInstance3D" parent="Geometry/Ledge1"]
+mesh = SubResource("BoxMesh_Ledge1")
+
+[node name="TopTrim" type="MeshInstance3D" parent="Geometry/Ledge1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+mesh = SubResource("TopMesh_Ledge1")
+
+[node name="Elastic1" parent="Traps" instance=ExtResource("ext_7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 2.5, 0)
+ledge_color = Color(0.38, 0.2, 0.16, 1)
+
+[node name="Ledge2" type="StaticBody3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 3.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Ledge2"]
+shape = SubResource("BoxCol_Ledge2")
+
+[node name="MainMesh" type="MeshInstance3D" parent="Geometry/Ledge2"]
+mesh = SubResource("BoxMesh_Ledge2")
+
+[node name="TopTrim" type="MeshInstance3D" parent="Geometry/Ledge2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+mesh = SubResource("TopMesh_Ledge2")
+
+[node name="Checkpoint1" parent="Traps" instance=ExtResource("ext_8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 4, 0)
+
+[node name="ShyBridge2" parent="Traps" instance=ExtResource("ext_6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 4.8, 0)
+plank_count = 4
+plank_color = Color(0.32, 0.2, 0.16, 1)
+
+[node name="Ledge3" type="StaticBody3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 5.7, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Ledge3"]
+shape = SubResource("BoxCol_Ledge3")
+
+[node name="MainMesh" type="MeshInstance3D" parent="Geometry/Ledge3"]
+mesh = SubResource("BoxMesh_Ledge3")
+
+[node name="TopTrim" type="MeshInstance3D" parent="Geometry/Ledge3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+mesh = SubResource("TopMesh_Ledge3")
+
+[node name="Elastic2" parent="Traps" instance=ExtResource("ext_7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.5, 6.7, 0)
+ledge_color = Color(0.38, 0.2, 0.16, 1)
+
+[node name="Ledge4" type="StaticBody3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 7.7, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Ledge4"]
+shape = SubResource("BoxCol_Ledge4")
+
+[node name="MainMesh" type="MeshInstance3D" parent="Geometry/Ledge4"]
+mesh = SubResource("BoxMesh_Ledge4")
+
+[node name="TopTrim" type="MeshInstance3D" parent="Geometry/Ledge4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+mesh = SubResource("TopMesh_Ledge4")
+
+[node name="ShyBridge3" parent="Traps" instance=ExtResource("ext_6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77.5, 8.8, 0)
+plank_count = 4
+plank_color = Color(0.32, 0.2, 0.16, 1)
+
+[node name="Summit" type="StaticBody3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88, 9.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Summit"]
+shape = SubResource("BoxCol_Summit")
+
+[node name="MainMesh" type="MeshInstance3D" parent="Geometry/Summit"]
+mesh = SubResource("BoxMesh_Summit")
+
+[node name="TopTrim" type="MeshInstance3D" parent="Geometry/Summit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+mesh = SubResource("TopMesh_Summit")
+
+[node name="RealGoal" parent="Traps" instance=ExtResource("ext_9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 10, 0)
+
+[node name="BG_Pillar_1" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 10.4, 0, 0, 0, 1.8, -8, 1.14, -5)
+mesh = SubResource("Mesh_bg_box")
+
+[node name="BG_Cap_1" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, -8, 6.84, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_2" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 12.8, 0, 0, 0, 1.8, 2, 1.98, -5)
+mesh = SubResource("Mesh_bg_cyl")
+
+[node name="BG_Cap_2" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 2, 8.88, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_3" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 8, 0, 0, 0, 1.8, 12, 0.3, -5)
+mesh = SubResource("Mesh_bg_box")
+
+[node name="BG_Cap_3" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 12, 4.8, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_4" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 10.4, 0, 0, 0, 1.8, 22, 1.14, -5)
+mesh = SubResource("Mesh_bg_cyl")
+
+[node name="BG_Cap_4" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 22, 6.84, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_5" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 12.8, 0, 0, 0, 1.8, 32, 1.98, -5)
+mesh = SubResource("Mesh_bg_box")
+
+[node name="BG_Cap_5" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 32, 8.88, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_6" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 8, 0, 0, 0, 1.8, 42, 0.3, -5)
+mesh = SubResource("Mesh_bg_cyl")
+
+[node name="BG_Cap_6" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 42, 4.8, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_7" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 10.4, 0, 0, 0, 1.8, 52, 1.14, -5)
+mesh = SubResource("Mesh_bg_box")
+
+[node name="BG_Cap_7" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 52, 6.84, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_8" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 12.8, 0, 0, 0, 1.8, 62, 1.98, -5)
+mesh = SubResource("Mesh_bg_cyl")
+
+[node name="BG_Cap_8" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 62, 8.88, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_9" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 8, 0, 0, 0, 1.8, 72, 0.3, -5)
+mesh = SubResource("Mesh_bg_box")
+
+[node name="BG_Cap_9" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 72, 4.8, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_10" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 10.4, 0, 0, 0, 1.8, 82, 1.14, -5)
+mesh = SubResource("Mesh_bg_cyl")
+
+[node name="BG_Cap_10" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 82, 6.84, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_11" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 12.8, 0, 0, 0, 1.8, 92, 1.98, -5)
+mesh = SubResource("Mesh_bg_box")
+
+[node name="BG_Cap_11" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 92, 8.88, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="BG_Pillar_12" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(1.8, 0, 0, 0, 8, 0, 0, 0, 1.8, 102, 0.3, -5)
+mesh = SubResource("Mesh_bg_cyl")
+
+[node name="BG_Cap_12" type="MeshInstance3D" parent="Scenery/Background"]
+transform = Transform3D(2.6, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 102, 4.8, -5)
+mesh = SubResource("Mesh_bg_prism")
+
+[node name="FG_Prop_1" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 4.1, 0, 0, 0, 1.1, -4, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")
+
+[node name="FG_Prop_2" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 3.2, 0, 0, 0, 1.1, 11, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")
+
+[node name="FG_Prop_3" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 4.1, 0, 0, 0, 1.1, 26, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")
+
+[node name="FG_Prop_4" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 3.2, 0, 0, 0, 1.1, 41, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")
+
+[node name="FG_Prop_5" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 4.1, 0, 0, 0, 1.1, 56, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")
+
+[node name="FG_Prop_6" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 3.2, 0, 0, 0, 1.1, 71, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")
+
+[node name="FG_Prop_7" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 4.1, 0, 0, 0, 1.1, 86, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")
+
+[node name="FG_Prop_8" type="MeshInstance3D" parent="Scenery/Foreground"]
+transform = Transform3D(1.5, 0, 0, 0, 3.2, 0, 0, 0, 1.1, 101, -3.4, 3)
+mesh = SubResource("Mesh_fg_cyl")

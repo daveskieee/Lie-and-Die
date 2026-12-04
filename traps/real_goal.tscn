@@ -1,0 +1,68 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://traps/real_goal.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold"]
+albedo_color = Color(0.98, 0.84, 0.2, 1)
+metallic = 0.75
+roughness = 0.25
+emission_enabled = true
+emission = Color(0.95, 0.72, 0.1, 1)
+emission_energy_multiplier = 0.45
+
+[sub_resource type="BoxMesh" id="Mesh_pillar"]
+material = SubResource("Mat_gold")
+size = Vector3(0.35, 3.4, 0.35)
+
+[sub_resource type="BoxMesh" id="Mesh_top"]
+material = SubResource("Mat_gold")
+size = Vector3(2.4, 0.45, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="Mat_portal"]
+albedo_color = Color(0.2, 1, 0.55, 0.6)
+transparency = 1
+emission_enabled = true
+emission = Color(0.18, 1, 0.52, 1)
+emission_energy_multiplier = 1.4
+
+[sub_resource type="BoxMesh" id="Mesh_portal"]
+material = SubResource("Mat_portal")
+size = Vector3(1.6, 2.9, 0.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape_goal"]
+size = Vector3(1.6, 3.0, 2.0)
+
+[node name="RealGoal" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="ArchVisual" type="Node3D" parent="."]
+
+[node name="LeftPillar" type="MeshInstance3D" parent="ArchVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 1.7, 0)
+mesh = SubResource("Mesh_pillar")
+
+[node name="RightPillar" type="MeshInstance3D" parent="ArchVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 1.7, 0)
+mesh = SubResource("Mesh_pillar")
+
+[node name="TopBeam" type="MeshInstance3D" parent="ArchVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.45, 0)
+mesh = SubResource("Mesh_top")
+
+[node name="PortalGlow" type="MeshInstance3D" parent="ArchVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("Mesh_portal")
+
+[node name="GoalLabel" type="Label3D" parent="ArchVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.0, 0)
+text = "EXIT"
+font_size = 72
+modulate = Color(0.3, 1, 0.55, 1)
+
+[node name="TriggerArea" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TriggerArea"]
+shape = SubResource("BoxShape_goal")

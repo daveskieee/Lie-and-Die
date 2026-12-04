@@ -1,0 +1,93 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://traps/copycat_block.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_solid"]
+size = Vector3(1.5, 1.5, 1.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_block"]
+size = Vector3(1.5, 1.5, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_qmark"]
+albedo_color = Color(1, 0.98, 0.9, 1)
+emission_enabled = true
+emission = Color(1, 0.95, 0.8, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_band"]
+material = SubResource("Mat_qmark")
+size = Vector3(0.45, 0.45, 1.86)
+
+[sub_resource type="StandardMaterial3D" id="Mat_spike"]
+albedo_color = Color(0.95, 0.16, 0.18, 1)
+metallic = 0.7
+roughness = 0.2
+emission_enabled = true
+emission = Color(1, 0.15, 0.15, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="PrismMesh" id="PrismMesh_spike"]
+material = SubResource("Mat_spike")
+size = Vector3(0.42, 0.55, 0.42)
+
+[sub_resource type="BoxShape3D" id="BoxShape_below"]
+size = Vector3(1.4, 0.35, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape_hazard"]
+size = Vector3(1.42, 2.05, 1.6)
+
+[node name="CopycatBlock" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="BlockBody" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BlockBody"]
+shape = SubResource("BoxShape_solid")
+
+[node name="VisualPivot" type="Node3D" parent="BlockBody"]
+
+[node name="BlockMesh" type="MeshInstance3D" parent="BlockBody/VisualPivot"]
+mesh = SubResource("BoxMesh_block")
+
+[node name="CenterMark" type="MeshInstance3D" parent="BlockBody/VisualPivot"]
+mesh = SubResource("BoxMesh_band")
+
+[node name="Spikes" type="Node3D" parent="BlockBody/VisualPivot"]
+visible = false
+
+[node name="TopSpike1" type="MeshInstance3D" parent="BlockBody/VisualPivot/Spikes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 1.0, 0)
+mesh = SubResource("PrismMesh_spike")
+
+[node name="TopSpike2" type="MeshInstance3D" parent="BlockBody/VisualPivot/Spikes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+mesh = SubResource("PrismMesh_spike")
+
+[node name="TopSpike3" type="MeshInstance3D" parent="BlockBody/VisualPivot/Spikes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.0, 0)
+mesh = SubResource("PrismMesh_spike")
+
+[node name="BottomSpike1" type="MeshInstance3D" parent="BlockBody/VisualPivot/Spikes"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, 1, -0.42, -1.0, 0)
+mesh = SubResource("PrismMesh_spike")
+
+[node name="BottomSpike2" type="MeshInstance3D" parent="BlockBody/VisualPivot/Spikes"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, 1, 0.42, -1.0, 0)
+mesh = SubResource("PrismMesh_spike")
+
+[node name="HitBelowArea" type="Area3D" parent="BlockBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, 0)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BlockBody/HitBelowArea"]
+shape = SubResource("BoxShape_below")
+
+[node name="HazardArea" type="Area3D" parent="BlockBody"]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BlockBody/HazardArea"]
+shape = SubResource("BoxShape_hazard")

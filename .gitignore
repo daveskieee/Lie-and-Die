@@ -1,0 +1,11 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Exported build binaries (exceeds GitHub 100 MB file limit)
+builds/
+
+# Logs and temporary files
+*.log
+*.tmp
+

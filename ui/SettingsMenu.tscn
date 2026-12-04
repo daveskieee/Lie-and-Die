@@ -1,0 +1,227 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/settings_menu.gd" id="1_settings"]
+[ext_resource type="PackedScene" path="res://ui/TouchLayoutEditor.tscn" id="2_touch_ed"]
+
+[node name="SettingsMenu" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.07, 0.80)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SettingsPanel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="Center/SettingsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.16, 1)
+theme_override_font_sizes/font_size = 26
+text = "SETTINGS & GRAPHICS"
+horizontal_alignment = 1
+
+[node name="GpuLabel" type="Label" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 13
+text = "Chipset / GPU: Analyzing..."
+horizontal_alignment = 1
+
+[node name="GraphicsPresetRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PresetButton" type="Button" parent="Center/SettingsPanel/Margin/VBox/GraphicsPresetRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Preset: MEDIUM"
+
+[node name="AutoDetectButton" type="Button" parent="Center/SettingsPanel/Margin/VBox/GraphicsPresetRow"]
+custom_minimum_size = Vector2(210, 38)
+layout_mode = 2
+text = "Auto-Detect Chipset"
+
+[node name="ResRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/SettingsPanel/Margin/VBox/ResRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "3D Resolution"
+
+[node name="ResSlider" type="HSlider" parent="Center/SettingsPanel/Margin/VBox/ResRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 65.0
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="ResValue" type="Label" parent="Center/SettingsPanel/Margin/VBox/ResRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.80, 0.22, 1)
+text = "100%"
+horizontal_alignment = 2
+
+[node name="GraphicsTogglesRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ShadowButton" type="Button" parent="Center/SettingsPanel/Margin/VBox/GraphicsTogglesRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Shadows: MEDIUM"
+
+[node name="EffectsButton" type="Button" parent="Center/SettingsPanel/Margin/VBox/GraphicsTogglesRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Effects: MEDIUM"
+
+[node name="FpsButton" type="Button" parent="Center/SettingsPanel/Margin/VBox/GraphicsTogglesRow"]
+custom_minimum_size = Vector2(120, 38)
+layout_mode = 2
+text = "FPS: 60"
+
+[node name="ShakeRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/SettingsPanel/Margin/VBox/ShakeRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Screen Shake"
+
+[node name="ShakeSlider" type="HSlider" parent="Center/SettingsPanel/Margin/VBox/ShakeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="ShakeValue" type="Label" parent="Center/SettingsPanel/Margin/VBox/ShakeRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.80, 0.22, 1)
+text = "100%"
+horizontal_alignment = 2
+
+[node name="MasterRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/SettingsPanel/Margin/VBox/MasterRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Master Volume"
+
+[node name="MasterSlider" type="HSlider" parent="Center/SettingsPanel/Margin/VBox/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 5.0
+value = 85.0
+
+[node name="MasterValue" type="Label" parent="Center/SettingsPanel/Margin/VBox/MasterRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.80, 0.22, 1)
+text = "85%"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/SettingsPanel/Margin/VBox/SfxRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "SFX Volume"
+
+[node name="SfxSlider" type="HSlider" parent="Center/SettingsPanel/Margin/VBox/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 5.0
+value = 85.0
+
+[node name="SfxValue" type="Label" parent="Center/SettingsPanel/Margin/VBox/SfxRow"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.80, 0.22, 1)
+text = "85%"
+horizontal_alignment = 2
+
+[node name="ActionRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="FullscreenToggle" type="Button" parent="Center/SettingsPanel/Margin/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Fullscreen: OFF"
+
+[node name="VoiceToggle" type="Button" parent="Center/SettingsPanel/Margin/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Voice Taunts: ON"
+
+[node name="CustomizeTouchButton" type="Button" parent="Center/SettingsPanel/Margin/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Touch Layout"
+
+[node name="CloseButton" type="Button" parent="Center/SettingsPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Save & Close"
+
+[node name="TouchLayoutEditor" parent="." instance=ExtResource("2_touch_ed")]
