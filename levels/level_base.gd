@@ -287,101 +287,7 @@ func _ready() -> void:
 	_link_fake_and_real_goals()
 	_spawn_secret_stash()
 	GameManager.graphics_changed.connect(_apply_live_graphics)
-	GameManager.settings_changed.connect(_apply_hazard_contrast)
-	GameManager.trap_mutated.connect(_on_trap_mutated_contrast)
 	_apply_live_graphics()
-	_apply_hazard_contrast()
-
-
-const OVERT_HAZARD_SCRIPTS := ["hazard_spike.gd", "rising_lava.gd", "laser_gate.gd", "shadow_mimic.gd"]
-const MUTATING_TRAP_SCRIPTS := [
-	"coin_trail_trap.gd", "copycat_block.gd", "crumble_platform.gd",
-	"elastic_gap.gd", "fake_checkpoint.gd", "fake_goal.gd",
-	"shy_bridge.gd", "z_pop_wall.gd", "reverse_conveyor.gd"
-]
-
-
-func _on_trap_mutated_contrast(_trap_type: String, _quip: String) -> void:
-	if GameManager.high_contrast_hazards:
-		_apply_hazard_contrast()
-
-
-func _is_trap_mutated(trap: Node) -> bool:
-	var trig = trap.get("_triggered")
-	if trig is bool and trig:
-		return true
-	var st = trap.get("_state")
-	if st is int and st != 0:
-		return true
-	var rev = trap.get("_reversed")
-	if rev is bool and rev:
-		return true
-	var ret = trap.get("_is_retracted")
-	if ret is bool and ret:
-		return true
-	return false
-
-
-func _apply_hazard_contrast() -> void:
-	var enabled := GameManager.high_contrast_hazards
-	var traps_root := get_node_or_null("Traps")
-	if traps_root != null:
-		for t in traps_root.get_children():
-			var sc: Script = t.get_script()
-			var spath := sc.resource_path if sc != null else ""
-			var sfile := spath.get_file()
-			var should_highlight := false
-			if enabled:
-				if sfile in OVERT_HAZARD_SCRIPTS:
-					should_highlight = true
-				elif sfile in MUTATING_TRAP_SCRIPTS:
-					# Never spoil disguised traps before they trigger!
-					should_highlight = _is_trap_mutated(t)
-			_set_contrast_recursive(t, should_highlight)
-
-	# Subtle background dimming so Z = 0 platforms stand out cleanly when Contrast is ON
-	var world_env := get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if world_env != null and world_env.environment != null:
-		var env := world_env.environment
-		if not world_env.has_meta("_base_bg_energy"):
-			world_env.set_meta("_base_bg_energy", env.background_energy_multiplier)
-			world_env.set_meta("_base_fog_energy", env.fog_light_energy)
-		var base_bg := float(world_env.get_meta("_base_bg_energy"))
-		var base_fog := float(world_env.get_meta("_base_fog_energy"))
-		env.background_energy_multiplier = base_bg * 0.68 if enabled else base_bg
-		env.fog_light_energy = base_fog * 0.72 if enabled else base_fog
-
-
-static var _contrast_mat: StandardMaterial3D = null
-
-
-static func _get_contrast_material() -> StandardMaterial3D:
-	if _contrast_mat == null:
-		var hi := StandardMaterial3D.new()
-		hi.albedo_color = Color(1.0, 0.14, 0.24)
-		hi.roughness = 0.35
-		hi.emission_enabled = true
-		hi.emission = Color(1.0, 0.20, 0.16)
-		hi.emission_energy_multiplier = 1.65
-		_contrast_mat = hi
-	return _contrast_mat
-
-
-func _set_contrast_recursive(node: Node, enabled: bool) -> void:
-	if node is MeshInstance3D:
-		var mi := node as MeshInstance3D
-		if enabled:
-			if not mi.has_meta("_hc_saved"):
-				mi.set_meta("_hc_saved", true)
-				mi.set_meta("_hc_orig_override", mi.material_override)
-			mi.material_override = _get_contrast_material()
-		else:
-			if mi.has_meta("_hc_saved"):
-				mi.material_override = mi.get_meta("_hc_orig_override")
-				mi.remove_meta("_hc_saved")
-				mi.remove_meta("_hc_orig_override")
-	for ch in node.get_children():
-		_set_contrast_recursive(ch, enabled)
 
 
 func _link_fake_and_real_goals() -> void:
@@ -496,7 +402,6 @@ func _process(delta: float) -> void:
 
 func _on_player_respawned() -> void:
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "traps", "reset_trap")
-	call_deferred("_apply_hazard_contrast")
 
 
 func _make_palette_mat(kind: String, color: Color, emissive_energy: float = 0.0) -> StandardMaterial3D:

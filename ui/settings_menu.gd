@@ -30,7 +30,6 @@ const FPS_OPTIONS := [30, 60, 120]
 @onready var customize_touch_btn: Button = $Center/SettingsPanel/Margin/VBox/ActionRow/CustomizeTouchButton
 @onready var close_button: Button = $Center/SettingsPanel/Margin/VBox/CloseButton
 @onready var touch_editor: Control = $TouchLayoutEditor
-var _contrast_btn: Button
 var _music_slider: HSlider
 var _music_val: Label
 
@@ -56,14 +55,6 @@ func _ready() -> void:
 	voice_button.pressed.connect(_on_voice_toggled)
 	customize_touch_btn.pressed.connect(_on_customize_touch_pressed)
 	close_button.pressed.connect(_on_close_pressed)
-
-	var action_row := fullscreen_button.get_parent() as HBoxContainer
-	if action_row != null and action_row.get_node_or_null("ContrastToggle") == null:
-		_contrast_btn = Button.new()
-		_contrast_btn.name = "ContrastToggle"
-		ParchmentTheme.style_parchment_button(_contrast_btn)
-		_contrast_btn.pressed.connect(_on_contrast_toggled)
-		action_row.add_child(_contrast_btn)
 
 	var vbox := master_slider.get_parent().get_parent() as VBoxContainer
 	if vbox != null and vbox.get_node_or_null("MusicRow") == null:
@@ -123,8 +114,6 @@ func _update_labels() -> void:
 	sfx_val.text = "%d%%" % int(round(sfx_slider.value))
 	fullscreen_button.text = "Fullscreen: ON" if GameManager.fullscreen else "Fullscreen: OFF"
 	voice_button.text = "Voice Taunts: ON" if GameManager.voice_taunts_enabled else "Voice Taunts: OFF"
-	if _contrast_btn != null:
-		_contrast_btn.text = "Hazard & Platform Contrast: ON" if GameManager.high_contrast_hazards else "Hazard & Platform Contrast: OFF"
 
 
 func _on_music_changed(_val: float) -> void:
@@ -133,13 +122,6 @@ func _on_music_changed(_val: float) -> void:
 	GameManager.music_volume = clampf(_music_slider.value / 100.0, 0.0, 1.0)
 	GameManager.apply_settings()
 	GameManager.save_progress()
-	_update_labels()
-
-
-func _on_contrast_toggled() -> void:
-	GameManager.high_contrast_hazards = not GameManager.high_contrast_hazards
-	GameManager.save_progress()
-	GameManager.settings_changed.emit()
 	_update_labels()
 
 

@@ -365,7 +365,6 @@ var music_volume: float = 0.45
 var sfx_volume: float = 0.85
 var fullscreen: bool = false
 var voice_taunts_enabled: bool = true
-var high_contrast_hazards: bool = false
 
 var _tts_voice_id: String = ""
 var _last_quip_speak_msec: int = 0
@@ -1326,7 +1325,6 @@ func save_progress() -> void:
 	cfg.set_value("settings", "sfx_volume", sfx_volume)
 	cfg.set_value("settings", "fullscreen", fullscreen)
 	cfg.set_value("settings", "voice_taunts_enabled", voice_taunts_enabled)
-	cfg.set_value("settings", "high_contrast_hazards", high_contrast_hazards)
 	cfg.set_value("touch_controls", "scale", touch_scale)
 	cfg.set_value("touch_controls", "opacity", touch_opacity)
 	for key in DEFAULT_TOUCH_OFFSETS.keys():
@@ -1445,7 +1443,6 @@ func load_progress() -> void:
 	sfx_volume = clampf(float(cfg.get_value("settings", "sfx_volume", 0.85)), 0.0, 1.0)
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	voice_taunts_enabled = bool(cfg.get_value("settings", "voice_taunts_enabled", true))
-	high_contrast_hazards = bool(cfg.get_value("settings", "high_contrast_hazards", false))
 
 	touch_scale = clampf(float(cfg.get_value("touch_controls", "scale", 1.0)), 0.7, 1.5)
 	touch_opacity = clampf(float(cfg.get_value("touch_controls", "opacity", 0.88)), 0.3, 1.0)
