@@ -107,7 +107,7 @@ func _populate_world_tabs() -> void:
 
 	for w in range(1, 11):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(82, 34)
+		btn.custom_minimum_size = Vector2(72, 34)
 		btn.text = "W%d" % w
 		if w == _selected_world:
 			ParchmentTheme.style_wax_button(btn)
@@ -124,6 +124,22 @@ func _populate_world_tabs() -> void:
 			_populate_world_grid()
 		)
 		world_tabs.add_child(btn)
+
+	# Replay Challenge Modifier toggle right in the World Tab bar!
+	var turbo_btn := Button.new()
+	turbo_btn.custom_minimum_size = Vector2(158, 34)
+	turbo_btn.text = "TURBO: ON (+50%)" if GameManager.turbo_challenge_enabled else "TURBO: OFF"
+	if GameManager.turbo_challenge_enabled:
+		ParchmentTheme.style_wax_button(turbo_btn)
+	else:
+		ParchmentTheme.style_parchment_button(turbo_btn, ParchmentTheme.PARCHMENT_CARD, ParchmentTheme.ACCENT_CYAN)
+	turbo_btn.pressed.connect(func():
+		GameManager.turbo_challenge_enabled = not GameManager.turbo_challenge_enabled
+		GameManager.play_sfx("ui_click", 0.06, 0.9)
+		_populate_world_tabs()
+		_populate_world_grid()
+	)
+	world_tabs.add_child(turbo_btn)
 
 
 func _populate_world_grid() -> void:
@@ -153,8 +169,15 @@ func _populate_world_grid() -> void:
 			status_text = "[ LOCKED ]"
 		elif best >= 0:
 			var time_str := GameManager.format_time(best_t) if best_t >= 0.0 else "--:--.--"
-			var medal_tag := ("[%s] " % medal) if not medal.is_empty() else ""
-			status_text = "%s%s | %dD" % [medal_tag, time_str, best]
+			var tags: Array[String] = []
+			if not medal.is_empty():
+				tags.append(medal)
+			if best == 0:
+				tags.append("0D")
+			if bool(GameManager.turbo_clears.get(num, false)):
+				tags.append("TURBO")
+			var tag_str := ("[" + "/".join(tags) + "] ") if not tags.is_empty() else ""
+			status_text = "%s%s | %dD" % [tag_str, time_str, best]
 		else:
 			status_text = "OPEN"
 

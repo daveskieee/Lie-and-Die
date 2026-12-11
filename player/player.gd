@@ -1097,7 +1097,7 @@ func set_checkpoint(pos: Vector3) -> void:
 	spawn_position = Vector3(pos.x, pos.y, 0.0)
 
 
-func die() -> void:
+func die(cause: String = "") -> void:
 	if is_dead or is_level_complete:
 		return
 	if _invuln_timer > 0.0:
@@ -1133,7 +1133,7 @@ func die() -> void:
 
 	GameManager.play_sfx("death", 0.08, 1.0)
 	GameManager.request_camera_shake(0.45, 0.22)
-	GameManager.register_death()
+	GameManager.register_death(cause)
 	died.emit()
 	_respawn_timer = RESPAWN_DELAY
 

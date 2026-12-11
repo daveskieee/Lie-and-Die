@@ -89,6 +89,7 @@ func _bake_all_clips() -> void:
 	_clips["victory"] = _synth_chord(0.55, [523.25, 659.25, 783.99, 1046.5], 0.50, 0.07)
 	_clips["ui_hover"] = _synth_sweep(0.04, 520.0, 640.0, 0.14, "sine")
 	_clips["ui_click"] = _synth_sweep(0.07, 460.0, 320.0, 0.26, "triangle")
+	_clips["secret"] = _synth_chord(0.48, [783.99, 987.77, 1174.66, 1567.98], 0.44, 0.055)
 
 
 func play(sfx_name: String, pitch_jitter: float = 0.06, volume_scale: float = 1.0) -> void:

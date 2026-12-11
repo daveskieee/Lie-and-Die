@@ -272,6 +272,7 @@ func _toggle_pause() -> void:
 		return
 	var will_pause := not get_tree().paused
 	get_tree().paused = will_pause
+	Engine.time_scale = 1.0 if will_pause else (1.22 if GameManager.turbo_challenge_enabled else 1.0)
 	pause_overlay.visible = will_pause
 	if touch_controls != null and touch_controls.has_method("set_controls_enabled"):
 		touch_controls.set_controls_enabled(not will_pause)
@@ -279,6 +280,7 @@ func _toggle_pause() -> void:
 
 func _on_resume_pressed() -> void:
 	get_tree().paused = false
+	Engine.time_scale = 1.22 if GameManager.turbo_challenge_enabled else 1.0
 	pause_overlay.visible = false
 	if touch_controls != null and touch_controls.has_method("set_controls_enabled"):
 		touch_controls.set_controls_enabled(true)
@@ -384,11 +386,23 @@ func _on_level_completed(level_num: int, deaths: int, best_deaths: int, is_campa
 		top_strs.append("#%d %s" % [ti + 1, GameManager.format_time(float(top_arr[ti]))])
 	var top_line := "Top 3: " + "  |  ".join(top_strs) if not top_strs.is_empty() else ""
 
+	var score := GameManager.calculate_rank_score()
+	var tier := GameManager.get_rank_tier(score)
+	var nemesis := GameManager.get_nemesis_trap()
+	var nemesis_line := "Nemesis Trap: %s (%d deaths)" % [str(nemesis["label"]), int(nemesis["count"])] if int(nemesis["count"]) > 0 else "Nemesis Trap: None yet!"
+	var badges: Array[String] = []
+	if deaths == 0:
+		badges.append("NO-HIT")
+	if GameManager.turbo_challenge_enabled:
+		badges.append("TURBO")
+	var badge_str := ("  [" + " · ".join(badges) + "]") if not badges.is_empty() else ""
+
 	if is_campaign_end:
 		complete_title.text = "WORKSHOP CONQUERED!"
 		var rank := _get_campaign_rank(GameManager.total_deaths)
-		complete_stats.text = "Clear Time: %s  |  Medal: %s  |  Best: %s\nFinal Level Deaths: %d  |  Total Campaign Deaths: %d\nRank: %s" % [
-			clear_str, medal_str, best_str, deaths, GameManager.total_deaths, rank
+		complete_stats.text = "Time: %s [%s]%s  |  +%d Coins\nDeaths: %d (Campaign: %d)  |  Rank: %s (%d PTS)\n%s  |  %s" % [
+			clear_str, medal_str, badge_str, GameManager.last_clear_coins_earned,
+			deaths, GameManager.total_deaths, tier, score, rank, nemesis_line
 		]
 		var lines: Array[String] = []
 		for lvl in GameManager.LEVELS:
@@ -403,8 +417,9 @@ func _on_level_completed(level_num: int, deaths: int, best_deaths: int, is_campa
 		next_level_button.visible = false
 	else:
 		complete_title.text = "%s %s STAMPED!" % [info["code"], info["name"]]
-		complete_stats.text = "Time: %s  [%s MEDAL]\nBest Time: %s  |  Deaths: %d (Best: %d)\n%s" % [
-			clear_str, medal_str, best_str, deaths, best_deaths, top_line
+		complete_stats.text = "Time: %s  [%s MEDAL]%s  |  +%d Coins\nBest Time: %s  |  Deaths: %d (Best: %d)  |  %s (%d PTS)\n%s  |  %s" % [
+			clear_str, medal_str, badge_str, GameManager.last_clear_coins_earned,
+			best_str, deaths, best_deaths, tier, score, top_line, nemesis_line
 		]
 		campaign_breakdown.visible = false
 		next_level_button.visible = true

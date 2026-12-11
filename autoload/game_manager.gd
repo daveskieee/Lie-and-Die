@@ -320,9 +320,16 @@ var current_level: int = 1
 var best_deaths_per_level: Dictionary = {} # int -> int
 var best_time_per_level: Dictionary = {} # int -> float (seconds)
 var top_times_per_level: Dictionary = {} # int -> Array[float] (top 3 fastest)
+var turbo_clears: Dictionary = {} # int -> bool
+var deaths_by_trap: Dictionary = {} # String -> int
+var found_secrets: Array[String] = []
+var turbo_challenge_enabled: bool = false
 var current_run_time: float = 0.0
 var last_clear_time: float = 0.0
 var last_clear_medal: String = ""
+var last_clear_coins_earned: int = 0
+var _last_trap_threat: String = "hazard"
+var _last_trap_threat_msec: int = 0
 var discovered_notes: Array[String] = []
 
 # Player profile & ranking
@@ -571,6 +578,8 @@ func play_sfx(sfx_name: String, pitch_jitter: float = 0.06, volume_scale: float 
 
 
 func notify_trap_mutated(trap_type: String) -> void:
+	_last_trap_threat = trap_type
+	_last_trap_threat_msec = Time.get_ticks_msec()
 	var list: Array = TRAP_QUIPS.get(trap_type, ["Watch out!"])
 	var quip := str(list[randi() % list.size()])
 	trap_mutated.emit(trap_type, quip)
@@ -743,6 +752,9 @@ func start_level(level_num: int) -> void:
 	helmet_active_this_run = (safety_helmets > 0)
 	charm_active_this_run = (coin_charms > 0)
 	_spoken_traps_this_level.clear()
+	_last_trap_threat = "hazard"
+	_last_trap_threat_msec = 0
+	Engine.time_scale = 1.22 if turbo_challenge_enabled else 1.0
 	deaths_changed.emit(level_deaths, total_deaths)
 	helmet_changed.emit(helmet_active_this_run, safety_helmets)
 	var info := get_level_info(current_level)
@@ -751,13 +763,19 @@ func start_level(level_num: int) -> void:
 
 
 func go_to_main_menu() -> void:
+	Engine.time_scale = 1.0
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://ui/MainMenu.tscn")
 
 
-func register_death() -> void:
+func register_death(cause_override: String = "") -> void:
 	level_deaths += 1
 	total_deaths += 1
+	var cause := cause_override
+	if cause.is_empty():
+		var age_ms := Time.get_ticks_msec() - _last_trap_threat_msec
+		cause = _last_trap_threat if (not _last_trap_threat.is_empty() and age_ms <= 3200) else "hazard"
+	deaths_by_trap[cause] = int(deaths_by_trap.get(cause, 0)) + 1
 	mark_save_dirty()
 	deaths_changed.emit(level_deaths, total_deaths)
 	if MILESTONE_ROASTS.has(level_deaths):
@@ -1089,13 +1107,18 @@ func complete_current_level() -> void:
 	top_times_per_level[current_level] = top_list
 	last_clear_medal = get_medal_for_time(current_level, last_clear_time)
 
-	# Stage clear coin reward (+15 base, +10 flawless bonus, +50% if Coin Magnet Charm active)
+	# Stage clear coin reward (+15 base, +10 flawless, +50% Turbo Chaos, +50% Coin Magnet Charm)
 	var reward := 15 + (10 if level_deaths == 0 else 0)
+	if turbo_challenge_enabled:
+		turbo_clears[current_level] = true
+		reward = int(round(float(reward) * 1.5))
 	if charm_active_this_run and coin_charms > 0:
 		charm_active_this_run = false
 		coin_charms = maxi(0, coin_charms - 1)
 		reward = int(round(float(reward) * 1.5))
+	last_clear_coins_earned = reward
 	coins += reward
+	Engine.time_scale = 1.0
 	save_progress()
 	coins_changed.emit(coins)
 	var is_campaign_end := (current_level == TOTAL_LEVELS)
@@ -1108,6 +1131,51 @@ func complete_current_level() -> void:
 		play_voice_clip("clear_few", true)
 	else:
 		play_voice_clip("clear_many", true)
+
+
+func get_nemesis_trap() -> Dictionary:
+	var best_key := ""
+	var best_count := 0
+	for k in deaths_by_trap.keys():
+		var c := int(deaths_by_trap[k])
+		if c > best_count:
+			best_count = c
+			best_key = str(k)
+	var nice_names := {
+		"coin_trail": "Buzzsaw Coins",
+		"shy_bridge": "Shy Bridges",
+		"copycat_block": "Copycat Thwomps",
+		"elastic_gap": "Elastic Gaps",
+		"z_pop_wall": "Z-Pop Walls",
+		"reverse_conveyor": "Reverse Belts",
+		"gravity_zone": "Gravity Zones",
+		"shadow_mimic": "Shadow Mimics",
+		"fake_checkpoint": "Fake Checkpoints",
+		"fake_goal": "Fake Exits",
+		"pit_fall": "Bottomless Pits",
+		"hazard": "Spikes & Traps",
+	}
+	return {
+		"type": best_key,
+		"label": str(nice_names.get(best_key, best_key.capitalize())) if not best_key.is_empty() else "None Yet",
+		"count": best_count,
+	}
+
+
+func is_secret_found(secret_id: String) -> bool:
+	return found_secrets.has(secret_id)
+
+
+func claim_secret_stash(secret_id: String, bonus_coins: int = 35) -> bool:
+	if secret_id.is_empty() or found_secrets.has(secret_id):
+		return false
+	found_secrets.append(secret_id)
+	coins += bonus_coins
+	save_progress()
+	coins_changed.emit(coins)
+	play_sfx("secret", 0.04, 1.0)
+	trap_mutated.emit("secret_stash", "HEY! YOU FOUND MY SECRET +%d COIN STASH!" % bonus_coins)
+	return true
 
 
 func get_random_taunt() -> String:
@@ -1239,6 +1307,11 @@ func save_progress() -> void:
 			cfg.set_value("best_times", "level_%d" % i, float(best_time_per_level[i]))
 		if top_times_per_level.has(i):
 			cfg.set_value("top_times", "level_%d" % i, top_times_per_level[i])
+		if bool(turbo_clears.get(i, false)):
+			cfg.set_value("turbo_clears", "level_%d" % i, true)
+	for tk in deaths_by_trap.keys():
+		cfg.set_value("trap_stats", str(tk), int(deaths_by_trap[tk]))
+	cfg.set_value("secrets", "found_secrets", found_secrets)
 	cfg.set_value("settings", "screen_shake_scale", screen_shake_scale)
 	cfg.set_value("settings", "master_volume", master_volume)
 	cfg.set_value("settings", "sfx_volume", sfx_volume)
@@ -1279,6 +1352,8 @@ func load_progress() -> void:
 	best_deaths_per_level.clear()
 	best_time_per_level.clear()
 	top_times_per_level.clear()
+	turbo_clears.clear()
+	deaths_by_trap.clear()
 	for i in range(1, TOTAL_LEVELS + 1):
 		var key := "level_%d" % i
 		if cfg.has_section_key("best_deaths", key):
@@ -1289,6 +1364,16 @@ func load_progress() -> void:
 			var raw_top = cfg.get_value("top_times", key, [])
 			if raw_top is Array:
 				top_times_per_level[i] = raw_top
+		if cfg.has_section_key("turbo_clears", key):
+			turbo_clears[i] = bool(cfg.get_value("turbo_clears", key, false))
+	if cfg.has_section("trap_stats"):
+		for tk in cfg.get_section_keys("trap_stats"):
+			deaths_by_trap[str(tk)] = int(cfg.get_value("trap_stats", tk, 0))
+	found_secrets.clear()
+	var raw_sec = cfg.get_value("secrets", "found_secrets", [])
+	if raw_sec is Array:
+		for s_id in raw_sec:
+			found_secrets.append(str(s_id))
 
 	discovered_notes.clear()
 	var raw_notes = cfg.get_value("journal", "discovered_notes", [])
@@ -1375,6 +1460,11 @@ func reset_save() -> void:
 	best_deaths_per_level.clear()
 	best_time_per_level.clear()
 	top_times_per_level.clear()
+	turbo_clears.clear()
+	deaths_by_trap.clear()
+	found_secrets.clear()
+	turbo_challenge_enabled = false
+	Engine.time_scale = 1.0
 	discovered_notes.clear()
 	coins = 0
 	owned_skins = ["trix_default"]

@@ -7,6 +7,7 @@ const DioramaKit := preload("res://visuals/diorama_kit.gd")
 const ArchitectNoteScene := preload("res://traps/architect_note.tscn")
 const RealCoinScene := preload("res://traps/real_coin.tscn")
 const RealPrizeBlockScene := preload("res://traps/real_prize_block.tscn")
+const SecretStashScript := preload("res://traps/secret_stash.gd")
 
 @export var level_number: int = 1
 @export var fall_limit_y: float = -10.0
@@ -283,6 +284,7 @@ func _ready() -> void:
 
 	_apply_diorama_presentation()
 	_link_fake_and_real_goals()
+	_spawn_secret_stash()
 	GameManager.graphics_changed.connect(_apply_live_graphics)
 	GameManager.settings_changed.connect(_apply_hazard_contrast)
 	_apply_live_graphics()
@@ -297,7 +299,7 @@ func _apply_hazard_contrast() -> void:
 	for t in traps_root.get_children():
 		var sc: Script = t.get_script()
 		var spath := sc.resource_path if sc != null else ""
-		if spath.ends_with("real_goal.gd") or spath.ends_with("real_checkpoint.gd") or spath.ends_with("real_coin.gd") or spath.ends_with("moving_platform.gd") or spath.ends_with("bounce_pad.gd"):
+		if spath.ends_with("real_goal.gd") or spath.ends_with("real_checkpoint.gd") or spath.ends_with("real_coin.gd") or spath.ends_with("moving_platform.gd") or spath.ends_with("bounce_pad.gd") or spath.ends_with("secret_stash.gd"):
 			continue
 		_set_contrast_recursive(t, enabled)
 
@@ -383,7 +385,7 @@ func _physics_process(_delta: float) -> void:
 	if player == null or player.is_dead or player.is_level_complete:
 		return
 	if player.global_position.y < fall_limit_y or player.global_position.y > ceiling_limit_y:
-		player.die()
+		player.die("pit_fall")
 
 
 func _process(delta: float) -> void:
@@ -783,3 +785,19 @@ func _spawn_real_loot() -> void:
 				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
 		plat_idx += 1
+
+
+func _spawn_secret_stash() -> void:
+	# Spawn a hidden Fake-Wall Secret Coin Stash in select stages (1, 2, 3, 5, 7, and every 5th stage)
+	if not (level_number in [1, 2, 3, 5, 7] or (level_number % 5 == 0)):
+		return
+	var spawn_x := player.global_position.x if player != null else 0.0
+	var spawn_y := player.global_position.y if player != null else 1.0
+	var stash := Node3D.new()
+	stash.name = "SecretStash_%d" % level_number
+	stash.set_script(SecretStashScript)
+	stash.set("secret_id", "secret_lvl_%d" % level_number)
+	stash.set("bonus_coins", 35 + ((level_number - 1) / 10) * 10)
+	# Tucked behind/above the starting ledge as a classic curiosity-rewarding false wall!
+	stash.position = Vector3(spawn_x - 3.6, spawn_y + 1.8, 0.0)
+	add_child(stash)
