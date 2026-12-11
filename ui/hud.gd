@@ -8,6 +8,7 @@ var _note_tween: Tween
 var _last_quip_msec: int = 0
 var _current_level_num: int = 1
 var _is_complete_open: bool = false
+var _timer_started: bool = false
 
 @onready var top_bar: PanelContainer = $TopBar
 @onready var level_label: Label = $TopBar/Margin/HBox/LevelLabel
@@ -94,8 +95,11 @@ func _process(delta: float) -> void:
 	var players := get_tree().get_nodes_in_group("player")
 	if not players.is_empty():
 		var p := players[0] as Player
-		if p != null and p.has_moved_since_spawn and not p.is_level_complete:
-			GameManager.current_run_time += delta
+		if p != null:
+			if p.has_moved_since_spawn:
+				_timer_started = true
+			if _timer_started and not p.is_level_complete:
+				GameManager.current_run_time += delta
 	if timer_label != null:
 		timer_label.text = GameManager.format_time(GameManager.current_run_time)
 
@@ -129,6 +133,7 @@ func _apply_parchment_theme() -> void:
 
 func setup_level(level_num: int) -> void:
 	_current_level_num = level_num
+	_timer_started = false
 	var info := GameManager.get_level_info(level_num)
 	level_label.text = "%s %s — %s" % [info["code"], info["name"], info["theme"]]
 	if timer_label != null:

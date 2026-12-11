@@ -52,7 +52,7 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	_collected = true
 	GameManager.add_coins(coin_value)
-	GameManager.play_sfx("note", 0.12, 0.85)
+	GameManager.play_sfx("coin", 0.08, 0.90)
 	if _visual != null:
 		var tw := create_tween().set_parallel(true)
 		tw.tween_property(_visual, "position:y", 1.1, 0.22).set_ease(Tween.EASE_OUT)

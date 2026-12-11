@@ -11,6 +11,8 @@ var _revealed: bool = true
 var _initial_pos: Vector3 = Vector3.ZERO
 var _dodge_index: int = 0
 var _dodge_cooldown: float = 0.0
+var _dodge_tween: Tween
+var _reveal_tween: Tween
 var _player: Player
 
 @onready var trigger_area: Area3D = $TriggerArea
@@ -57,8 +59,10 @@ func _physics_process(delta: float) -> void:
 		_dodge_cooldown = 0.45
 		GameManager.play_sfx("trap_warn", 0.15, 1.05)
 		GameManager.request_camera_shake(0.22, 0.15)
-		var tw := create_tween()
-		tw.tween_property(self, "position", next_pos, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if _dodge_tween != null and _dodge_tween.is_valid():
+			_dodge_tween.kill()
+		_dodge_tween = create_tween()
+		_dodge_tween.tween_property(self, "position", next_pos, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func set_goal_revealed(revealed: bool) -> void:
@@ -70,17 +74,25 @@ func set_goal_revealed(revealed: bool) -> void:
 	if trigger_col != null:
 		trigger_col.set_deferred("disabled", not revealed)
 	if revealed and visual != null:
+		if _reveal_tween != null and _reveal_tween.is_valid():
+			_reveal_tween.kill()
 		visual.scale = Vector3(0.2, 0.2, 0.2)
-		var tw := create_tween()
-		tw.tween_property(visual, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_reveal_tween = create_tween()
+		_reveal_tween.tween_property(visual, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func reset_trap() -> void:
 	if _completed:
 		return
+	if _dodge_tween != null and _dodge_tween.is_valid():
+		_dodge_tween.kill()
+	if _reveal_tween != null and _reveal_tween.is_valid():
+		_reveal_tween.kill()
 	_dodge_index = 0
 	_dodge_cooldown = 0.0
 	position = _initial_pos
+	if visual != null:
+		visual.scale = Vector3.ONE
 	set_goal_revealed(not starts_hidden)
 
 

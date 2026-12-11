@@ -6,6 +6,7 @@ const CraftMaterials := preload("res://visuals/craft_materials.gd")
 @export var launch_velocity: Vector3 = Vector3(-16.0, 12.0, 0.0)
 
 var _triggered: bool = false
+var _spike_tween: Tween
 
 @onready var trigger_area: Area3D = $TriggerArea
 @onready var flag_mesh: MeshInstance3D = $FlagMesh
@@ -60,8 +61,10 @@ func _on_trigger_entered(body: Node3D) -> void:
 		spikes_root.visible = true
 		spikes_root.scale = Vector3(1.0, 0.1, 1.0)
 		spike_col.set_deferred("disabled", false)
-		var tw := create_tween()
-		tw.tween_property(spikes_root, "scale", Vector3.ONE, 0.08).set_trans(Tween.TRANS_BACK)
+		if _spike_tween != null and _spike_tween.is_valid():
+			_spike_tween.kill()
+		_spike_tween = create_tween()
+		_spike_tween.tween_property(spikes_root, "scale", Vector3.ONE, 0.08).set_trans(Tween.TRANS_BACK)
 		player.die()
 	else:
 		# Backward Spring Launch!
@@ -75,6 +78,8 @@ func _on_spike_entered(body: Node3D) -> void:
 
 
 func reset_trap() -> void:
+	if _spike_tween != null and _spike_tween.is_valid():
+		_spike_tween.kill()
 	_triggered = false
 	flag_mesh.material_override = _mat_idle
 	spikes_root.visible = false

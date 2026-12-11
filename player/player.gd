@@ -841,6 +841,7 @@ func respawn() -> void:
 	_can_double_jump = true
 	_was_on_floor = false
 	_double_jump_spin = 0.0
+	_invuln_timer = 0.0
 	set_gravity_inverted(false)
 
 	global_position = Vector3(spawn_position.x, spawn_position.y, 0.0)
@@ -854,7 +855,8 @@ func respawn() -> void:
 	for eye in _eye_meshes:
 		eye.material_override = _eye_mat_alive
 	if _beacon_light != null:
-		_beacon_light.light_color = Color(0.55, 0.92, 1.0)
+		var skin := GameManager.get_equipped_skin_data()
+		_beacon_light.light_color = skin["eye"]
 		_beacon_light.light_energy = 1.1
 
 	respawn_particles.restart()

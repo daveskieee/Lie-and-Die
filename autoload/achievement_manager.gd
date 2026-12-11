@@ -176,7 +176,7 @@ func _unlock_achievement(def: Dictionary) -> void:
 		if not rkind.is_empty() and not rid.is_empty() and GameManager.has_method("unlock_cosmetic_reward"):
 			GameManager.call("unlock_cosmetic_reward", rkind, rid)
 	save_achievements()
-	GameManager.play_sfx("victory", 0.08, 0.85)
+	GameManager.play_sfx("achievement", 0.04, 0.90)
 	if _toast != null and _toast.has_method("show_unlock"):
 		_toast.call("show_unlock", str(def["title"]), str(def["reward_label"]))
 	achievement_unlocked.emit(def)

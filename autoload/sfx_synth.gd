@@ -82,6 +82,8 @@ func _bake_all_clips() -> void:
 	_clips["spring"] = _synth_sweep(0.32, 180.0, 760.0, 0.42, "triangle")
 	_clips["gravity"] = _synth_chord(0.36, [392.0, 587.33, 880.0], 0.36, 0.05)
 	_clips["checkpoint"] = _synth_chord(0.34, [523.25, 659.25, 1046.5], 0.44, 0.055)
+	_clips["coin"] = _synth_chord(0.18, [987.77, 1318.51], 0.36, 0.035)
+	_clips["achievement"] = _synth_chord(0.52, [659.25, 783.99, 1046.5, 1318.51], 0.44, 0.06)
 	_clips["note"] = _synth_chord(0.26, [587.33, 880.0], 0.36, 0.05)
 	_clips["death"] = _synth_sweep(0.30, 520.0, 110.0, 0.44, "triangle")
 	_clips["victory"] = _synth_chord(0.55, [523.25, 659.25, 783.99, 1046.5], 0.50, 0.07)
