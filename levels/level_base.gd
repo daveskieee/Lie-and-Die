@@ -384,17 +384,18 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_anim_time += delta
-	for g in _bg_gears:
-		(g["node"] as Node3D).rotate_z(float(g["speed"]) * delta)
-	for h in _hanging_props:
-		(h["node"] as Node3D).rotation_degrees.z = sin(_anim_time * float(h["freq"]) + float(h["phase"])) * float(h["amp"])
-	for c in _sway_cutouts:
-		(c["node"] as Node3D).rotation_degrees.z = sin(_anim_time * 1.15 + float(c["phase"])) * 2.2
-	for cl in _parallax_clouds:
-		var node := cl["node"] as Node3D
-		node.position.x += float(cl["speed"]) * delta
-		if node.position.x > float(cl["max_x"]):
-			node.position.x = float(cl["min_x"])
+	if GameManager.effects_quality >= 1:
+		for g in _bg_gears:
+			(g["node"] as Node3D).rotate_z(float(g["speed"]) * delta)
+		for h in _hanging_props:
+			(h["node"] as Node3D).rotation_degrees.z = sin(_anim_time * float(h["freq"]) + float(h["phase"])) * float(h["amp"])
+		for c in _sway_cutouts:
+			(c["node"] as Node3D).rotation_degrees.z = sin(_anim_time * 1.15 + float(c["phase"])) * 2.2
+		for cl in _parallax_clouds:
+			var node := cl["node"] as Node3D
+			node.position.x += float(cl["speed"]) * delta
+			if node.position.x > float(cl["max_x"]):
+				node.position.x = float(cl["min_x"])
 	if _parallax_root != null and camera != null:
 		# Gentle vertical parallax tracking so high climbs & deep drops always show rich horizon depth!
 		var target_py := _parallax_base_y + (camera.global_position.y - 3.2) * 0.42

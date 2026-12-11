@@ -47,8 +47,19 @@ static func _make_color_ramp(offsets: PackedFloat32Array, colors: PackedColorArr
 	return gt
 
 
-static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
+static func _scaled_amount(base_desktop: int, quality_level: int) -> int:
 	var is_mobile := OS.has_feature("mobile")
+	var mult := 1.0
+	if quality_level <= 0:
+		mult = 0.30 if is_mobile else 0.45
+	elif quality_level == 1:
+		mult = 0.50 if is_mobile else 0.78
+	else:
+		mult = 0.65 if is_mobile else 1.0
+	return maxi(6, int(round(float(base_desktop) * mult)))
+
+
+static func configure_trail(gpu: GPUParticles3D, trail_id: String, quality_level: int = 1) -> void:
 	if trail_id == "trail_none":
 		gpu.emitting = false
 		return
@@ -59,7 +70,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	if trail_id == "trail_gold":
 		# EMBER / SPARK STYLE: Velocity-aligned spark needles with gravity arc & quick shrink
-		gpu.amount = 18 if is_mobile else 34
+		gpu.amount = _scaled_amount(34, quality_level)
 		gpu.lifetime = 0.42
 		pm.particle_flag_align_y = true
 		pm.direction = Vector3(-0.3, 0.6, 0.0)
@@ -85,7 +96,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	elif trail_id == "trail_cyan":
 		# STITCH / THREAD STYLE: Elongated craft thread dashes with subtle flutter & low drift
-		gpu.amount = 16 if is_mobile else 28
+		gpu.amount = _scaled_amount(28, quality_level)
 		gpu.lifetime = 0.52
 		pm.direction = Vector3(-1.0, 0.15, 0.0)
 		pm.spread = 38.0
@@ -112,7 +123,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	elif trail_id == "trail_sakura":
 		# BLOSSOM PETALS: Soft drifting pink craft petals with gentle float & spin
-		gpu.amount = 18 if is_mobile else 32
+		gpu.amount = _scaled_amount(32, quality_level)
 		gpu.lifetime = 0.90
 		pm.direction = Vector3(-0.6, 0.5, 0.0)
 		pm.spread = 110.0
@@ -145,7 +156,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	elif trail_id == "trail_stars":
 		# STARLIGHT ORBS: Floating luminous celestial spheres pulsing gently upward
-		gpu.amount = 16 if is_mobile else 30
+		gpu.amount = _scaled_amount(30, quality_level)
 		gpu.lifetime = 0.78
 		pm.direction = Vector3(0.0, 1.0, 0.0)
 		pm.spread = 140.0
@@ -175,7 +186,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	elif trail_id == "trail_plasma":
 		# PLASMA RINGS: Expanding electric neon torus rings trailing behind Trix!
-		gpu.amount = 12 if is_mobile else 22
+		gpu.amount = _scaled_amount(22, quality_level)
 		gpu.lifetime = 0.58
 		pm.direction = Vector3(-1.0, 0.0, 0.0)
 		pm.spread = 35.0
@@ -203,7 +214,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	elif trail_id == "trail_rainbow":
 		# PAPER / CONFETTI STYLE: Thin multi-color tumbling confetti slips with gentle drag
-		gpu.amount = 20 if is_mobile else 36
+		gpu.amount = _scaled_amount(36, quality_level)
 		gpu.lifetime = 0.75
 		pm.direction = Vector3(0.0, 0.8, 0.0)
 		pm.spread = 140.0
@@ -244,7 +255,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	elif trail_id == "trail_shadow":
 		# MIST / PUFF STYLE: Soft radial-falloff billboard smoke puffs that expand & fade smoothly!
-		gpu.amount = 16 if is_mobile else 28
+		gpu.amount = _scaled_amount(28, quality_level)
 		gpu.lifetime = 0.85
 		pm.direction = Vector3(0.0, 1.0, 0.0)
 		pm.spread = 65.0
@@ -275,7 +286,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 
 	else:
 		# CHAMPION AURA (trail_prism): Faceted golden-cyan diamond shards spiraling upward!
-		gpu.amount = 18 if is_mobile else 32
+		gpu.amount = _scaled_amount(32, quality_level)
 		gpu.lifetime = 0.62
 		pm.direction = Vector3(0.0, 1.0, 0.0)
 		pm.spread = 160.0
@@ -309,8 +320,7 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 	gpu.emitting = true
 
 
-static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void:
-	var is_mobile := OS.has_feature("mobile")
+static func configure_death_burst(gpu: GPUParticles3D, burst_id: String, quality_level: int = 1) -> void:
 	gpu.one_shot = true
 	gpu.explosiveness = 0.95
 
@@ -320,7 +330,7 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 
 	if burst_id == "burst_confetti":
 		# Celebratory multi-color tumbling confetti burst with air drag!
-		gpu.amount = 28 if is_mobile else 48
+		gpu.amount = _scaled_amount(48, quality_level)
 		gpu.lifetime = 0.65
 		pm.direction = Vector3(0.0, 1.0, 0.0)
 		pm.spread = 155.0
@@ -360,7 +370,7 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 
 	elif burst_id == "burst_hearts":
 		# Floating neon pink/crimson heartbreak shards drifting upward then fading!
-		gpu.amount = 24 if is_mobile else 40
+		gpu.amount = _scaled_amount(40, quality_level)
 		gpu.lifetime = 0.68
 		pm.direction = Vector3(0.0, 1.0, 0.0)
 		pm.spread = 140.0
@@ -390,7 +400,7 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 
 	elif burst_id == "burst_smoke":
 		# Dramatic billowing radial-alpha dark violet phantom smoke cloud!
-		gpu.amount = 20 if is_mobile else 34
+		gpu.amount = _scaled_amount(34, quality_level)
 		gpu.lifetime = 0.72
 		pm.direction = Vector3(0.0, 0.6, 0.0)
 		pm.spread = 180.0
@@ -417,7 +427,7 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 
 	elif burst_id == "burst_nova":
 		# Blinding golden-cyan supernova star shards shooting radially at high velocity!
-		gpu.amount = 30 if is_mobile else 52
+		gpu.amount = _scaled_amount(52, quality_level)
 		gpu.lifetime = 0.56
 		pm.particle_flag_align_y = true
 		pm.direction = Vector3(0.0, 1.0, 0.0)
@@ -448,7 +458,7 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 
 	elif burst_id == "burst_pixel":
 		# Retro glitch shards & elongated digital debris!
-		gpu.amount = 24 if is_mobile else 40
+		gpu.amount = _scaled_amount(40, quality_level)
 		gpu.lifetime = 0.45
 		pm.direction = Vector3(0.0, 0.8, 0.0)
 		pm.spread = 180.0
@@ -479,7 +489,7 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 
 	elif burst_id == "burst_coins":
 		# Spinning metallic brass coin fountain shooting skyward!
-		gpu.amount = 22 if is_mobile else 36
+		gpu.amount = _scaled_amount(36, quality_level)
 		gpu.lifetime = 0.62
 		pm.direction = Vector3(0.0, 1.0, 0.0)
 		pm.spread = 52.0
@@ -507,7 +517,7 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 
 	else:
 		# Classic radial crash-test spark shards with fast gravity arc
-		gpu.amount = 20 if is_mobile else 34
+		gpu.amount = _scaled_amount(34, quality_level)
 		gpu.lifetime = 0.45
 		pm.particle_flag_align_y = true
 		pm.direction = Vector3(0.0, 1.0, 0.0)

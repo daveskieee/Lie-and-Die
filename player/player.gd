@@ -97,6 +97,7 @@ func _ready() -> void:
 	if death_particles != null:
 		death_particles.emitting = false
 	GameManager.cosmetics_changed.connect(_apply_equipped_cosmetics)
+	GameManager.graphics_changed.connect(_apply_equipped_cosmetics)
 	GameManager.trap_mutated.connect(_on_trap_mutated_react)
 	_apply_equipped_cosmetics()
 
@@ -392,12 +393,12 @@ func _apply_equipped_cosmetics() -> void:
 		_beacon_light.light_color = lantern_col if GameManager.equipped_trail != "trail_none" else skin["eye"]
 
 	if _gpu_trail != null:
-		ParticleFxKit.configure_trail(_gpu_trail, GameManager.equipped_trail)
+		ParticleFxKit.configure_trail(_gpu_trail, GameManager.equipped_trail, GameManager.effects_quality)
 
 	_rebuild_equipped_hat()
 	_rebuild_equipped_back()
 	if _gpu_death_burst != null:
-		ParticleFxKit.configure_death_burst(_gpu_death_burst, GameManager.equipped_burst)
+		ParticleFxKit.configure_death_burst(_gpu_death_burst, GameManager.equipped_burst, GameManager.effects_quality)
 
 
 func _rebuild_equipped_hat() -> void:

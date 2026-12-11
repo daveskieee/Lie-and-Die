@@ -544,7 +544,17 @@ func apply_graphics() -> void:
 	Engine.max_fps = target_fps
 	var vp := get_viewport()
 	if vp != null:
+		var is_mobile := OS.has_feature("mobile")
 		vp.scaling_3d_scale = clampf(render_scale, 0.65, 1.0)
+		if effects_quality <= 0:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		elif effects_quality == 1:
+			vp.msaa_3d = Viewport.MSAA_DISABLED if is_mobile else Viewport.MSAA_2X
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		else:
+			vp.msaa_3d = Viewport.MSAA_2X if is_mobile else Viewport.MSAA_4X
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	graphics_changed.emit()
 
 
