@@ -51,9 +51,9 @@ func _ready() -> void:
 	level_number = GameManager.current_level
 	_blueprint = StageBlueprints.get_blueprint(level_number)
 	_generate_stage(level_number)
+	_spawn_blueprint_sign()
 	super._ready()
 	_apply_stage_mutator()
-	_spawn_blueprint_sign()
 	if hud != null and hud.has_method("set_stage_twist"):
 		hud.call("set_stage_twist", str(_blueprint["title"]), str(_blueprint["twist_badge"]))
 

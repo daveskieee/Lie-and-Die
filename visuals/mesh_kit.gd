@@ -61,14 +61,14 @@ static func make_beveled_box_mesh(size: Vector3, bevel: float = 0.14) -> ArrayMe
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# Helper to add a quad (a, b, c, d) in CCW order
+	# Helper to add a quad (a, b, c, d) in Godot clockwise front-face winding
 	var add_quad := func(a: Vector3, b_pt: Vector3, c: Vector3, d: Vector3) -> void:
 		st.add_vertex(a)
+		st.add_vertex(c)
 		st.add_vertex(b_pt)
-		st.add_vertex(c)
 		st.add_vertex(a)
-		st.add_vertex(c)
 		st.add_vertex(d)
+		st.add_vertex(c)
 
 	# Side bands between rings
 	for r in range(rings.size() - 1):
@@ -182,17 +182,17 @@ static func add_platform_underside(
 			spike.position = Vector3(sx, -sz.y * 0.5 - sh * 0.45, (float(i % 2) - 0.5) * 0.4)
 			under_root.add_child(spike)
 	else:
-		# Tapered sculpted earth/stone bedrock base beneath platform
+		# Tapered sculpted earth/stone bedrock base cleanly tucked beneath platform
 		var rock := MeshInstance3D.new()
 		var rm := CylinderMesh.new()
 		rm.top_radius = 0.5
-		rm.bottom_radius = 0.32
+		rm.bottom_radius = 0.30
 		rm.height = 1.0
 		rm.radial_segments = 8
 		rm.material = mat_side
 		rock.mesh = rm
-		rock.scale = Vector3(sz.x * 0.88, 0.95, sz.z * 0.78)
-		rock.position = Vector3(0.0, -sz.y * 0.5 - 0.45, 0.0)
+		rock.scale = Vector3(sz.x * 0.84, 0.85, sz.z * 0.72)
+		rock.position = Vector3(0.0, -sz.y * 0.5 - 0.46, 0.0)
 		under_root.add_child(rock)
 
 

@@ -432,18 +432,28 @@ func _spawn_architect_note() -> void:
 
 
 func _is_spot_clear_of_traps(pos_x: float, pos_y: float, min_dist_x: float, min_dist_y: float = 3.0) -> bool:
-	# Keep clear of player spawn (0, 0) and stage hint signs (3.2, 0)
-	if absf(pos_x) < 2.0 and absf(pos_y) < 2.5:
+	# Keep clear of player spawn (0, 0)
+	if absf(pos_x) < 2.2 and absf(pos_y) < 2.5:
 		return false
-	if absf(pos_x - 3.2) < 1.6 and absf(pos_y) < 2.5:
-		return false
+	# Keep clear of ANY ArchitectNote or StageHintSign in the level
+	for child in get_children():
+		if child is Node3D and (child.name.begins_with("ArchitectNote") or child.name.begins_with("StageHintSign")):
+			var sp := (child as Node3D).position
+			if absf(sp.x - pos_x) < 2.8 and absf(sp.y - pos_y) < 3.5:
+				return false
 	var traps_root := get_node_or_null("Traps")
 	if traps_root == null:
 		return true
 	for t in traps_root.get_children():
 		if t is Node3D:
 			var tp := (t as Node3D).position
-			if absf(tp.x - pos_x) < min_dist_x and absf(tp.y - pos_y) < min_dist_y:
+			var sc: Script = t.get_script()
+			var spath := sc.resource_path if sc != null else ""
+			# Wide traps (coin trails, bridges, conveyors, elastic gaps) need wider exclusion!
+			var req_x := min_dist_x
+			if spath.ends_with("coin_trail_trap.gd") or spath.ends_with("shy_bridge.gd") or spath.ends_with("reverse_conveyor.gd"):
+				req_x = maxf(req_x, 5.2)
+			if absf(tp.x - pos_x) < req_x and absf(tp.y - pos_y) < min_dist_y:
 				return false
 	return true
 
