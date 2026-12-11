@@ -431,31 +431,59 @@ func _spawn_architect_note() -> void:
 		note_inst.setup_note(str(note_data["id"]), str(note_data["sign_text"]))
 
 
-func _is_spot_clear_of_traps(pos_x: float, min_dist: float) -> bool:
+func _is_spot_clear_of_traps(pos_x: float, pos_y: float, min_dist_x: float, min_dist_y: float = 3.0) -> bool:
+	# Keep clear of player spawn (0, 0) and stage hint signs (3.2, 0)
+	if absf(pos_x) < 2.0 and absf(pos_y) < 2.5:
+		return false
+	if absf(pos_x - 3.2) < 1.6 and absf(pos_y) < 2.5:
+		return false
 	var traps_root := get_node_or_null("Traps")
 	if traps_root == null:
 		return true
 	for t in traps_root.get_children():
 		if t is Node3D:
-			if absf((t as Node3D).position.x - pos_x) < min_dist:
+			var tp := (t as Node3D).position
+			if absf(tp.x - pos_x) < min_dist_x and absf(tp.y - pos_y) < min_dist_y:
 				return false
 	return true
 
 
-func _find_clear_x_on_platform(plat_x: float, plat_w: float, min_dist: float) -> float:
-	var half := plat_w * 0.5 - 1.4
+func _has_overhead_platform(pos_x: float, base_y: float, clearance_h: float) -> bool:
+	var geo := get_node_or_null("Geometry")
+	if geo == null:
+		return false
+	for child in geo.get_children():
+		if not (child is StaticBody3D):
+			continue
+		var plat := child as StaticBody3D
+		var main_mesh := plat.get_node_or_null("MainMesh") as MeshInstance3D
+		if main_mesh == null or main_mesh.mesh == null:
+			continue
+		var sz := main_mesh.mesh.get_aabb().size
+		var half_w := sz.x * 0.5 + 0.8
+		var bottom_y := plat.position.y - sz.y * 0.5
+		if absf(pos_x - plat.position.x) <= half_w and bottom_y > base_y + 0.2 and bottom_y < base_y + clearance_h:
+			return true
+	return false
+
+
+func _find_clear_x_on_platform(plat_x: float, plat_w: float, top_y: float, min_dist: float, need_overhead_h: float = 0.0) -> float:
+	var half := plat_w * 0.5 - 1.6
 	if half <= 0.0:
 		return NAN
 	var candidates := [0.0, -half * 0.55, half * 0.55, -half * 0.85, half * 0.85]
 	for off in candidates:
 		var cand_x: float = plat_x + float(off)
-		if _is_spot_clear_of_traps(cand_x, min_dist):
-			return cand_x
+		if not _is_spot_clear_of_traps(cand_x, top_y, min_dist, 3.2):
+			continue
+		if need_overhead_h > 0.0 and _has_overhead_platform(cand_x, top_y, need_overhead_h):
+			continue
+		return cand_x
 	return NAN
 
 
 func _spawn_real_loot() -> void:
-	# Spawn genuine collectible coins & real '?' prize blocks with guaranteed clearance from all traps!
+	# Spawn genuine collectible coins & real '?' prize blocks with guaranteed 2D + overhead clearance!
 	var geo := get_node_or_null("Geometry")
 	if geo == null:
 		return
@@ -475,34 +503,35 @@ func _spawn_real_loot() -> void:
 		if sz.x < 6.0:
 			continue
 		# Skip ceiling platforms in Level 5 / Level 9 / World 3
-		if plat.position.y > 7.5:
+		if plat.position.y > 7.5 and level_number <= 10:
 			continue
 
 		var top_y: float = plat.position.y + sz.y * 0.5
 		if plat_idx == 0:
-			# Friendly 3-coin welcome row near the start (away from player spawn x=0)
-			for k in range(3):
-				var cx: float = plat.position.x + 1.0 + float(k) * 1.3
-				if _is_spot_clear_of_traps(cx, 1.8):
-					var c := RealCoinScene.instantiate()
-					c.position = Vector3(cx, top_y + 1.15, 0.0)
-					loot_root.add_child(c)
-			var pb_x := _find_clear_x_on_platform(plat.position.x, sz.x, 3.6)
+			# Friendly 2-coin welcome row near the start (away from spawn x=0 and sign x=3.2)
+			for k in range(2):
+				var cx: float = plat.position.x + 1.8 + float(k) * 1.35
+				if cx > plat.position.x - sz.x * 0.5 + 1.0 and cx < plat.position.x + sz.x * 0.5 - 1.0:
+					if _is_spot_clear_of_traps(cx, top_y, 2.2, 2.8) and not _has_overhead_platform(cx, top_y, 2.4):
+						var c := RealCoinScene.instantiate()
+						c.position = Vector3(cx, top_y + 1.15, 0.0)
+						loot_root.add_child(c)
+			var pb_x := _find_clear_x_on_platform(plat.position.x, sz.x, top_y, 3.8, 5.2)
 			if not is_nan(pb_x):
 				var pb := RealPrizeBlockScene.instantiate()
-				pb.position = Vector3(pb_x, top_y + 3.6, 0.0)
+				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
 		elif plat_idx % 2 == 1:
-			var c_x := _find_clear_x_on_platform(plat.position.x, sz.x, 2.8)
+			var c_x := _find_clear_x_on_platform(plat.position.x, sz.x, top_y, 3.0, 2.6)
 			if not is_nan(c_x):
 				for k in range(2):
 					var c := RealCoinScene.instantiate()
-					c.position = Vector3(c_x - 0.7 + float(k) * 1.4, top_y + 1.25, 0.0)
+					c.position = Vector3(c_x - 0.7 + float(k) * 1.4, top_y + 1.2, 0.0)
 					loot_root.add_child(c)
 		else:
-			var pb_x := _find_clear_x_on_platform(plat.position.x, sz.x, 3.8)
+			var pb_x := _find_clear_x_on_platform(plat.position.x, sz.x, top_y, 4.0, 5.2)
 			if not is_nan(pb_x):
 				var pb := RealPrizeBlockScene.instantiate()
-				pb.position = Vector3(pb_x, top_y + 3.6, 0.0)
+				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
 		plat_idx += 1

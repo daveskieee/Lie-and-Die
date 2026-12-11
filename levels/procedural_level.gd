@@ -1,8 +1,8 @@
 extends LevelBase
 
 ## 100-Stage Twist Blueprint Stage Builder for Stages 11–100.
-## Replaces generic corridors with 8 distinct layout archetypes, 8 rule-breaking mutators,
-## unique stage titles, and cheeky Architect signs so every stage feels new and surprising.
+## Precision-aligned floor heights, jump-pad headroom, non-clipping moving platforms,
+## and guaranteed clearances across all 8 layout archetypes and 8 rule-breaking mutators.
 
 const StageBlueprints := preload("res://levels/stage_blueprints.gd")
 
@@ -166,156 +166,164 @@ func _generate_stage(lvl: int) -> void:
 	_populate_scenery(bg, fg, max_x, world_num)
 
 
-# 1. TROLL BOX — Tight 1-screen rage-bait room packed with layered lies
+# 1. TROLL BOX — Compact 1-screen rage-bait room with 100% clear jump-pad headroom
 func _build_troll_box(geo: Node3D, traps: Node3D, rng: RandomNumberGenerator, mut: String) -> float:
-	_add_platform(geo, "Start", -3.0, 7.5, 0.0)
-	_add_platform(geo, "MidFloor", 10.5, 19.0, 0.0)
-	_add_platform(geo, "UpperBalcony", 11.0, 22.0, 4.4, 0.7, 2.4)
-	_add_platform(geo, "GoalLedge", 22.0, 31.0, 0.0)
+	_add_platform(geo, "Start", -3.0, 8.0, 0.0)
+	_add_platform(geo, "MidFloor", 12.2, 21.0, 0.0)
+	# UpperBalcony starts at x=11.0 (completely clear of BouncePad at x=6.2!)
+	_add_platform(geo, "UpperBalcony", 11.0, 22.0, 4.2, 0.75, 2.4)
+	_add_platform(geo, "GoalLedge", 24.0, 34.0, 0.0)
 
-	# Middle gap twist: Jump-Toggle OR ShyBridge
+	# Middle gap (x = 8.0..12.2, width = 4.2): flush Jump-Toggle OR ShyBridge
 	if mut == "jump_toggle":
 		var jt := SCENE_JUMP_TOGGLE.instantiate()
-		jt.position = Vector3(9.0, -0.3, 0.0)
-		jt.block_size = Vector3(3.2, 0.65, 2.4)
+		jt.block_size = Vector3(3.4, 0.65, 2.4)
+		jt.position = Vector3(10.1, -0.325, 0.0)
 		jt.starts_solid = true
 		traps.add_child(jt)
 	else:
 		var sb := SCENE_SHY_BRIDGE.instantiate()
 		sb.plank_count = 2
-		sb.position = Vector3(9.0, 0.0, 0.0)
+		sb.position = Vector3(10.1, -0.225, 0.0)
 		traps.add_child(sb)
 
-	# Bounce pad to upper balcony + Copycat ambush below
+	# BouncePad on Start right edge (x = 6.2) with open sky directly above -> launches onto UpperBalcony!
 	var bp := SCENE_BOUNCE_PAD.instantiate()
-	bp.position = Vector3(12.2, 0.0, 0.0)
-	bp.bounce_velocity = 17.5
+	bp.position = Vector3(6.2, 0.0, 0.0)
+	bp.bounce_velocity = 18.5
 	traps.add_child(bp)
 
-	var cc := SCENE_COPYCAT.instantiate()
-	cc.position = Vector3(15.5, 3.0, 0.0)
-	traps.add_child(cc)
-
+	# Lower MidFloor hazard (x = 16.5, cleanly centered on 12.2..21.0)
 	var sp := SCENE_SPIKE.instantiate()
 	sp.spike_count = 3
-	sp.position = Vector3(16.2, 0.0, 0.0)
+	sp.position = Vector3(16.5, 0.0, 0.0)
 	traps.add_child(sp)
 
-	# Fake goal on the lower right — Real goal on upper balcony OR right edge with runaway
+	# Copycat on GoalLedge where there is full open sky above (x = 29.0, y = 3.6)
+	var cc := SCENE_COPYCAT.instantiate()
+	cc.position = Vector3(29.0, 3.6, 0.0)
+	traps.add_child(cc)
+
+	# Fake goal on lower GoalLedge left, Real goal on UpperBalcony OR GoalLedge right
 	var fg := SCENE_FAKE_GOAL.instantiate()
 	fg.goal_mode = 0
-	fg.position = Vector3(24.5, 0.0, 0.0)
+	fg.position = Vector3(26.2, 0.0, 0.0)
 	traps.add_child(fg)
 
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
 	if rng.randi() % 2 == 0:
-		rg.position = Vector3(20.2, 4.4, 0.0)
+		rg.position = Vector3(19.8, 4.2, 0.0)
 		if mut == "runaway_goal":
-			rg.runaway_positions = [Vector3(28.5, 0.0, 0.0), Vector3(13.5, 4.4, 0.0)]
+			rg.runaway_positions = [Vector3(31.5, 0.0, 0.0), Vector3(13.5, 4.2, 0.0)]
 	else:
-		rg.position = Vector3(28.5, 0.0, 0.0)
+		rg.position = Vector3(31.5, 0.0, 0.0)
 		if mut == "runaway_goal":
-			rg.runaway_positions = [Vector3(20.0, 4.4, 0.0), Vector3(28.5, 0.0, 0.0)]
+			rg.runaway_positions = [Vector3(19.8, 4.2, 0.0), Vector3(31.5, 0.0, 0.0)]
 	traps.add_child(rg)
-	_spawn_coin_arc(traps, 16.5, 5.8, 3)
-	return 29.0
+	_spawn_coin_arc(traps, 16.0, 5.5, 3)
+	return 32.0
 
 
-# 2. VERTICAL TOWER CLIMB — Ascend 20+ units via switchbacks, bounce pads & elevators
+# 2. VERTICAL TOWER CLIMB — 3-column shaft (Left -6..2, Open Center 2..7, Right 7..15) -> ZERO clipping!
 func _build_tower_climb(geo: Node3D, traps: Node3D, cam: GameCamera, rng: RandomNumberGenerator, mut: String, world_num: int) -> float:
 	ceiling_limit_y = 38.0
 	if cam != null:
-		cam.min_x = -8.0
+		cam.min_x = -7.0
 		cam.max_y = 30.0
 
-	_add_platform(geo, "TowerBase", -5.0, 12.0, 0.0)
+	_add_platform(geo, "TowerBase", -6.0, 15.0, 0.0)
 	var tiers := 5
 	var y := 0.0
-	var on_right := true
+	var on_right := true # First launch is from Right side (x=10.5) up to Left Tier_0 (-6..2)
 
 	for t in range(tiers):
-		var next_y := y + 4.1
+		var next_y := y + 3.6
 		if t % 2 == 0:
-			# Spring bounce pad launch
+			# BouncePad positioned on the OPPOSITE column from the next ledge -> 100% open sky above!
 			var bp := SCENE_BOUNCE_PAD.instantiate()
-			bp.position = Vector3(9.5 if on_right else -2.5, y, 0.0)
-			bp.bounce_velocity = 19.5
+			bp.position = Vector3(9.2 if on_right else -0.2, y, 0.0)
+			bp.bounce_velocity = 18.5
 			traps.add_child(bp)
 		else:
-			# Vertical elevator hover platform
+			# Vertical hover elevator glides cleanly in the OPEN center shaft (x = 4.5, width = 3.2 -> 2.9..6.1)
 			var mp := SCENE_MOVING_PLAT.instantiate()
-			mp.position = Vector3(10.5 if on_right else -3.5, y - 0.2, 0.0)
-			mp.move_offset = Vector3(0.0, 4.2, 0.0)
-			mp.move_speed = 1.85
+			mp.platform_size = Vector3(3.2, 0.55, 2.4)
+			mp.position = Vector3(4.5, y - 0.275, 0.0)
+			mp.move_offset = Vector3(0.0, 3.6, 0.0)
+			mp.move_speed = 1.8
 			traps.add_child(mp)
 
 		on_right = not on_right
-		var lx1 := -5.0 if not on_right else 3.5
-		var lx2 := 5.5 if not on_right else 13.0
+		var lx1 := -6.0 if not on_right else 7.0
+		var lx2 := 2.0 if not on_right else 15.0
 		_add_platform(geo, "Tier_%d" % t, lx1, lx2, next_y, 0.85, 2.6)
 
-		# Add tier hazard
-		var mid_x := (lx1 + lx2) * 0.5
-		if mut == "jump_toggle" and t % 2 == 1:
+		var safe_mid_x := (lx1 + lx2) * 0.5
+		if t == 2:
+			var cp := SCENE_REAL_CP.instantiate()
+			cp.position = Vector3(safe_mid_x, next_y, 0.0)
+			traps.add_child(cp)
+		elif mut == "jump_toggle" and t % 2 == 1:
 			var jt := SCENE_JUMP_TOGGLE.instantiate()
-			jt.position = Vector3(mid_x + (3.2 if not on_right else -3.2), next_y + 1.8, 0.0)
+			jt.block_size = Vector3(3.2, 0.65, 2.4)
+			jt.position = Vector3(4.5, next_y - 0.325, 0.0)
 			jt.starts_solid = (t % 4 == 1)
 			traps.add_child(jt)
-		elif t == 2:
-			var cp := SCENE_REAL_CP.instantiate()
-			cp.position = Vector3(mid_x, next_y, 0.0)
-			traps.add_child(cp)
 		elif world_num >= 4 and t % 2 == 1:
 			var lg := SCENE_LASER_GATE.instantiate()
-			lg.position = Vector3(mid_x, next_y, 0.0)
-			lg.beam_height = 3.2
+			lg.position = Vector3(safe_mid_x + (-1.2 if not on_right else 1.2), next_y, 0.0)
+			lg.beam_height = 2.6
 			lg.phase_offset = float(t) * 0.9
 			traps.add_child(lg)
 		else:
 			var sp := SCENE_SPIKE.instantiate()
 			sp.spike_count = 2
-			sp.position = Vector3(mid_x, next_y, 0.0)
+			sp.position = Vector3(safe_mid_x + (-1.4 if not on_right else 1.4), next_y, 0.0)
 			traps.add_child(sp)
 
-		_spawn_coin_arc(traps, mid_x, next_y + 1.6, 2)
+		_spawn_coin_arc(traps, 4.5, next_y + 1.3, 2)
 		y = next_y
 
-	# Summit Goal Arena
-	_add_platform(geo, "SummitArena", -4.0, 14.0, y + 3.6)
+	# Final vertical bounce from top tier up to Summit Arena
 	var bp_top := SCENE_BOUNCE_PAD.instantiate()
-	bp_top.position = Vector3(9.5 if on_right else -2.0, y, 0.0)
-	bp_top.bounce_velocity = 19.0
+	bp_top.position = Vector3(8.5 if on_right else 0.5, y, 0.0)
+	bp_top.bounce_velocity = 18.8
 	traps.add_child(bp_top)
+
+	var summit_y := y + 3.6
+	var sx1 := -6.0 if on_right else 6.0
+	var sx2 := 4.5 if on_right else 16.5
+	_add_platform(geo, "SummitArena", sx1, sx2, summit_y)
 
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
-	rg.position = Vector3(5.0, y + 3.6, 0.0)
+	rg.position = Vector3((sx1 + sx2) * 0.5 + 1.8, summit_y, 0.0)
 	if mut == "runaway_goal":
-		rg.runaway_positions = [Vector3(-1.5, y + 3.6, 0.0), Vector3(11.5, y + 3.6, 0.0)]
+		rg.runaway_positions = [Vector3(sx1 + 2.2, summit_y, 0.0), Vector3(sx2 - 2.2, summit_y, 0.0)]
 	traps.add_child(rg)
 	if rng.randi() % 2 == 0:
 		var fg := SCENE_FAKE_GOAL.instantiate()
 		fg.goal_mode = 0
-		fg.position = Vector3(1.5, y + 3.6, 0.0)
+		fg.position = Vector3(sx1 + 2.0, summit_y, 0.0)
 		traps.add_child(fg)
 
 	return 16.0
 
 
-# 3. FREEFALL SHAFT — Drop downward dodging lasers & crumbling catch ledges
+# 3. FREEFALL SHAFT — Staggered Left/Right catch ledges with open 3.0-unit center drop chute
 func _build_freefall_shaft(geo: Node3D, traps: Node3D, cam: GameCamera, _rng: RandomNumberGenerator, mut: String, _world_num: int) -> float:
-	fall_limit_y = -34.0
+	fall_limit_y = -32.0
 	if cam != null:
-		cam.min_x = -8.0
-		cam.min_y = -28.0
+		cam.min_x = -7.0
+		cam.min_y = -26.0
 
-	_add_platform(geo, "DropStart", -4.0, 6.0, 0.0)
-	var cur_y := -4.8
+	_add_platform(geo, "DropStart", -5.0, 5.5, 0.0)
+	var cur_y := -4.2
 	for i in range(4):
-		var left_side := (i % 2 == 0)
-		var x1 := 5.0 if left_side else -4.0
-		var x2 := 14.5 if left_side else 5.5
+		var right_side := (i % 2 == 0)
+		var x1 := 6.5 if right_side else -5.0
+		var x2 := 15.5 if right_side else 4.0
 		_add_platform(geo, "Catch_%d" % i, x1, x2, cur_y, 0.85, 2.6)
 
 		var mid_x := (x1 + x2) * 0.5
@@ -325,71 +333,78 @@ func _build_freefall_shaft(geo: Node3D, traps: Node3D, cam: GameCamera, _rng: Ra
 			traps.add_child(cp)
 		elif i % 2 == 0:
 			var lg := SCENE_LASER_GATE.instantiate()
-			lg.position = Vector3(mid_x, cur_y, 0.0)
-			lg.beam_height = 3.4
-			lg.phase_offset = float(i) * 0.8
+			lg.position = Vector3(mid_x + (1.4 if right_side else -1.4), cur_y, 0.0)
+			lg.beam_height = 2.8
+			lg.phase_offset = float(i) * 0.85
 			traps.add_child(lg)
 		else:
+			# Crumble bridge centered cleanly in the open chute (x = 5.25)
 			var cr := SCENE_CRUMBLE.instantiate()
-			cr.position = Vector3(mid_x + (5.2 if not left_side else -5.2), cur_y - 0.3, 0.0)
+			cr.block_size = Vector3(2.4, 0.75, 2.4)
+			cr.position = Vector3(5.25, cur_y - 0.375, 0.0)
 			traps.add_child(cr)
 
-		_spawn_coin_arc(traps, mid_x, cur_y + 1.4, 3)
-		cur_y -= 4.8
+		_spawn_coin_arc(traps, 5.25, cur_y + 1.8, 2)
+		cur_y -= 4.2
 
 	# Bottom Catch Arena
 	_add_platform(geo, "ShaftBottom", -6.0, 18.0, cur_y)
 	var fg := SCENE_FAKE_GOAL.instantiate()
 	fg.goal_mode = 0
-	fg.position = Vector3(2.0, cur_y, 0.0)
+	fg.position = Vector3(1.5, cur_y, 0.0)
 	traps.add_child(fg)
 
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
-	rg.position = Vector3(14.0, cur_y, 0.0)
+	rg.position = Vector3(14.5, cur_y, 0.0)
 	if mut == "runaway_goal":
-		rg.runaway_positions = [Vector3(-3.0, cur_y, 0.0), Vector3(14.0, cur_y, 0.0)]
+		rg.runaway_positions = [Vector3(-3.0, cur_y, 0.0), Vector3(14.5, cur_y, 0.0)]
 	traps.add_child(rg)
 	return 18.0
 
 
-# 4. BOOMERANG HEIST — Grab the key at the far right, then sprint BACK to the start!
+# 4. BOOMERANG HEIST — Sprint right for the Key Pedestal, bounce cleanly onto ReturnExpress, run back!
 func _build_boomerang(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, mut: String, world_num: int) -> float:
-	_add_platform(geo, "HomeBase", -5.0, 8.0, 0.0)
+	_add_platform(geo, "HomeBase", -6.5, 7.5, 0.0)
 
-	# Real Goal is hidden RIGHT AT THE START!
+	# Real Goal hidden at the start (clear of player spawn x=0 and sign x=3.2)
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
 	rg.starts_hidden = true
-	rg.position = Vector3(-2.6, 0.0, 0.0)
+	rg.position = Vector3(-4.2, 0.0, 0.0)
 	traps.add_child(rg)
 
-	var cur_x := 8.0
+	var cur_x := 7.5
 	for i in range(3):
 		if i == 0:
+			# MovingPlatform width=3.4 (half=1.7): x=10.0..14.8 -> left=8.3, right=16.5 (clean gaps to 7.5 & 17.5!)
 			var mp := SCENE_MOVING_PLAT.instantiate()
-			mp.position = Vector3(cur_x + 2.5, -0.3, 0.0)
+			mp.platform_size = Vector3(3.4, 0.55, 2.4)
+			mp.position = Vector3(cur_x + 2.5, -0.275, 0.0)
 			mp.move_offset = Vector3(4.8, 0.0, 0.0)
-			mp.move_speed = 1.7
+			mp.move_speed = 1.65
 			traps.add_child(mp)
-			cur_x += 10.2
+			cur_x += 10.0
 		elif i == 1:
+			# CrumblePlatform width=3.8 (half=1.9): centered at cur_x + 3.2 -> 1.3 gap each side
 			var cr := SCENE_CRUMBLE.instantiate()
-			cr.position = Vector3(cur_x + 3.0, -0.3, 0.0)
+			cr.block_size = Vector3(3.8, 0.75, 2.5)
+			cr.position = Vector3(cur_x + 3.2, -0.375, 0.0)
 			traps.add_child(cr)
-			cur_x += 6.5
+			cur_x += 6.4
 		else:
 			var sb := SCENE_SHY_BRIDGE.instantiate()
 			sb.plank_count = 3
-			sb.position = Vector3(cur_x + 3.6, 0.0, 0.0)
+			sb.position = Vector3(cur_x + 3.6, -0.225, 0.0)
 			traps.add_child(sb)
-			cur_x += 7.4
+			cur_x += 7.2
 
-		var pw := 8.5
+		var pw := 9.0
 		_add_platform(geo, "BoomPlat_%d" % i, cur_x, cur_x + pw, 0.0)
 		if world_num >= 3 and i == 1:
 			var lg := SCENE_LASER_GATE.instantiate()
 			lg.position = Vector3(cur_x + pw * 0.5, 0.0, 0.0)
+			lg.beam_height = 3.0
 			traps.add_child(lg)
 		else:
 			var sp := SCENE_SPIKE.instantiate()
@@ -398,85 +413,89 @@ func _build_boomerang(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, m
 			traps.add_child(sp)
 		cur_x += pw
 
-	# Upper return-trip expressway with coins
-	_add_platform(geo, "ReturnExpress", 10.0, cur_x - 3.0, 4.2, 0.7, 2.2)
-	_spawn_coin_arc(traps, (10.0 + cur_x) * 0.5, 5.5, 5)
+	# Upper ReturnExpress at y = 4.6 (full 1.6 clearance above laser pods!) stopping at cur_x - 1.5
+	_add_platform(geo, "ReturnExpress", 9.0, cur_x - 1.5, 4.6, 0.75, 2.2)
+	_spawn_coin_arc(traps, (9.0 + cur_x - 1.5) * 0.5, 5.9, 5)
 
-	# Far-right Key Pedestal Arena
+	# Far-right Key Pedestal Arena — BouncePad at cur_x + 3.2 is COMPLETELY clear of ReturnExpress!
 	cur_x += 2.2
-	_add_platform(geo, "KeyArena", cur_x, cur_x + 11.0, 0.0)
+	_add_platform(geo, "KeyArena", cur_x, cur_x + 12.0, 0.0)
 	var bp := SCENE_BOUNCE_PAD.instantiate()
-	bp.position = Vector3(cur_x + 2.0, 0.0, 0.0)
-	bp.bounce_velocity = 17.8
+	bp.position = Vector3(cur_x + 2.2, 0.0, 0.0)
+	bp.bounce_velocity = 19.0
 	traps.add_child(bp)
 
 	var sw := SCENE_SWITCH.instantiate()
-	sw.position = Vector3(cur_x + 7.5, 0.0, 0.0)
+	sw.position = Vector3(cur_x + 8.5, 0.0, 0.0)
 	sw.linked_goal_path = NodePath("../RealGoal")
 	traps.add_child(sw)
 
 	if mut == "runaway_goal":
-		rg.runaway_positions = [Vector3(5.5, 0.0, 0.0), Vector3(-2.6, 0.0, 0.0)]
+		rg.runaway_positions = [Vector3(5.2, 0.0, 0.0), Vector3(-4.2, 0.0, 0.0)]
 
-	return cur_x + 11.0
+	return cur_x + 12.0
 
 
-# 5. SURVIVAL ARENA — Stay alive 10 seconds in a locked trap room until the door unlocks!
+# 5. SURVIVAL ARENA — Open-sky outer bounce pads + non-clipping center hover bridge!
 func _build_survival_arena(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, mut: String, _world_num: int) -> float:
 	_survival_active = true
 	_survival_timer = 10.0
 	_survival_unlocked = false
 
-	_add_platform(geo, "ArenaFloorLeft", -4.0, 6.0, 0.0)
-	_add_platform(geo, "ArenaFloorRight", 14.0, 24.0, 0.0)
-	# Center bridge made of crumbling blocks + upper safe-ish ledges
+	_add_platform(geo, "ArenaFloorLeft", -5.5, 6.0, 0.0)
+	_add_platform(geo, "ArenaFloorRight", 14.0, 25.5, 0.0)
+
+	# Center bridge made of flush crumbling blocks (x = 6.0..14.0, width = 8.0 -> two 3.2 blocks at 8.1 and 11.9)
 	for k in range(2):
 		var cr := SCENE_CRUMBLE.instantiate()
-		cr.position = Vector3(8.0 + float(k) * 4.0, -0.35, 0.0)
+		cr.block_size = Vector3(3.2, 0.75, 2.5)
+		cr.position = Vector3(8.1 + float(k) * 3.8, -0.375, 0.0)
 		cr.shake_duration = 0.55
 		traps.add_child(cr)
 
-	_add_platform(geo, "UpperLeft", -2.0, 6.5, 4.2, 0.75, 2.4)
-	_add_platform(geo, "UpperRight", 13.5, 22.0, 4.2, 0.75, 2.4)
+	# Upper balconies inset from outer edges so BouncePads at -3.6 and 23.6 have 100% OPEN SKY!
+	_add_platform(geo, "UpperLeft", -0.5, 6.2, 4.2, 0.75, 2.4)
+	_add_platform(geo, "UpperRight", 13.8, 20.5, 4.2, 0.75, 2.4)
 
-	# Bounce pads on both ends
-	for bx in [-1.5, 21.5]:
+	for bx in [-3.6, 23.6]:
 		var bp := SCENE_BOUNCE_PAD.instantiate()
 		bp.position = Vector3(bx, 0.0, 0.0)
-		bp.bounce_velocity = 18.0
+		bp.bounce_velocity = 18.5
 		traps.add_child(bp)
 
-	# Cycling lasers across the arena
-	for lx in [3.5, 16.5]:
+	# Cycling lasers (beam_height = 2.9 cleanly clears the 4.2 balconies above!)
+	for lx in [2.5, 17.5]:
 		var lg := SCENE_LASER_GATE.instantiate()
 		lg.position = Vector3(lx, 0.0, 0.0)
+		lg.beam_height = 2.9
 		lg.phase_offset = 0.0 if lx < 10.0 else 1.25
 		traps.add_child(lg)
 
-	# Moving top platform carrying coins
+	# Moving top platform (width = 3.0, half = 1.5): origin x = 8.4 -> left 6.9 (> 6.2!), max x = 11.6 -> right 13.1 (< 13.8!)
 	var mp := SCENE_MOVING_PLAT.instantiate()
-	mp.position = Vector3(6.8, 4.4, 0.0)
-	mp.move_offset = Vector3(6.4, 0.0, 0.0)
-	mp.move_speed = 1.9
+	mp.platform_size = Vector3(3.0, 0.55, 2.2)
+	mp.position = Vector3(8.4, 4.2 - 0.275, 0.0)
+	mp.move_offset = Vector3(3.2, 0.0, 0.0)
+	mp.move_speed = 1.85
 	traps.add_child(mp)
 
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
 	rg.starts_hidden = true
-	rg.position = Vector3(18.5, 4.2, 0.0)
+	rg.position = Vector3(18.0, 4.2, 0.0)
 	if mut == "runaway_goal":
-		rg.runaway_positions = [Vector3(2.0, 4.2, 0.0), Vector3(18.5, 4.2, 0.0)]
+		rg.runaway_positions = [Vector3(2.0, 4.2, 0.0), Vector3(18.0, 4.2, 0.0)]
 	traps.add_child(rg)
 	_survival_goal = rg
-	_spawn_coin_arc(traps, 10.0, 6.2, 4)
-	return 24.0
+	_spawn_coin_arc(traps, 10.0, 5.8, 4)
+	return 25.5
 
 
-# 6. INVISIBLE BRIDGE — "Impossible" chasm hides a solid glass path while upper route is a trap
+# 6. INVISIBLE BRIDGE — Seamless flush glass bridge across 15-unit chasm + upper bait ShyBridge
 func _build_invisible_bridge(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, mut: String, _world_num: int) -> float:
 	_add_platform(geo, "Start", -4.0, 9.0, 0.0)
 
-	# Invisible solid glass bridge across x = 9.0 .. 24.0
+	# Solid invisible glass bridge flush at y_top = 0.0 across x = 9.0 .. 24.0
 	var glass := StaticBody3D.new()
 	glass.name = "InvisibleBridge"
 	glass.position = Vector3(16.5, -0.5, 0.0)
@@ -487,7 +506,7 @@ func _build_invisible_bridge(geo: Node3D, traps: Node3D, _rng: RandomNumberGener
 	gsh.size = Vector3(15.2, 1.0, 2.8)
 	gcol.shape = gsh
 	glass.add_child(gcol)
-	# Very subtle glowing dust specks so observant players catch the clue
+
 	var glint_mat := StandardMaterial3D.new()
 	glint_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glint_mat.albedo_color = Color(0.7, 0.95, 1.0, 0.14)
@@ -503,10 +522,10 @@ func _build_invisible_bridge(geo: Node3D, traps: Node3D, _rng: RandomNumberGener
 	glass.add_child(gm)
 	add_child(glass)
 
-	# Bait upper route with ShyBridge + Spikes
+	# Upper bait route (BouncePad at x = 7.0 has full open sky!)
 	var bp := SCENE_BOUNCE_PAD.instantiate()
-	bp.position = Vector3(7.2, 0.0, 0.0)
-	bp.bounce_velocity = 17.5
+	bp.position = Vector3(7.0, 0.0, 0.0)
+	bp.bounce_velocity = 18.0
 	traps.add_child(bp)
 	var sb := SCENE_SHY_BRIDGE.instantiate()
 	sb.plank_count = 5
@@ -514,7 +533,7 @@ func _build_invisible_bridge(geo: Node3D, traps: Node3D, _rng: RandomNumberGener
 	traps.add_child(sb)
 	_spawn_coin_arc(traps, 16.5, 1.3, 4)
 
-	# Mid landing + final goal
+	# Landing + final goal
 	_add_platform(geo, "Landing", 24.0, 38.0, 0.0)
 	var zp := SCENE_ZPOP.instantiate()
 	zp.position = Vector3(29.5, 1.4, 0.0)
@@ -522,21 +541,21 @@ func _build_invisible_bridge(geo: Node3D, traps: Node3D, _rng: RandomNumberGener
 
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
-	rg.position = Vector3(35.0, 0.0, 0.0)
+	rg.position = Vector3(35.2, 0.0, 0.0)
 	if mut == "runaway_goal":
-		rg.runaway_positions = [Vector3(16.5, 0.0, 0.0), Vector3(35.0, 0.0, 0.0)]
+		rg.runaway_positions = [Vector3(16.5, 0.0, 0.0), Vector3(35.2, 0.0, 0.0)]
 	traps.add_child(rg)
 	return 38.0
 
 
-# 7. BEHIND YOU BETRAYAL — Shiny fake goal on the right; REAL exit hidden to the LEFT!
+# 7. BEHIND YOU BETRAYAL — Shiny fake goal on right; real exit hidden to the LEFT!
 func _build_behind_you(geo: Node3D, traps: Node3D, cam: GameCamera, _rng: RandomNumberGenerator, mut: String, _world_num: int) -> float:
 	if cam != null:
 		cam.min_x = -24.0
 
 	_add_platform(geo, "Start", -4.0, 9.0, 0.0)
 
-	# Decoy RIGHT path (looks like the whole level!)
+	# Decoy RIGHT path
 	_add_platform(geo, "DecoyRight1", 11.8, 24.0, 0.0)
 	var ct := SCENE_COIN_TRAIL.instantiate()
 	ct.position = Vector3(16.0, 1.5, 0.0)
@@ -546,27 +565,28 @@ func _build_behind_you(geo: Node3D, traps: Node3D, cam: GameCamera, _rng: Random
 	fg.position = Vector3(21.5, 0.0, 0.0)
 	traps.add_child(fg)
 
-	# Secret LEFT path behind spawn!
+	# Secret LEFT path behind spawn (flush bridge height y_top = 0.25 -> pos.y = -0.125)
 	var cr := SCENE_CRUMBLE.instantiate()
-	cr.position = Vector3(-7.6, -0.35, 0.0)
+	cr.block_size = Vector3(3.8, 0.75, 2.5)
+	cr.position = Vector3(-7.7, -0.125, 0.0)
 	traps.add_child(cr)
-	_add_platform(geo, "SecretLeft", -24.0, -11.5, 0.5)
+	_add_platform(geo, "SecretLeft", -24.5, -11.4, 0.5)
 	var sp := SCENE_SPIKE.instantiate()
 	sp.spike_count = 2
 	sp.position = Vector3(-15.5, 0.5, 0.0)
 	traps.add_child(sp)
-	_spawn_coin_arc(traps, -17.5, 2.2, 3)
+	_spawn_coin_arc(traps, -15.5, 2.6, 3)
 
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
-	rg.position = Vector3(-21.5, 0.5, 0.0)
+	rg.position = Vector3(-21.8, 0.5, 0.0)
 	if mut == "runaway_goal":
-		rg.runaway_positions = [Vector3(-12.5, 0.5, 0.0), Vector3(-21.5, 0.5, 0.0)]
+		rg.runaway_positions = [Vector3(-12.8, 0.5, 0.0), Vector3(-21.8, 0.5, 0.0)]
 	traps.add_child(rg)
 	return 24.0
 
 
-# 8. COMBO SPRINT GAUNTLET — Fast multi-tier sprint chaining crumbling floors, jump-toggle, & combos
+# 8. COMBO SPRINT GAUNTLET — Precision-aligned flush bridges, smooth height steps, & clean boss arena
 func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerator, mut: String, world_num: int, is_boss: bool) -> float:
 	_add_platform(geo, "Start", -4.0, 9.0, 0.0)
 	var cur_x := 9.0
@@ -578,7 +598,7 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 		lava.width = 160.0
 		lava.start_y = -4.5
 		lava.max_y = 14.0
-		lava.rise_speed = 0.52
+		lava.rise_speed = 0.48
 		traps.add_child(lava)
 
 	if world_num in [4, 10]:
@@ -588,36 +608,42 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 
 	var segs := 6 if is_boss else 5
 	for seg in range(segs):
-		cur_y = clampf(cur_y + (1.2 if world_num == 6 else rng.randf_range(-0.9, 1.1)), -1.5, 9.0 if world_num == 6 else 5.0)
+		var next_y := clampf(cur_y + (1.0 if world_num == 6 else rng.randf_range(-0.8, 0.9)), -1.5, 8.5 if world_num == 6 else 4.8)
+		var bridge_y := (cur_y + next_y) * 0.5
 
 		if mut == "jump_toggle" and seg % 2 == 0:
 			for k in range(2):
 				var jt := SCENE_JUMP_TOGGLE.instantiate()
-				jt.position = Vector3(cur_x + 2.8 + float(k) * 5.2, cur_y - 0.3, 0.0)
+				jt.block_size = Vector3(3.6, 0.65, 2.4)
+				jt.position = Vector3(cur_x + 2.8 + float(k) * 5.0, bridge_y - 0.325, 0.0)
 				jt.starts_solid = (k == 0)
 				traps.add_child(jt)
-			cur_x += 11.4
+			cur_x += 10.6
 		elif mut == "crumbling_chase" or seg % 3 == 0:
 			for k in range(2):
 				var cr := SCENE_CRUMBLE.instantiate()
-				cr.position = Vector3(cur_x + 2.8 + float(k) * 5.0, cur_y - 0.35, 0.0)
+				cr.block_size = Vector3(3.6, 0.75, 2.5)
+				cr.position = Vector3(cur_x + 2.8 + float(k) * 4.8, bridge_y - 0.375, 0.0)
 				traps.add_child(cr)
-			cur_x += 10.6
+			cur_x += 10.4
 		elif seg % 3 == 1:
+			# MovingPlatform width=3.4 (half=1.7): left=cur_x+0.9, right=cur_x+9.3 -> next plat at cur_x+10.2!
 			var mp := SCENE_MOVING_PLAT.instantiate()
-			mp.position = Vector3(cur_x + 2.6, cur_y - 0.3, 0.0)
-			mp.move_offset = Vector3(5.2, 0.0, 0.0)
-			mp.move_speed = 1.75
+			mp.platform_size = Vector3(3.4, 0.55, 2.4)
+			mp.position = Vector3(cur_x + 2.6, bridge_y - 0.275, 0.0)
+			mp.move_offset = Vector3(5.0, 0.0, 0.0)
+			mp.move_speed = 1.7
 			traps.add_child(mp)
-			cur_x += 10.6
+			cur_x += 10.2
 		else:
 			var sb := SCENE_SHY_BRIDGE.instantiate()
 			sb.plank_count = 3
-			sb.position = Vector3(cur_x + 3.6, cur_y, 0.0)
+			sb.position = Vector3(cur_x + 3.6, bridge_y - 0.225, 0.0)
 			traps.add_child(sb)
-			cur_x += 7.6
+			cur_x += 7.2
 
-		var pw := 9.5
+		cur_y = next_y
+		var pw := 9.8
 		_add_platform(geo, "SprintPlat_%d" % seg, cur_x, cur_x + pw, cur_y)
 		if seg == segs / 2:
 			var cp := SCENE_REAL_CP.instantiate()
@@ -626,16 +652,17 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 		elif world_num >= 3 and seg % 2 == 1:
 			var lg := SCENE_LASER_GATE.instantiate()
 			lg.position = Vector3(cur_x + pw * 0.5, cur_y, 0.0)
+			lg.beam_height = 3.2
 			traps.add_child(lg)
 		else:
 			var zp := SCENE_ZPOP.instantiate()
 			zp.position = Vector3(cur_x + pw * 0.45, cur_y + 1.4, 0.0)
 			traps.add_child(zp)
-		_spawn_coin_arc(traps, cur_x + pw * 0.5, cur_y + 2.4, 3)
+		_spawn_coin_arc(traps, cur_x + pw * 0.5, cur_y + 2.8, 3)
 		cur_x += pw
 
 	# Final Goal Arena
-	cur_x += 2.8
+	cur_x += 2.6
 	var arena_w := 22.0 if is_boss else 16.0
 	_add_platform(geo, "EndArena", cur_x, cur_x + arena_w, cur_y)
 

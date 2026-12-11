@@ -3,7 +3,7 @@ extends Node3D
 const CraftMaterials := preload("res://visuals/craft_materials.gd")
 
 @export var starts_hidden: bool = false
-@export var runaway_positions: Array[Vector3] = []
+@export var runaway_positions: Array = []
 @export var runaway_trigger_dist: float = 2.8
 
 var _completed: bool = false
@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
 
 	var dist := _player.global_position.distance_to(global_position + Vector3(0.0, 1.2, 0.0))
 	if dist <= runaway_trigger_dist:
-		var next_pos: Vector3 = runaway_positions[_dodge_index]
+		var next_pos: Vector3 = runaway_positions[_dodge_index] as Vector3
 		_dodge_index += 1
 		_dodge_cooldown = 0.45
 		GameManager.play_sfx("trap_warn", 0.15, 1.05)
