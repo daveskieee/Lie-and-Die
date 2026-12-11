@@ -117,67 +117,239 @@ static func add_platform_underside(
 	mat_accent: Material,
 	world_theme: int
 ) -> void:
-	if sz.x < 2.2 or plat.position.y > 7.5:
+	if sz.x < 2.0 or plat.position.y > 7.5:
 		return
 
 	var under_root := Node3D.new()
-	under_root.name = "SculptedUnderside"
+	under_root.name = "WorldPlatformArch"
 	plat.add_child(under_root)
 
-	if world_theme in [2, 8]:
-		# Industrial / Cyber steel girder trusses
-		var girder := MeshInstance3D.new()
-		var gm := BoxMesh.new()
-		gm.size = Vector3(sz.x - 0.5, 0.30, sz.z * 0.58)
-		gm.material = mat_accent
-		girder.mesh = gm
-		girder.position = Vector3(0.0, -sz.y * 0.5 - 0.16, 0.0)
-		under_root.add_child(girder)
+	var half_x := sz.x * 0.5
+	var top_y := sz.y * 0.5
+	var bot_y := -sz.y * 0.5
 
-		var brace_count := maxi(2, int(sz.x / 3.8))
-		var step := (sz.x - 1.2) / float(maxi(1, brace_count - 1))
-		for i in range(brace_count):
-			var bx := -(sz.x - 1.2) * 0.5 + float(i) * step
-			var post := MeshInstance3D.new()
-			var pm := CylinderMesh.new()
-			pm.top_radius = 0.20
-			pm.bottom_radius = 0.14
-			pm.height = 1.5
-			pm.radial_segments = 6
-			pm.material = mat_accent
-			post.mesh = pm
-			post.position = Vector3(bx, -sz.y * 0.5 - 0.85, 0.0)
-			under_root.add_child(post)
-	elif world_theme in [3, 4, 7]:
-		# Crystal / Obsidian / Frostbite hanging icicle/stalactite spikes
-		var count := maxi(2, int(sz.x / 2.6))
-		var step := (sz.x - 1.0) / float(maxi(1, count - 1))
-		for i in range(count):
-			var sx := -(sz.x - 1.0) * 0.5 + float(i) * step
-			var sh := 0.9 + fmod(absf(sx * 0.73), 1.3)
-			var spike := MeshInstance3D.new()
-			var sm := CylinderMesh.new()
-			sm.top_radius = 0.40
-			sm.bottom_radius = 0.04
-			sm.height = sh
-			sm.radial_segments = 5
-			sm.material = mat_side if i % 2 == 0 else mat_accent
-			spike.mesh = sm
-			spike.position = Vector3(sx, -sz.y * 0.5 - sh * 0.46, (float(i % 2) - 0.5) * 0.4)
-			under_root.add_child(spike)
-	else:
-		# Sculpted tapered earth/stone/marble bedrock tucked cleanly beneath platform
-		var rock := MeshInstance3D.new()
-		var rm := CylinderMesh.new()
-		rm.top_radius = 0.5
-		rm.bottom_radius = 0.30
-		rm.height = 1.0
-		rm.radial_segments = 8
-		rm.material = mat_side
-		rock.mesh = rm
-		rock.scale = Vector3(sz.x * 0.84, 0.85, sz.z * 0.72)
-		rock.position = Vector3(0.0, -sz.y * 0.5 - 0.46, 0.0)
-		under_root.add_child(rock)
+	match world_theme:
+		1:
+			# W1 Sunlit Meadow: Deep earthy mound + back wooden fence posts + 3D grass tufts!
+			var mound := MeshInstance3D.new()
+			var rm := CylinderMesh.new()
+			rm.top_radius = 0.5
+			rm.bottom_radius = 0.26
+			rm.height = 1.0
+			rm.radial_segments = 8
+			rm.material = mat_side
+			mound.mesh = rm
+			mound.scale = Vector3(sz.x * 0.86, 1.25, sz.z * 0.74)
+			mound.position = Vector3(0.0, bot_y - 0.62, 0.0)
+			under_root.add_child(mound)
+
+			if sz.x >= 4.0:
+				var rail := MeshInstance3D.new()
+				var rbm := BoxMesh.new()
+				rbm.size = Vector3(sz.x - 0.8, 0.12, 0.10)
+				rbm.material = mat_side
+				rail.mesh = rbm
+				rail.position = Vector3(0.0, top_y + 0.55, -sz.z * 0.45)
+				under_root.add_child(rail)
+				var post_cnt := maxi(2, int(sz.x / 3.2))
+				for i in range(post_cnt):
+					var px := -half_x + 0.5 + float(i) * ((sz.x - 1.0) / float(maxi(1, post_cnt - 1)))
+					var post := MeshInstance3D.new()
+					var pm := BoxMesh.new()
+					pm.size = Vector3(0.14, 0.82, 0.14)
+					pm.material = mat_side
+					post.mesh = pm
+					post.position = Vector3(px, top_y + 0.36, -sz.z * 0.45)
+					under_root.add_child(post)
+		2:
+			# W2 Iron Factory: Industrial steel I-beam trusses + tall vertical factory stilts + back safety rail!
+			var girder := MeshInstance3D.new()
+			var gm := BoxMesh.new()
+			gm.size = Vector3(sz.x - 0.3, 0.36, sz.z * 0.62)
+			gm.material = mat_accent
+			girder.mesh = gm
+			girder.position = Vector3(0.0, bot_y - 0.18, 0.0)
+			under_root.add_child(girder)
+			for side in [-1.0, 1.0]:
+				var stilt := MeshInstance3D.new()
+				var sm := BoxMesh.new()
+				sm.size = Vector3(0.32, 6.5, 0.32)
+				sm.material = mat_side
+				stilt.mesh = sm
+				stilt.position = Vector3(side * (half_x - 0.65), bot_y - 3.4, -0.35)
+				under_root.add_child(stilt)
+			if sz.x >= 4.0:
+				var hrail := MeshInstance3D.new()
+				var hm := BoxMesh.new()
+				hm.size = Vector3(sz.x - 0.6, 0.10, 0.08)
+				hm.material = mat_accent
+				hrail.mesh = hm
+				hrail.position = Vector3(0.0, top_y + 0.72, -sz.z * 0.46)
+				under_root.add_child(hrail)
+		3:
+			# W3 Crystal Cavern: Hanging amethyst stalactites + glowing corner crystal shards!
+			var count := maxi(2, int(sz.x / 2.4))
+			for i in range(count):
+				var sx := -(sz.x - 1.0) * 0.5 + float(i) * ((sz.x - 1.0) / float(maxi(1, count - 1)))
+				var sh := 1.2 + fmod(absf(sx * 0.73), 1.6)
+				var stal := MeshInstance3D.new()
+				var sm := CylinderMesh.new()
+				sm.top_radius = 0.42
+				sm.bottom_radius = 0.04
+				sm.height = sh
+				sm.radial_segments = 5
+				sm.material = mat_accent if i % 2 == 0 else mat_side
+				stal.mesh = sm
+				stal.position = Vector3(sx, bot_y - sh * 0.48, 0.0)
+				under_root.add_child(stal)
+			for side in [-1.0, 1.0]:
+				var shard := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.04
+				cm.bottom_radius = 0.24
+				cm.height = 0.95
+				cm.radial_segments = 6
+				cm.material = mat_accent
+				shard.mesh = cm
+				shard.position = Vector3(side * (half_x - 0.35), top_y + 0.35, -sz.z * 0.42)
+				shard.rotation_degrees.z = side * -18.0
+				under_root.add_child(shard)
+		4:
+			# W4 Obsidian Abyss: Floating dark obelisk core + levitating glowing violet halo ring underneath!
+			var core := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.45
+			cm.bottom_radius = 0.08
+			cm.height = 1.6
+			cm.radial_segments = 4
+			cm.material = mat_side
+			core.mesh = cm
+			core.scale = Vector3(minf(sz.x * 0.45, 3.0), 1.0, 1.0)
+			core.position = Vector3(0.0, bot_y - 0.78, 0.0)
+			under_root.add_child(core)
+
+			var ring := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = minf(half_x * 0.65, 2.2)
+			tm.outer_radius = minf(half_x * 0.65, 2.2) + 0.18
+			tm.rings = 14
+			tm.ring_segments = 6
+			tm.material = mat_accent
+			ring.mesh = tm
+			ring.position = Vector3(0.0, bot_y - 1.15, 0.0)
+			under_root.add_child(ring)
+		5:
+			# W5 Ancient Temple: Stepped carved sandstone plinth + fluted stone pillars descending!
+			var plinth := MeshInstance3D.new()
+			var pm := BoxMesh.new()
+			pm.size = Vector3(sz.x - 0.7, 0.48, sz.z * 0.82)
+			pm.material = mat_side
+			plinth.mesh = pm
+			plinth.position = Vector3(0.0, bot_y - 0.24, 0.0)
+			under_root.add_child(plinth)
+			for side in [-1.0, 1.0]:
+				var col := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.44
+				cm.bottom_radius = 0.52
+				cm.height = 6.0
+				cm.radial_segments = 8
+				cm.material = mat_side
+				col.mesh = cm
+				col.position = Vector3(side * (half_x - 0.95), bot_y - 3.3, -0.25)
+				under_root.add_child(col)
+		6:
+			# W6 Magma Core: Rugged basalt volcanic crags + glowing lava fissure strip along underside!
+			var crag := MeshInstance3D.new()
+			var rm := CylinderMesh.new()
+			rm.top_radius = 0.52
+			rm.bottom_radius = 0.22
+			rm.height = 1.0
+			rm.radial_segments = 6
+			rm.material = mat_side
+			crag.mesh = rm
+			crag.scale = Vector3(sz.x * 0.88, 1.45, sz.z * 0.78)
+			crag.position = Vector3(0.0, bot_y - 0.70, 0.0)
+			under_root.add_child(crag)
+			var fissure := MeshInstance3D.new()
+			var fm := BoxMesh.new()
+			fm.size = Vector3(sz.x * 0.76, 0.16, sz.z * 0.84)
+			fm.material = mat_accent
+			fissure.mesh = fm
+			fissure.position = Vector3(0.0, bot_y - 0.18, 0.0)
+			under_root.add_child(fissure)
+		7:
+			# W7 Frostbite Peak: Thick overhanging snow-drift pillows + long sharp glacial icicles!
+			var ic_cnt := maxi(3, int(sz.x / 1.9))
+			for i in range(ic_cnt):
+				var ix := -(sz.x - 0.8) * 0.5 + float(i) * ((sz.x - 0.8) / float(maxi(1, ic_cnt - 1)))
+				var ih := 1.1 + fmod(absf(ix * 1.17), 1.8)
+				var ic := MeshInstance3D.new()
+				var im := CylinderMesh.new()
+				im.top_radius = 0.28
+				im.bottom_radius = 0.02
+				im.height = ih
+				im.radial_segments = 5
+				im.material = mat_accent
+				ic.mesh = im
+				ic.position = Vector3(ix, bot_y - ih * 0.48, (float(i % 2) - 0.5) * 0.5)
+				under_root.add_child(ic)
+		8:
+			# W8 Cyber Grid: Sleek glowing neon under-frame + holographic corner beacons!
+			var frame := MeshInstance3D.new()
+			var fm := BoxMesh.new()
+			fm.size = Vector3(sz.x + 0.12, 0.14, sz.z + 0.12)
+			fm.material = mat_accent
+			frame.mesh = fm
+			frame.position = Vector3(0.0, bot_y - 0.08, 0.0)
+			under_root.add_child(frame)
+			for side in [-1.0, 1.0]:
+				var beacon := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.18, 0.95, 0.18)
+				bm.material = mat_accent
+				beacon.mesh = bm
+				beacon.position = Vector3(side * (half_x - 0.25), top_y + 0.45, -sz.z * 0.46)
+				under_root.add_child(beacon)
+		9:
+			# W9 Sky Citadel: White marble platforms resting on puffy 3D cloud cushions underneath!
+			var cloud_mat := StandardMaterial3D.new()
+			cloud_mat.albedo_color = Color(0.98, 0.99, 1.0)
+			cloud_mat.roughness = 0.92
+			var puff_cnt := maxi(3, int(sz.x / 2.2))
+			for i in range(puff_cnt):
+				var cx := -(sz.x - 1.2) * 0.5 + float(i) * ((sz.x - 1.2) / float(maxi(1, puff_cnt - 1)))
+				var puff := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = 1.05
+				sm.height = 1.5
+				sm.radial_segments = 10
+				sm.rings = 5
+				sm.material = cloud_mat
+				puff.mesh = sm
+				puff.scale = Vector3(1.35, 0.65, 0.95)
+				puff.position = Vector3(cx, bot_y - 0.35, 0.0)
+				under_root.add_child(puff)
+		_:
+			# W10 Architect's Throne: Royal gold-trimmed castle underside + flanking glowing braziers!
+			var trim := MeshInstance3D.new()
+			var tm := BoxMesh.new()
+			tm.size = Vector3(sz.x - 0.4, 0.42, sz.z * 0.85)
+			tm.material = mat_accent
+			trim.mesh = tm
+			trim.position = Vector3(0.0, bot_y - 0.21, 0.0)
+			under_root.add_child(trim)
+			for side in [-1.0, 1.0]:
+				var braz := MeshInstance3D.new()
+				var bm := CylinderMesh.new()
+				bm.top_radius = 0.26
+				bm.bottom_radius = 0.14
+				bm.height = 0.65
+				bm.radial_segments = 6
+				bm.material = mat_accent
+				braz.mesh = bm
+				braz.position = Vector3(side * (half_x - 0.4), top_y + 0.32, -sz.z * 0.44)
+				under_root.add_child(braz)
 
 
 ## Builds dense, living multi-layer parallax horizons + celestial sky centerpieces + clouds/aurora/drones!

@@ -5,20 +5,18 @@ extends RefCounted
 ## 8 rule-breaking stage mutators, and 90 unique titles + cheeky Architect signs
 ## so no two consecutive stages ever feel recycled.
 
-const LAYOUTS: Array[String] = [
-	"troll_box",
-	"tower_climb",
-	"boomerang",
-	"invisible_bridge",
-	"freefall_shaft",
-	"behind_you",
-	"survival_arena",
-	"gauntlet_sprint",
-	"gravity_inversion",
-	"staircase_ascent",
-	"pit_hopper",
-	"double_cross",
-]
+## Curated per-world 10-stage sequences so each World (W2–W10) has its own architectural identity!
+const WORLD_LAYOUT_SEQUENCES: Dictionary = {
+	2: ["troll_box", "boomerang", "double_cross", "gauntlet_sprint", "tower_climb", "behind_you", "survival_arena", "pit_hopper", "troll_box", "gauntlet_sprint"],
+	3: ["gravity_inversion", "tower_climb", "pit_hopper", "invisible_bridge", "freefall_shaft", "survival_arena", "staircase_ascent", "boomerang", "gravity_inversion", "tower_climb"],
+	4: ["freefall_shaft", "behind_you", "survival_arena", "pit_hopper", "double_cross", "invisible_bridge", "troll_box", "gauntlet_sprint", "freefall_shaft", "gauntlet_sprint"],
+	5: ["staircase_ascent", "invisible_bridge", "boomerang", "double_cross", "freefall_shaft", "behind_you", "troll_box", "staircase_ascent", "tower_climb", "boomerang"],
+	6: ["gauntlet_sprint", "staircase_ascent", "tower_climb", "pit_hopper", "boomerang", "survival_arena", "double_cross", "gauntlet_sprint", "staircase_ascent", "gauntlet_sprint"],
+	7: ["pit_hopper", "staircase_ascent", "invisible_bridge", "freefall_shaft", "behind_you", "boomerang", "survival_arena", "gauntlet_sprint", "troll_box", "staircase_ascent"],
+	8: ["double_cross", "gravity_inversion", "troll_box", "pit_hopper", "tower_climb", "boomerang", "survival_arena", "gauntlet_sprint", "gravity_inversion", "survival_arena"],
+	9: ["pit_hopper", "staircase_ascent", "tower_climb", "invisible_bridge", "freefall_shaft", "behind_you", "gravity_inversion", "boomerang", "staircase_ascent", "tower_climb"],
+	10: ["troll_box", "tower_climb", "boomerang", "invisible_bridge", "freefall_shaft", "behind_you", "survival_arena", "gravity_inversion", "double_cross", "gauntlet_sprint"],
+}
 
 const WORLD_STAGE_TITLES: Dictionary = {
 	2: [
@@ -137,12 +135,9 @@ static func get_blueprint(lvl: int) -> Dictionary:
 	var stage_in_world := ((lvl - 1) % 10) + 1 # 1..10
 	var is_boss := (stage_in_world == 10)
 
-	# Pick layout deterministically across 12 distinct archetypes so every world & stage feels fresh
-	var layout_idx := (stage_in_world - 1 + world_num * 5) % LAYOUTS.size()
-	var layout: String = LAYOUTS[layout_idx]
-	if is_boss:
-		var boss_layouts := ["gauntlet_sprint", "tower_climb", "boomerang", "survival_arena", "gravity_inversion", "staircase_ascent"]
-		layout = boss_layouts[world_num % boss_layouts.size()]
+	# Pick world-signature layout from this world's curated 10-stage sequence
+	var seq: Array = WORLD_LAYOUT_SEQUENCES.get(world_num, WORLD_LAYOUT_SEQUENCES[2])
+	var layout: String = str(seq[clampi(stage_in_world - 1, 0, seq.size() - 1)])
 
 	# Per-stage structural variant (0..3) so even two stages sharing an archetype have totally different geometry!
 	var variant := (lvl * 7 + world_num * 3) % 4
