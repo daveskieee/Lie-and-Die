@@ -3,6 +3,7 @@ extends Node3D
 
 const CraftMaterials := preload("res://visuals/craft_materials.gd")
 const MeshKit := preload("res://visuals/mesh_kit.gd")
+const DioramaKit := preload("res://visuals/diorama_kit.gd")
 const ArchitectNoteScene := preload("res://traps/architect_note.tscn")
 const RealCoinScene := preload("res://traps/real_coin.tscn")
 const RealPrizeBlockScene := preload("res://traps/real_prize_block.tscn")
@@ -22,7 +23,7 @@ var _sway_cutouts: Array[Dictionary] = []
 var _parallax_clouds: Array[Dictionary] = []
 
 const NOTE_POSITIONS: Dictionary = {
-	1: Vector3(14.5, 0.5, 0.0),
+	1: Vector3(14.5, 1.4, 0.0),
 	2: Vector3(8.5, 0.0, 0.0),
 	3: Vector3(5.5, 0.0, 0.0),
 	4: Vector3(8.5, 0.0, 0.0),
@@ -526,15 +527,19 @@ func _upgrade_scenery(pal: Dictionary) -> void:
 	if bg_root != null:
 		bg_root.visible = false
 
-	var fg_root := get_node_or_null("Scenery/Foreground")
+	# On handcrafted Levels 1-10, hide uniform FG_Prop_1..7 cylinders/prisms in favor of DioramaKit framing
+	var fg_root := get_node_or_null("Scenery/Foreground") as Node3D
 	if fg_root != null:
-		var mat_fg := CraftMaterials.make_felt_material(pal["fg_color"])
-		for child in fg_root.get_children():
-			if child is MeshInstance3D:
-				var mi := child as MeshInstance3D
-				mi.material_override = mat_fg
-				mi.scale.z = minf(mi.scale.z, 0.42)
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if level_number <= 10:
+			fg_root.visible = false
+		else:
+			var mat_fg := CraftMaterials.make_felt_material(pal["fg_color"])
+			for child in fg_root.get_children():
+				if child is MeshInstance3D:
+					var mi := child as MeshInstance3D
+					mi.material_override = mat_fg
+					mi.scale.z = minf(mi.scale.z, 0.42)
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _spawn_living_workshop_props(pal: Dictionary) -> void:
@@ -545,6 +550,8 @@ func _spawn_living_workshop_props(pal: Dictionary) -> void:
 	var world_theme := _get_world_theme()
 	var span_x := camera.max_x if camera != null else 95.0
 	MeshKit.spawn_biome_props(living_root, pal, world_theme, span_x, _bg_gears, _sway_cutouts)
+	if level_number <= 10:
+		DioramaKit.build_handcrafted_diorama(living_root, level_number, pal, _bg_gears, _hanging_props, _sway_cutouts)
 
 	# Drifting atmospheric dust / snow / ember / neon particles across the stage
 	var dust := CPUParticles3D.new()
