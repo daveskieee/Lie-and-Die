@@ -117,6 +117,14 @@ func set_stage_twist(stage_title: String, twist_badge: String) -> void:
 	level_label.text = "%s %s  [%s]" % [info["code"], stage_title, twist_badge]
 
 
+func set_survival_countdown(stage_title: String, seconds_left: float, unlocked: bool) -> void:
+	var info := GameManager.get_level_info(_current_level_num)
+	if unlocked:
+		level_label.text = "%s %s  [EXIT UNLOCKED!]" % [info["code"], stage_title]
+	else:
+		level_label.text = "%s %s  [SURVIVE: %.1fs]" % [info["code"], stage_title, maxf(0.0, seconds_left)]
+
+
 func _refresh_death_labels() -> void:
 	coins_label.text = "Coins: %d" % GameManager.coins
 	deaths_label.text = "Deaths: %d" % GameManager.level_deaths

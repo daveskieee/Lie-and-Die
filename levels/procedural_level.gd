@@ -60,15 +60,18 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if _survival_active and not _survival_unlocked and player != null and not player.is_dead and not player.is_level_complete:
-		if player.has_moved_since_spawn:
-			_survival_timer -= delta
-			if _survival_timer <= 0.0:
-				_survival_unlocked = true
-				if _survival_goal != null and _survival_goal.has_method("set_goal_revealed"):
-					_survival_goal.call("set_goal_revealed", true)
-				GameManager.play_sfx("checkpoint", 0.05, 1.15)
-				GameManager.request_camera_shake(0.28, 0.22)
+	if _survival_active:
+		if not _survival_unlocked and player != null and not player.is_dead and not player.is_level_complete:
+			if player.has_moved_since_spawn:
+				_survival_timer -= delta
+				if _survival_timer <= 0.0:
+					_survival_unlocked = true
+					if _survival_goal != null and _survival_goal.has_method("set_goal_revealed"):
+						_survival_goal.call("set_goal_revealed", true)
+					GameManager.play_sfx("checkpoint", 0.05, 1.15)
+					GameManager.request_camera_shake(0.28, 0.22)
+		if hud != null and hud.has_method("set_survival_countdown"):
+			hud.call("set_survival_countdown", str(_blueprint.get("title", "")), _survival_timer, _survival_unlocked)
 
 
 func _on_player_respawned() -> void:
@@ -78,6 +81,8 @@ func _on_player_respawned() -> void:
 		_survival_timer = 10.0
 		if _survival_goal != null and _survival_goal.has_method("set_goal_revealed"):
 			_survival_goal.call("set_goal_revealed", false)
+		if hud != null and hud.has_method("set_survival_countdown"):
+			hud.call("set_survival_countdown", str(_blueprint.get("title", "")), _survival_timer, false)
 
 
 func _apply_stage_mutator() -> void:

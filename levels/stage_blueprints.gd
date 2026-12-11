@@ -130,8 +130,10 @@ static func get_blueprint(lvl: int) -> Dictionary:
 	var signs: Array = LAYOUT_SIGNS.get(layout, ["Trust nothing."])
 	var sign_hint: String = str(signs[(lvl + world_num) % signs.size()])
 
-	# Override sign hint when a dramatic rule-breaking mutator is active
-	if mutator == "invert_controls":
+	# Override sign hint when a dramatic rule-breaking mutator is active (preserve Survival Arena rule!)
+	if layout == "survival_arena":
+		sign_hint = "Exit is LOCKED! Stay alive for 10 seconds to unlock it!"
+	elif mutator == "invert_controls":
 		sign_hint = "LEFT is RIGHT and RIGHT is LEFT. Good luck!"
 	elif mutator == "jump_toggle":
 		sign_hint = "Every time you JUMP, glowing blocks swap solid & ghost!"
