@@ -4,8 +4,9 @@ extends Camera3D
 @export var target_path: NodePath
 @export var follow_speed_x: float = 8.0
 @export var follow_speed_y: float = 4.5
-@export var y_offset: float = 2.2
+@export var y_offset: float = 3.2
 @export var camera_z: float = 14.0
+@export var pitch_deg: float = -6.0
 @export var min_x: float = -4.0
 @export var max_x: float = 200.0
 @export var min_y: float = -4.0
@@ -22,6 +23,9 @@ var _dynamic_z: float = 14.0
 
 
 func _ready() -> void:
+	projection = Camera3D.PROJECTION_PERSPECTIVE
+	fov = 50.0
+	rotation_degrees.x = pitch_deg
 	if not target_path.is_empty():
 		target = get_node_or_null(target_path)
 	if target == null:
@@ -93,4 +97,5 @@ func _process(delta: float) -> void:
 		)
 
 	global_position = _base_position + shake_offset
+	rotation_degrees.x = pitch_deg
 	rotation_degrees.z = lerpf(rotation_degrees.z, _target_tilt_deg, minf(1.0, 6.0 * delta))

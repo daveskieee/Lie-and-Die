@@ -538,7 +538,7 @@ func _upgrade_scenery(pal: Dictionary) -> void:
 				if child is MeshInstance3D:
 					var mi := child as MeshInstance3D
 					mi.material_override = mat_fg
-					mi.scale.z = minf(mi.scale.z, 0.42)
+					mi.scale.z = maxf(mi.scale.z, 0.75)
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
