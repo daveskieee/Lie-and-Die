@@ -1,6 +1,9 @@
 class_name Player
 extends CharacterBody3D
 
+const MeshKit := preload("res://visuals/mesh_kit.gd")
+const SHADER_BLOB_SHADOW := preload("res://visuals/shaders/blob_shadow.gdshader")
+
 signal jumped(pos: Vector3)
 signal died
 signal respawned
@@ -26,6 +29,7 @@ var is_level_complete: bool = false
 var gravity_inverted: bool = false
 var has_moved_since_spawn: bool = false
 var conveyor_velocity_x: float = 0.0
+var ice_friction_mode: bool = false
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
@@ -55,6 +59,10 @@ var _dark_mat: StandardMaterial3D
 var _orb_mat: StandardMaterial3D
 var _trail_particles: CPUParticles3D
 var _trail_mat: StandardMaterial3D
+var _land_dust: CPUParticles3D
+var _blob_shadow: MeshInstance3D
+var _shadow_ray: RayCast3D
+var _shadow_mat: ShaderMaterial
 
 @onready var visual_pivot: Node3D = $VisualPivot
 @onready var death_particles: CPUParticles3D = $DeathParticles
@@ -170,21 +178,40 @@ func _build_trix_model() -> void:
 	_right_hand.position = Vector3(0.08, -0.22, 0.44)
 	rig.add_child(_right_hand)
 
-	# Rounded ceramic head + dark LED visor
+	# Rounded ceramic head + side ear-pods + mini jetpack + dark LED visor
 	var head := MeshInstance3D.new()
-	var hdm := BoxMesh.new()
-	hdm.size = Vector3(0.64, 0.58, 0.70)
-	hdm.material = ceramic_white
-	head.mesh = hdm
+	head.mesh = MeshKit.make_beveled_box_mesh(Vector3(0.66, 0.58, 0.72), 0.14)
+	head.material_override = ceramic_white
 	head.position = Vector3(0.0, 0.38, 0.0)
 	rig.add_child(head)
 
+	# Side headphone / ear-pods
+	var ear_m := CylinderMesh.new()
+	ear_m.top_radius = 0.16
+	ear_m.bottom_radius = 0.16
+	ear_m.height = 0.12
+	ear_m.radial_segments = 12
+	ear_m.material = hazard_gold
+	for ez in [-0.38, 0.38]:
+		var ear := MeshInstance3D.new()
+		ear.mesh = ear_m
+		ear.rotation_degrees.x = 90.0
+		ear.position = Vector3(0.0, 0.38, ez)
+		rig.add_child(ear)
+
+	# Mini twin-thruster backpack
+	var pack := MeshInstance3D.new()
+	pack.mesh = MeshKit.make_beveled_box_mesh(Vector3(0.24, 0.42, 0.44), 0.06)
+	pack.material_override = charcoal
+	pack.position = Vector3(-0.34, -0.18, 0.0)
+	rig.add_child(pack)
+
 	var visor := MeshInstance3D.new()
 	var vm := BoxMesh.new()
-	vm.size = Vector3(0.10, 0.34, 0.56)
+	vm.size = Vector3(0.10, 0.32, 0.54)
 	vm.material = charcoal
 	visor.mesh = vm
-	visor.position = Vector3(0.30, 0.38, 0.0)
+	visor.position = Vector3(0.31, 0.38, 0.0)
 	rig.add_child(visor)
 
 	_eye_meshes.clear()
@@ -254,6 +281,55 @@ func _build_trix_model() -> void:
 	_trail_particles.mesh = tm_box
 	add_child(_trail_particles)
 
+	# Landing / jump dust puff particles
+	_land_dust = CPUParticles3D.new()
+	_land_dust.name = "LandDust"
+	_land_dust.position = Vector3(0.0, 0.06, 0.0)
+	_land_dust.emitting = false
+	_land_dust.one_shot = true
+	_land_dust.explosiveness = 0.92
+	_land_dust.amount = 10
+	_land_dust.lifetime = 0.28
+	_land_dust.direction = Vector3(0.0, 0.4, 0.0)
+	_land_dust.spread = 85.0
+	_land_dust.gravity = Vector3(0.0, -3.5, 0.0)
+	_land_dust.initial_velocity_min = 1.6
+	_land_dust.initial_velocity_max = 3.6
+	var dm := SphereMesh.new()
+	dm.radius = 0.11
+	dm.height = 0.22
+	dm.radial_segments = 6
+	dm.rings = 3
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color(0.95, 0.96, 1.0, 0.85)
+	dmat.roughness = 0.95
+	dm.material = dmat
+	_land_dust.mesh = dm
+	add_child(_land_dust)
+
+	# Raycasted under-character soft blob shadow for 2.5D landing readability
+	_shadow_ray = RayCast3D.new()
+	_shadow_ray.name = "ShadowRay"
+	_shadow_ray.position = Vector3(0.0, 0.4, 0.0)
+	_shadow_ray.target_position = Vector3(0.0, -9.5, 0.0)
+	_shadow_ray.collision_mask = 1
+	_shadow_ray.enabled = true
+	add_child(_shadow_ray)
+
+	_blob_shadow = MeshInstance3D.new()
+	_blob_shadow.name = "BlobShadow"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1.15, 1.15)
+	_shadow_mat = ShaderMaterial.new()
+	_shadow_mat.shader = SHADER_BLOB_SHADOW
+	_shadow_mat.set_shader_parameter("opacity", 0.55)
+	qm.material = _shadow_mat
+	_blob_shadow.mesh = qm
+	_blob_shadow.rotation_degrees.x = -90.0
+	_blob_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_blob_shadow.top_level = true
+	add_child(_blob_shadow)
+
 
 func _apply_equipped_cosmetics() -> void:
 	var skin := GameManager.get_equipped_skin_data()
@@ -313,6 +389,9 @@ func _physics_process(delta: float) -> void:
 		_can_double_jump = true
 		if not _was_on_floor:
 			_squash_scale = Vector3(1.36, 0.66, 1.36)
+			if _land_dust != null:
+				_land_dust.restart()
+				_land_dust.emitting = true
 			GameManager.play_sfx("land", 0.1, 0.7)
 	else:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
@@ -333,7 +412,9 @@ func _physics_process(delta: float) -> void:
 		_facing_dir = signf(input_x)
 
 	var target_vx := input_x * MOVE_SPEED
-	var accel := (GROUND_ACCEL if absf(input_x) > 0.05 else GROUND_DECEL) if on_floor else (AIR_ACCEL if absf(input_x) > 0.05 else AIR_DECEL)
+	var g_accel := 22.0 if ice_friction_mode else GROUND_ACCEL
+	var g_decel := 10.5 if ice_friction_mode else GROUND_DECEL
+	var accel := (g_accel if absf(input_x) > 0.05 else g_decel) if on_floor else (AIR_ACCEL if absf(input_x) > 0.05 else AIR_DECEL)
 
 	# Decay external knockback
 	_external_knockback_x = move_toward(_external_knockback_x, 0.0, 28.0 * delta)
@@ -384,7 +465,37 @@ func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
 
 	_update_procedural_animations(delta, input_x, on_floor)
+	_update_blob_shadow()
 	conveyor_velocity_x = 0.0
+
+
+func _update_blob_shadow() -> void:
+	if _blob_shadow == null or _shadow_ray == null:
+		return
+	if is_dead:
+		_blob_shadow.visible = false
+		return
+	var dir_y := 1.0 if gravity_inverted else -1.0
+	_shadow_ray.target_position = Vector3(0.0, 9.5 * dir_y, 0.0)
+	if _shadow_ray.is_colliding():
+		var hit_pt := _shadow_ray.get_collision_point()
+		var dist := absf(global_position.y - hit_pt.y)
+		var factor := clampf(1.0 - dist / 8.5, 0.25, 1.0)
+		_blob_shadow.visible = true
+		_blob_shadow.global_position = Vector3(global_position.x, hit_pt.y + (0.04 if not gravity_inverted else -0.04), 0.0)
+		_blob_shadow.scale = Vector3(factor, factor, 1.0)
+		if _shadow_mat != null:
+			_shadow_mat.set_shader_parameter("opacity", 0.56 * factor)
+	else:
+		_blob_shadow.visible = false
+
+
+func restore_double_jump() -> void:
+	_can_double_jump = true
+
+
+func get_facing_dir() -> float:
+	return _facing_dir
 
 
 func _update_procedural_animations(delta: float, input_x: float, on_floor: bool) -> void:

@@ -2,6 +2,7 @@ class_name LevelBase
 extends Node3D
 
 const CraftMaterials := preload("res://visuals/craft_materials.gd")
+const MeshKit := preload("res://visuals/mesh_kit.gd")
 const ArchitectNoteScene := preload("res://traps/architect_note.tscn")
 const RealCoinScene := preload("res://traps/real_coin.tscn")
 const RealPrizeBlockScene := preload("res://traps/real_prize_block.tscn")
@@ -18,6 +19,7 @@ var _anim_time: float = 0.0
 var _bg_gears: Array[Dictionary] = []
 var _hanging_props: Array[Dictionary] = []
 var _sway_cutouts: Array[Dictionary] = []
+var _parallax_clouds: Array[Dictionary] = []
 
 const NOTE_POSITIONS: Dictionary = {
 	1: Vector3(14.5, 0.5, 0.0),
@@ -212,7 +214,12 @@ func _process(delta: float) -> void:
 	for h in _hanging_props:
 		(h["node"] as Node3D).rotation_degrees.z = sin(_anim_time * float(h["freq"]) + float(h["phase"])) * float(h["amp"])
 	for c in _sway_cutouts:
-		(c["node"] as Node3D).rotation_degrees.z = sin(_anim_time * 0.85 + float(c["phase"])) * 1.4
+		(c["node"] as Node3D).rotation_degrees.z = sin(_anim_time * 1.15 + float(c["phase"])) * 2.2
+	for cl in _parallax_clouds:
+		var node := cl["node"] as Node3D
+		node.position.x += float(cl["speed"]) * delta
+		if node.position.x > float(cl["max_x"]):
+			node.position.x = float(cl["min_x"])
 
 
 func _on_player_respawned() -> void:
@@ -289,37 +296,19 @@ func _upgrade_environment_and_lights(pal: Dictionary) -> void:
 
 
 func _build_diorama_backdrop(pal: Dictionary) -> void:
-	if get_node_or_null("DioramaBackdrop") != null:
-		return
-	var backdrop_root := Node3D.new()
-	backdrop_root.name = "DioramaBackdrop"
-	add_child(backdrop_root)
+	var pal_key := level_number if level_number <= 10 else (((level_number - 1) / 10) + 1)
+	var span_x := camera.max_x if camera != null else 95.0
+	MeshKit.build_parallax_world(self, pal, pal_key, span_x, _parallax_clouds)
 
-	# Main theatre backdrop wall at Z = -8.4 receiving soft shadows from Z = -5 cut-outs
-	var wall := MeshInstance3D.new()
-	wall.name = "BackdropWall"
-	var wall_mesh := BoxMesh.new()
-	wall_mesh.size = Vector3(170.0, 44.0, 0.5)
-	var wall_mat := _make_palette_mat(pal["backdrop_kind"], pal["backdrop_color"])
-	wall_mat.uv1_scale = Vector3(0.22, 0.22, 0.22)
-	wall_mesh.material = wall_mat
-	wall.mesh = wall_mesh
-	wall.position = Vector3(48.0, 6.0, -8.4)
-	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	backdrop_root.add_child(wall)
 
-	# Layered corrugated cardboard diorama shelf strip at Z = -7.2
-	var hill_strip := MeshInstance3D.new()
-	hill_strip.name = "CardboardHorizonStrip"
-	var strip_mesh := BoxMesh.new()
-	strip_mesh.size = Vector3(166.0, 7.5, 0.35)
-	var strip_mat := CraftMaterials.make_cardboard_material((pal["backdrop_color"] as Color).darkened(0.22))
-	strip_mat.uv1_scale = Vector3(0.32, 0.32, 0.32)
-	strip_mesh.material = strip_mat
-	hill_strip.mesh = strip_mesh
-	hill_strip.position = Vector3(48.0, -4.8, -7.2)
-	hill_strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	backdrop_root.add_child(hill_strip)
+func _get_world_shader_style(pal_key: int) -> int:
+	if pal_key in [3, 4]:
+		return 1 # Industrial bolted metal
+	if pal_key in [5, 6, 7]:
+		return 2 # Faceted crystal / frost
+	if pal_key == 8:
+		return 3 # Cyber / magma glowing grid
+	return 0 # Stylized masonry / earth
 
 
 func _upgrade_platforms(pal: Dictionary) -> void:
@@ -327,86 +316,54 @@ func _upgrade_platforms(pal: Dictionary) -> void:
 	if geo == null:
 		return
 
-	var mat_main := _make_palette_mat(pal["plat_kind"], pal["plat_color"])
-	var mat_top := _make_palette_mat(pal["top_kind"], pal["top_color"], float(pal["top_emissive"]))
+	var pal_key := level_number if level_number <= 10 else (((level_number - 1) / 10) + 1)
+	var world_style := _get_world_shader_style(pal_key)
+	var mat_biome := MeshKit.make_biome_platform_material(pal, world_style)
 	var mat_trim := CraftMaterials.make_stitch_trim_material(pal["trim_color"])
-	var mat_rivet := CraftMaterials.make_metal_material(pal["rivet_color"], Color.BLACK, 0.0, Vector3(1.0, 1.0, 1.0), 0.85, 0.25)
-
-	var rivet_mesh := CylinderMesh.new()
-	rivet_mesh.top_radius = 0.09
-	rivet_mesh.bottom_radius = 0.09
-	rivet_mesh.height = 0.08
-	rivet_mesh.material = mat_rivet
+	var mat_accent := CraftMaterials.make_metal_material(pal["rivet_color"], pal["rim_color"], 0.15, Vector3(0.8, 0.8, 0.8), 0.72, 0.34)
+	var mat_under := _make_palette_mat(pal["plat_kind"], (pal["plat_color"] as Color).darkened(0.24))
 
 	for child in geo.get_children():
 		if not (child is StaticBody3D):
 			continue
-		var main_mesh := child.get_node_or_null("MainMesh") as MeshInstance3D
-		var top_trim := child.get_node_or_null("TopTrim") as MeshInstance3D
-		if main_mesh != null:
-			main_mesh.material_override = mat_main
-		if top_trim != null:
-			top_trim.material_override = mat_top
+		var plat := child as StaticBody3D
+		var main_mesh := plat.get_node_or_null("MainMesh") as MeshInstance3D
+		var top_trim := plat.get_node_or_null("TopTrim") as MeshInstance3D
 
-		# Add crisp dark stitched-style bevel strip & brass corner pins on front walkable edge (visual only)
 		if main_mesh != null and main_mesh.mesh is BoxMesh:
 			var sz := (main_mesh.mesh as BoxMesh).size
+			main_mesh.mesh = MeshKit.make_beveled_box_mesh(sz, 0.14)
+			main_mesh.material_override = mat_biome
+
+			if top_trim != null and top_trim.mesh is BoxMesh:
+				var tsz := (top_trim.mesh as BoxMesh).size
+				top_trim.mesh = MeshKit.make_beveled_box_mesh(tsz, 0.08)
+				top_trim.material_override = mat_biome
+
+			# Crisp beveled underside structural support (rock/truss/icicles)
+			MeshKit.add_platform_underside(plat, sz, mat_under, mat_accent, pal_key)
+
+			# Subtle dark bevel lip along front edge for depth readability
 			var front_strip := MeshInstance3D.new()
 			front_strip.name = "StitchedEdgeTrim"
 			var strip_box := BoxMesh.new()
-			strip_box.size = Vector3(sz.x + 0.08, 0.14, 0.12)
+			strip_box.size = Vector3(sz.x + 0.04, 0.10, 0.08)
 			strip_box.material = mat_trim
 			front_strip.mesh = strip_box
-			front_strip.position = Vector3(0.0, sz.y * 0.5 - 0.19, sz.z * 0.5 + 0.04)
-			child.add_child(front_strip)
-
-			# Brass corner rivets along the front face
-			if sz.x >= 2.2:
-				for side in [-1.0, 1.0]:
-					var r := MeshInstance3D.new()
-					r.mesh = rivet_mesh
-					r.rotation_degrees.x = 90.0
-					r.position = Vector3(side * (sz.x * 0.5 - 0.35), sz.y * 0.5 - 0.36, sz.z * 0.5 + 0.03)
-					child.add_child(r)
+			front_strip.position = Vector3(0.0, sz.y * 0.5 - 0.19, sz.z * 0.5 + 0.03)
+			plat.add_child(front_strip)
+		else:
+			if main_mesh != null:
+				main_mesh.material_override = mat_biome
+			if top_trim != null:
+				top_trim.material_override = mat_biome
 
 
 func _upgrade_scenery(pal: Dictionary) -> void:
-	var is_mobile := OS.has_feature("mobile")
-	var bg_root := get_node_or_null("Scenery/Background")
+	# Hide legacy stretched-primitive background blocks in favor of sculpted BiomeProps & ParallaxHorizon
+	var bg_root := get_node_or_null("Scenery/Background") as Node3D
 	if bg_root != null:
-		var mat_bg1 := _make_palette_mat(pal["bg1_kind"], pal["bg1_color"])
-		var mat_bg2 := _make_palette_mat(pal["bg2_kind"], pal["bg2_color"], float(pal["bg2_emissive"]))
-		var mat_backing := CraftMaterials.make_cardboard_material(Color(0.36, 0.25, 0.16))
-
-		var bg_children := bg_root.get_children()
-		for child in bg_children:
-			if not (child is MeshInstance3D):
-				continue
-			var mi := child as MeshInstance3D
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if is_mobile else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-
-			# Flatten slightly into layered cardboard/felt diorama cut-outs
-			mi.scale.z = minf(mi.scale.z, 0.45)
-
-			if mi.mesh is PrismMesh:
-				mi.material_override = mat_bg2
-			else:
-				mi.material_override = mat_bg1
-
-			_sway_cutouts.append({"node": mi, "phase": mi.position.x * 0.17})
-
-			if not is_mobile:
-				# Add subtle corrugated cardboard backing lip behind each cut-out on desktop
-				var back := MeshInstance3D.new()
-				back.name = "%s_CardboardBack" % mi.name
-				back.mesh = mi.mesh
-				back.material_override = mat_backing
-				back.transform = mi.transform
-				back.position.z -= 0.18
-				back.scale = mi.scale * Vector3(1.05, 1.03, 0.75)
-				back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-				bg_root.add_child(back)
-				_sway_cutouts.append({"node": back, "phase": mi.position.x * 0.17})
+		bg_root.visible = false
 
 	var fg_root := get_node_or_null("Scenery/Foreground")
 	if fg_root != null:
@@ -424,120 +381,34 @@ func _spawn_living_workshop_props(pal: Dictionary) -> void:
 	living_root.name = "LivingWorkshop"
 	add_child(living_root)
 
-	# 1. Slow-rotating geometric hazard pinwheel dials at Z = -6.3..-7.0
-	var dial_tint: Color = pal["rivet_color"]
-	var dial_mat := CraftMaterials.make_metal_material(dial_tint.darkened(0.15), dial_tint, 0.20, Vector3(0.6, 0.6, 0.6), 0.78, 0.30)
-	var hub_mat := CraftMaterials.make_metal_material(Color(0.12, 0.14, 0.20), Color.BLACK, 0.0, Vector3(0.8, 0.8, 0.8), 0.65, 0.45)
-	for i in range(6):
-		var gx := 4.0 + float(i) * 18.0
-		var gy := 4.8 + (float(i % 2) * 3.0)
-		var gz := -6.3 - (float(i % 2) * 0.65)
-		var radius := 2.0 + float(i % 3) * 0.65
-		var dial := Node3D.new()
-		dial.position = Vector3(gx, gy, gz)
+	var pal_key := level_number if level_number <= 10 else (((level_number - 1) / 10) + 1)
+	var span_x := camera.max_x if camera != null else 95.0
+	MeshKit.spawn_biome_props(living_root, pal, pal_key, span_x, _bg_gears, _sway_cutouts)
 
-		var hub := MeshInstance3D.new()
-		var hcyl := CylinderMesh.new()
-		hcyl.top_radius = radius * 0.42
-		hcyl.bottom_radius = radius * 0.42
-		hcyl.height = 0.24
-		hcyl.radial_segments = 8
-		hcyl.material = hub_mat
-		hub.mesh = hcyl
-		hub.rotation_degrees.x = 90.0
-		dial.add_child(hub)
-
-		var fin_m := BoxMesh.new()
-		fin_m.size = Vector3(radius * 1.9, 0.28, 0.16)
-		fin_m.material = dial_mat
-		for t in range(3):
-			var fin := MeshInstance3D.new()
-			fin.mesh = fin_m
-			fin.rotation_degrees.z = float(t) * 60.0
-			dial.add_child(fin)
-
-		living_root.add_child(dial)
-		_bg_gears.append({"node": dial, "speed": 0.22 if i % 2 == 0 else -0.28})
-
-	# 2. Swaying overhead studio spotlight cans suspended at Z = -3.8
-	var rod_mat := CraftMaterials.make_metal_material(Color(0.16, 0.18, 0.24), Color.BLACK, 0.0, Vector3(1, 1, 1), 0.7, 0.4)
-	var spot_col: Color = pal["rim_color"] if level_number in [4, 5, 6] else Color(1.0, 0.84, 0.36)
-	var bulb_mat := StandardMaterial3D.new()
-	bulb_mat.albedo_color = spot_col
-	bulb_mat.emission_enabled = true
-	bulb_mat.emission = spot_col
-	bulb_mat.emission_energy_multiplier = 2.0
-
-	for i in range(6):
-		var hx := 9.0 + float(i) * 16.0
-		var pivot := Node3D.new()
-		pivot.position = Vector3(hx, 13.5, -3.8)
-
-		var cord := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.035
-		cm.bottom_radius = 0.035
-		cm.height = 4.4
-		cm.material = rod_mat
-		cord.mesh = cm
-		cord.position = Vector3(0.0, -2.2, 0.0)
-		pivot.add_child(cord)
-
-		var can := MeshInstance3D.new()
-		var can_m := CylinderMesh.new()
-		can_m.top_radius = 0.24
-		can_m.bottom_radius = 0.42
-		can_m.height = 0.65
-		can_m.material = rod_mat
-		can.mesh = can_m
-		can.position = Vector3(0.0, -4.65, 0.0)
-		pivot.add_child(can)
-
-		var lens := MeshInstance3D.new()
-		var lm := CylinderMesh.new()
-		lm.top_radius = 0.36
-		lm.bottom_radius = 0.36
-		lm.height = 0.08
-		lm.material = bulb_mat
-		lens.mesh = lm
-		lens.position = Vector3(0.0, -4.98, 0.0)
-		pivot.add_child(lens)
-
-		if i % 2 == 0 and not OS.has_feature("mobile"):
-			var glow_light := OmniLight3D.new()
-			glow_light.light_color = spot_col
-			glow_light.light_energy = 1.4
-			glow_light.omni_range = 10.5
-			glow_light.position = Vector3(0.0, -5.1, 0.6)
-			pivot.add_child(glow_light)
-
-		living_root.add_child(pivot)
-		_hanging_props.append({
-			"node": pivot,
-			"freq": 1.15 + float(i % 3) * 0.25,
-			"phase": float(i) * 1.1,
-			"amp": 4.5 + float(i % 2) * 2.0
-		})
-
-	# 3. Drifting atmospheric dust / ember particles across the diorama
+	# Drifting atmospheric dust / snow / ember particles across the stage
 	var dust := CPUParticles3D.new()
 	dust.name = "AtmosphericDust"
-	dust.position = Vector3(44.0, 4.0, -2.5)
+	dust.position = Vector3(span_x * 0.48, 4.5, -2.2)
 	dust.amount = 24 if OS.has_feature("mobile") else 65
 	dust.lifetime = 8.0
 	dust.preprocess = 3.0
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(54.0, 8.0, 3.2)
-	dust.gravity = Vector3(0.0, 0.35 if level_number == 8 else 0.08, 0.0)
-	dust.direction = Vector3(0.15, 1.0, 0.0)
+	dust.emission_box_extents = Vector3(maxf(50.0, span_x * 0.55), 8.5, 3.2)
+	var is_snow := (pal_key == 7 and level_number > 10)
+	var is_ember := (pal_key == 8 or (level_number > 10 and pal_key == 6))
+	dust.gravity = Vector3(0.0, -0.45 if is_snow else (0.35 if is_ember else 0.08), 0.0)
+	dust.direction = Vector3(-0.2 if is_snow else 0.15, -1.0 if is_snow else 1.0, 0.0)
 	dust.spread = 55.0
-	dust.initial_velocity_min = 0.1
-	dust.initial_velocity_max = 0.45 if level_number == 8 else 0.25
+	dust.initial_velocity_min = 0.15
+	dust.initial_velocity_max = 0.55 if (is_ember or is_snow) else 0.28
 
-	var pm := BoxMesh.new()
-	pm.size = Vector3(0.08, 0.08, 0.08)
+	var pm := SphereMesh.new()
+	pm.radius = 0.06
+	pm.height = 0.12
+	pm.radial_segments = 6
+	pm.rings = 3
 	var pmat := StandardMaterial3D.new()
-	var mote_col := Color(1.0, 0.45, 0.12) if level_number == 8 else (pal["rim_color"] as Color).lerp(Color(1.0, 0.94, 0.75), 0.55)
+	var mote_col := Color(0.92, 0.97, 1.0) if is_snow else (Color(1.0, 0.45, 0.12) if is_ember else (pal["rim_color"] as Color).lerp(Color(1.0, 0.94, 0.75), 0.55))
 	pmat.albedo_color = mote_col
 	pmat.emission_enabled = true
 	pmat.emission = mote_col
@@ -598,9 +469,9 @@ func _spawn_real_loot() -> void:
 			continue
 		var plat := child as StaticBody3D
 		var main_mesh := plat.get_node_or_null("MainMesh") as MeshInstance3D
-		if main_mesh == null or not (main_mesh.mesh is BoxMesh):
+		if main_mesh == null or main_mesh.mesh == null:
 			continue
-		var sz := (main_mesh.mesh as BoxMesh).size
+		var sz := main_mesh.mesh.get_aabb().size
 		if sz.x < 6.0:
 			continue
 		# Skip ceiling platforms in Level 5 / Level 9 / World 3

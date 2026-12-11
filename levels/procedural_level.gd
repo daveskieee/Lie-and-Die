@@ -1,7 +1,7 @@
 extends LevelBase
 
 ## Deterministic 100-level generator for Stages 11–100 across 10 distinct World Maps.
-## Every stage uses a fixed RNG seed derived from level_number so every level is 100% consistent and beatable.
+## Uses modular vertical & risk/reward set-piece chunks with fixed RNG seeds so every stage is 100% beatable.
 
 const SCENE_COIN_TRAIL := preload("res://traps/coin_trail_trap.tscn")
 const SCENE_SHY_BRIDGE := preload("res://traps/shy_bridge.tscn")
@@ -17,18 +17,21 @@ const SCENE_FAKE_GOAL := preload("res://traps/fake_goal.tscn")
 const SCENE_REAL_GOAL := preload("res://traps/real_goal.tscn")
 const SCENE_SPIKE := preload("res://traps/hazard_spike.tscn")
 const SCENE_LAVA := preload("res://traps/rising_lava.tscn")
+const SCENE_MOVING_PLAT := preload("res://traps/moving_platform.tscn")
+const SCENE_BOUNCE_PAD := preload("res://traps/bounce_pad.tscn")
+const SCENE_LASER_GATE := preload("res://traps/laser_gate.tscn")
 
 const WORLD_SKIES: Dictionary = {
-	1: [Color(0.22, 0.58, 0.96), Color(0.68, 0.88, 1.0), Color(0.18, 0.34, 0.16)],
-	2: [Color(0.12, 0.16, 0.22), Color(0.32, 0.36, 0.44), Color(0.08, 0.10, 0.14)],
-	3: [Color(0.08, 0.04, 0.18), Color(0.22, 0.12, 0.42), Color(0.05, 0.03, 0.12)],
-	4: [Color(0.02, 0.02, 0.06), Color(0.08, 0.04, 0.16), Color(0.01, 0.01, 0.03)],
-	5: [Color(0.24, 0.34, 0.36), Color(0.72, 0.68, 0.48), Color(0.18, 0.20, 0.14)],
-	6: [Color(0.16, 0.03, 0.02), Color(0.50, 0.12, 0.04), Color(0.22, 0.04, 0.01)],
-	7: [Color(0.10, 0.24, 0.42), Color(0.62, 0.86, 0.98), Color(0.14, 0.26, 0.38)], # Frostbite Peak
-	8: [Color(0.03, 0.02, 0.12), Color(0.18, 0.05, 0.34), Color(0.02, 0.01, 0.06)], # Cyber Grid
-	9: [Color(0.26, 0.48, 0.86), Color(0.92, 0.86, 0.98), Color(0.45, 0.56, 0.78)], # Sky Citadel
-	10: [Color(0.12, 0.02, 0.06), Color(0.40, 0.08, 0.14), Color(0.08, 0.02, 0.04)], # Architect's Throne
+	1: [Color(0.18, 0.56, 0.96), Color(0.72, 0.90, 1.0), Color(0.20, 0.36, 0.18)], # Sunlit Meadow
+	2: [Color(0.14, 0.18, 0.26), Color(0.38, 0.42, 0.52), Color(0.10, 0.12, 0.16)], # Iron Factory
+	3: [Color(0.08, 0.04, 0.22), Color(0.26, 0.14, 0.48), Color(0.05, 0.03, 0.14)], # Crystal Cavern
+	4: [Color(0.03, 0.02, 0.08), Color(0.12, 0.06, 0.24), Color(0.02, 0.01, 0.05)], # Obsidian Abyss
+	5: [Color(0.26, 0.38, 0.40), Color(0.76, 0.70, 0.50), Color(0.20, 0.22, 0.16)], # Ancient Temple
+	6: [Color(0.18, 0.04, 0.02), Color(0.58, 0.16, 0.05), Color(0.24, 0.05, 0.02)], # Magma Core
+	7: [Color(0.10, 0.28, 0.52), Color(0.68, 0.90, 1.0), Color(0.18, 0.32, 0.46)], # Frostbite Peak
+	8: [Color(0.03, 0.02, 0.14), Color(0.22, 0.06, 0.42), Color(0.02, 0.01, 0.08)], # Cyber Grid
+	9: [Color(0.24, 0.50, 0.90), Color(0.94, 0.88, 1.0), Color(0.48, 0.60, 0.82)], # Sky Citadel
+	10: [Color(0.14, 0.02, 0.08), Color(0.46, 0.10, 0.18), Color(0.10, 0.02, 0.05)], # Architect's Throne
 }
 
 
@@ -36,6 +39,9 @@ func _ready() -> void:
 	level_number = GameManager.current_level
 	_generate_stage(level_number)
 	super._ready()
+	var world_num := ((level_number - 1) / 10) + 1
+	if player != null and world_num == 7:
+		player.ice_friction_mode = true
 
 
 func _generate_stage(lvl: int) -> void:
@@ -71,11 +77,11 @@ func _generate_stage(lvl: int) -> void:
 	var ascending := (world_num == 6)
 	if ascending:
 		var lava := SCENE_LAVA.instantiate()
-		lava.position = Vector3(55.0, -4.5, 0.0)
-		lava.width = 150.0
+		lava.position = Vector3(60.0, -4.5, 0.0)
+		lava.width = 180.0
 		lava.start_y = -4.5
-		lava.max_y = 14.0
-		lava.rise_speed = 0.48 + float(stage_in_world) * 0.025
+		lava.max_y = 14.5
+		lava.rise_speed = 0.45 + float(stage_in_world) * 0.025
 		traps.add_child(lava)
 
 	# Shadow mimic in World 4 (Obsidian Abyss) and late World 8/10
@@ -86,14 +92,97 @@ func _generate_stage(lvl: int) -> void:
 
 	var segments := 5 + mini(4, (lvl / 20) + (1 if is_boss else 0))
 	var cp_segment := segments / 2
+	var last_choice := ""
 
 	for seg in range(segments):
-		var step_y := 1.1 if ascending else rng.randf_range(-0.6, 0.9)
-		cur_y = clampf(cur_y + step_y, -1.5, 12.0 if ascending else 4.0)
+		var step_y := 1.25 if ascending else rng.randf_range(-1.1, 1.2)
+		cur_y = clampf(cur_y + step_y, -1.8, 12.0 if ascending else 5.5)
 
-		var trap_choice := _pick_world_trap(world_num, rng)
+		var trap_choice := _pick_world_trap(world_num, rng, last_choice)
+		last_choice = trap_choice
 
-		if trap_choice == "shy":
+		if trap_choice == "bounce_climb":
+			# Vertical spring launch chunk onto an elevated sky ledge + bonus coins
+			cur_x += 2.2
+			_add_platform(geo, "LaunchPad_%d" % seg, cur_x, cur_x + 5.5, cur_y)
+			var bp := SCENE_BOUNCE_PAD.instantiate()
+			bp.position = Vector3(cur_x + 3.2, cur_y, 0.0)
+			bp.bounce_velocity = 20.5
+			traps.add_child(bp)
+
+			var high_y := clampf(cur_y + 4.0, 0.0, 12.5 if ascending else 7.5)
+			cur_x += 7.4
+			var pw := rng.randf_range(9.0, 11.5)
+			_add_platform(geo, "HighLedge_%d" % seg, cur_x, cur_x + pw, high_y)
+			_spawn_coin_arc(traps, cur_x - 1.5, high_y + 1.8, 3)
+			cur_y = high_y
+			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw * 0.55, cur_y)
+			cur_x += pw
+
+		elif trap_choice == "moving_bridge":
+			# Gliding hover-platform across a wide chasm
+			var mp := SCENE_MOVING_PLAT.instantiate()
+			mp.position = Vector3(cur_x + 2.6, cur_y - 0.3, 0.0)
+			mp.move_offset = Vector3(5.6, 0.0, 0.0)
+			mp.move_speed = 1.55 + float(world_num) * 0.06
+			traps.add_child(mp)
+			_spawn_coin_arc(traps, cur_x + 5.4, cur_y + 2.0, 3)
+			cur_x += 11.2
+			var pw := rng.randf_range(8.5, 11.0)
+			_add_platform(geo, "Plat_%d" % seg, cur_x, cur_x + pw, cur_y)
+			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw * 0.5, cur_y)
+			cur_x += pw
+
+		elif trap_choice == "elevator_climb":
+			# Vertical elevator hover-platform lifting Trix up a tier
+			var lift := 3.4
+			var mp := SCENE_MOVING_PLAT.instantiate()
+			mp.position = Vector3(cur_x + 3.0, cur_y - 0.3, 0.0)
+			mp.move_offset = Vector3(0.0, lift, 0.0)
+			mp.move_speed = 1.7
+			traps.add_child(mp)
+			cur_x += 6.6
+			cur_y = clampf(cur_y + lift, -1.0, 12.5 if ascending else 7.5)
+			var pw := rng.randf_range(9.0, 11.5)
+			_add_platform(geo, "ElevTop_%d" % seg, cur_x, cur_x + pw, cur_y)
+			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw * 0.5, cur_y)
+			cur_x += pw
+
+		elif trap_choice == "split_route":
+			# Dual-tier risk/reward chunk: lower hazard path vs upper coin-rich bonus bridge
+			cur_x += 2.6
+			var pw := 14.0
+			_add_platform(geo, "SplitLow_%d" % seg, cur_x, cur_x + pw, cur_y)
+			# Upper bonus route
+			_add_platform(geo, "SplitHigh_%d" % seg, cur_x + 3.0, cur_x + pw - 2.5, cur_y + 3.6, 0.65, 2.2)
+			_spawn_coin_arc(traps, cur_x + pw * 0.5, cur_y + 4.8, 4)
+			# Lower path hazard
+			var sp := SCENE_SPIKE.instantiate()
+			sp.spike_count = 3
+			sp.position = Vector3(cur_x + pw * 0.45, cur_y, 0.0)
+			traps.add_child(sp)
+			var bp := SCENE_BOUNCE_PAD.instantiate()
+			bp.position = Vector3(cur_x + 1.4, cur_y, 0.0)
+			bp.bounce_velocity = 17.5
+			traps.add_child(bp)
+			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw - 2.0, cur_y)
+			cur_x += pw
+
+		elif trap_choice == "laser":
+			# Synchronized dual laser gate gauntlet
+			cur_x += 2.8
+			var pw := 13.0
+			_add_platform(geo, "LaserPlat_%d" % seg, cur_x, cur_x + pw, cur_y)
+			for g in range(2):
+				var lg := SCENE_LASER_GATE.instantiate()
+				lg.position = Vector3(cur_x + 4.0 + float(g) * 4.5, cur_y, 0.0)
+				lg.phase_offset = float(g) * 1.15
+				lg.beam_color = Color(0.18, 0.94, 1.0) if world_num == 8 else Color(1.0, 0.16, 0.34)
+				traps.add_child(lg)
+			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw - 2.0, cur_y)
+			cur_x += pw
+
+		elif trap_choice == "shy":
 			var sb := SCENE_SHY_BRIDGE.instantiate()
 			sb.plank_count = 4
 			sb.position = Vector3(cur_x + 4.4, cur_y, 0.0)
@@ -103,6 +192,7 @@ func _generate_stage(lvl: int) -> void:
 			_add_platform(geo, "Plat_%d" % seg, cur_x, cur_x + pw, cur_y)
 			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw * 0.5, cur_y)
 			cur_x += pw
+
 		elif trap_choice == "elastic":
 			var el := SCENE_ELASTIC.instantiate()
 			el.position = Vector3(cur_x + 3.4, cur_y - 0.3, 0.0)
@@ -112,6 +202,7 @@ func _generate_stage(lvl: int) -> void:
 			_add_platform(geo, "Plat_%d" % seg, cur_x, cur_x + pw, cur_y)
 			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw * 0.5, cur_y)
 			cur_x += pw
+
 		elif trap_choice == "conveyor":
 			var conv := SCENE_CONVEYOR.instantiate()
 			conv.belt_length = 8.0
@@ -123,6 +214,7 @@ func _generate_stage(lvl: int) -> void:
 			cur_y += 0.3
 			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + pw * 0.5, cur_y)
 			cur_x += pw
+
 		elif trap_choice == "gravity" and not ascending:
 			var gz := SCENE_GRAVITY.instantiate()
 			gz.zone_size = Vector3(14.0, 12.0, 3.0)
@@ -137,8 +229,9 @@ func _generate_stage(lvl: int) -> void:
 			_add_platform(geo, "Plat_%d" % seg, cur_x, cur_x + 10.0, cur_y)
 			_maybe_add_checkpoint(traps, seg, cp_segment, cur_x + 5.0, cur_y)
 			cur_x += 10.0
+
 		else:
-			# Standard gap + platform with on-platform trap (Copycat, ZPop, CoinTrail, FakeCP, or Spike)
+			# Standard gap + platform with on-platform trap
 			cur_x += rng.randf_range(2.6, 3.8)
 			var pw := rng.randf_range(10.5, 13.5)
 			_add_platform(geo, "Plat_%d" % seg, cur_x, cur_x + pw, cur_y)
@@ -199,28 +292,41 @@ func _generate_stage(lvl: int) -> void:
 		rg.position = Vector3(cur_x + arena_w - 4.0, cur_y, 0.0)
 		traps.add_child(rg)
 
-	# Update camera max_x
+	# Update camera bounds
 	var cam := get_node_or_null("GameCamera") as GameCamera
 	if cam != null:
 		cam.max_x = cur_x + arena_w - 2.0
 
-	# Populate Z = -5 background & Z = +3 foreground props
+	# Populate foreground silhouettes
 	_populate_scenery(bg, fg, cur_x + arena_w, world_num)
 
 
-func _pick_world_trap(world_num: int, rng: RandomNumberGenerator) -> String:
+func _spawn_coin_arc(parent: Node3D, center_x: float, base_y: float, count: int) -> void:
+	for i in range(count):
+		var c := RealCoinScene.instantiate()
+		var off := (float(i) - float(count - 1) * 0.5) * 1.35
+		var arc_y := cos((float(i) / maxf(1.0, float(count - 1)) - 0.5) * PI) * 0.75
+		c.position = Vector3(center_x + off, base_y + arc_y, 0.0)
+		parent.add_child(c)
+
+
+func _pick_world_trap(world_num: int, rng: RandomNumberGenerator, avoid: String) -> String:
 	var pool: Array[String] = []
 	match world_num:
-		2: pool = ["conveyor", "copycat", "zpop", "coin"]
-		3: pool = ["gravity", "coin", "shy", "copycat"]
-		4: pool = ["elastic", "spike", "shy", "zpop"]
-		5: pool = ["fake_cp", "copycat", "spike", "elastic"]
-		6: pool = ["shy", "elastic", "spike"]
-		7: pool = ["conveyor", "shy", "zpop", "elastic"]
-		8: pool = ["zpop", "gravity", "conveyor", "coin"]
-		9: pool = ["shy", "elastic", "copycat", "fake_cp"]
-		_: pool = ["coin", "shy", "copycat", "elastic", "zpop", "conveyor", "fake_cp", "gravity"]
-	return pool[rng.randi() % pool.size()]
+		2: pool = ["conveyor", "moving_bridge", "laser", "copycat", "zpop", "split_route"]
+		3: pool = ["gravity", "bounce_climb", "moving_bridge", "shy", "split_route", "coin"]
+		4: pool = ["elastic", "elevator_climb", "spike", "shy", "zpop", "split_route"]
+		5: pool = ["fake_cp", "bounce_climb", "copycat", "spike", "elastic", "split_route"]
+		6: pool = ["bounce_climb", "elevator_climb", "shy", "elastic", "moving_bridge"]
+		7: pool = ["conveyor", "moving_bridge", "bounce_climb", "shy", "zpop", "split_route"]
+		8: pool = ["laser", "moving_bridge", "zpop", "gravity", "conveyor", "split_route"]
+		9: pool = ["bounce_climb", "moving_bridge", "elevator_climb", "shy", "elastic", "split_route"]
+		_: pool = ["laser", "bounce_climb", "moving_bridge", "split_route", "shy", "elastic", "zpop", "conveyor", "fake_cp", "gravity"]
+
+	var pick: String = pool[rng.randi() % pool.size()]
+	if pick == avoid and pool.size() > 1:
+		pick = pool[(pool.find(pick) + 1) % pool.size()]
+	return pick
 
 
 func _maybe_add_checkpoint(traps: Node3D, seg: int, cp_seg: int, x: float, y: float) -> void:
@@ -262,28 +368,13 @@ func _add_platform(geo: Node3D, p_name: String, x1: float, x2: float, y_top: flo
 	geo.add_child(body)
 
 
-func _populate_scenery(bg: Node3D, fg: Node3D, max_x: float, world_num: int) -> void:
-	var x := -8.0
-	var idx := 0
-	var box_m := BoxMesh.new()
-	box_m.size = Vector3.ONE
+func _populate_scenery(_bg: Node3D, fg: Node3D, max_x: float, world_num: int) -> void:
 	var cyl_m := CylinderMesh.new()
-	cyl_m.top_radius = 0.45
-	cyl_m.bottom_radius = 0.55
+	cyl_m.top_radius = 0.25
+	cyl_m.bottom_radius = 0.45
 	cyl_m.height = 1.0
 	var prism_m := PrismMesh.new()
 	prism_m.size = Vector3.ONE
-
-	while x <= max_x + 10.0:
-		idx += 1
-		var h := 6.0 + float(idx % 3) * 2.2
-		var p := MeshInstance3D.new()
-		p.name = "BG_%d" % idx
-		p.mesh = prism_m if world_num in [3, 7] else (cyl_m if idx % 2 == 0 else box_m)
-		p.position = Vector3(x, h * 0.35 - 2.0, -5.0)
-		p.scale = Vector3(2.0, h, 1.5)
-		bg.add_child(p)
-		x += 11.0
 
 	var fx := -4.0
 	var fidx := 0
@@ -292,7 +383,7 @@ func _populate_scenery(bg: Node3D, fg: Node3D, max_x: float, world_num: int) -> 
 		var fp := MeshInstance3D.new()
 		fp.name = "FG_%d" % fidx
 		fp.mesh = prism_m if world_num in [3, 7, 9] else cyl_m
-		fp.position = Vector3(fx, -3.4, 3.0)
-		fp.scale = Vector3(1.4, 3.2, 1.0)
+		fp.position = Vector3(fx, -3.5, 3.2)
+		fp.scale = Vector3(1.2, 2.8, 0.8)
 		fg.add_child(fp)
-		fx += 16.0
+		fx += 18.0

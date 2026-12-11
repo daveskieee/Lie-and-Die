@@ -1,6 +1,7 @@
 extends Area3D
 
 const CraftMaterials := preload("res://visuals/craft_materials.gd")
+const MeshKit := preload("res://visuals/mesh_kit.gd")
 
 @export var width: float = 120.0
 @export var start_y: float = -5.5
@@ -30,7 +31,9 @@ func _apply_size() -> void:
 
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(width, 3.0, 6.0)
-	mesh.material = CraftMaterials.make_crystal_material(Color(1.0, 0.28, 0.06), 1.6, Vector3(0.25, 0.25, 0.25))
+	mesh.subdivide_width = 32
+	mesh.subdivide_depth = 4
+	mesh.material = MeshKit.make_lava_material()
 	lava_mesh.mesh = mesh
 
 

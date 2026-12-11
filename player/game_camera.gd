@@ -17,6 +17,8 @@ var _shake_timer: float = 0.0
 var _shake_duration: float = 0.25
 var _target_tilt_deg: float = 0.0
 var _base_position: Vector3 = Vector3(0, 2.2, 14.0)
+var _lookahead_x: float = 2.0
+var _dynamic_z: float = 14.0
 
 
 func _ready() -> void:
@@ -60,11 +62,24 @@ func _on_camera_shake_requested(intensity: float, duration: float) -> void:
 
 func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
-		var desired_x := clampf(target.global_position.x + 2.0, min_x, max_x)
+		var target_look := 2.4
+		var target_z := camera_z
+		if target.has_method("get_facing_dir"):
+			var fdir: float = target.get_facing_dir()
+			target_look = 2.6 if fdir >= 0.0 else -1.6
+		if target is CharacterBody3D:
+			var vel := (target as CharacterBody3D).velocity
+			var speed_zoom := clampf(absf(vel.x) * 0.09 + maxf(0.0, absf(vel.y) - 6.0) * 0.08, 0.0, 1.6)
+			target_z = camera_z + speed_zoom
+
+		_lookahead_x = lerpf(_lookahead_x, target_look, minf(1.0, 3.8 * delta))
+		_dynamic_z = lerpf(_dynamic_z, target_z, minf(1.0, 3.2 * delta))
+
+		var desired_x := clampf(target.global_position.x + _lookahead_x, min_x, max_x)
 		var desired_y := clampf(target.global_position.y + y_offset, min_y, max_y)
 		_base_position.x = lerpf(_base_position.x, desired_x, minf(1.0, follow_speed_x * delta))
 		_base_position.y = lerpf(_base_position.y, desired_y, minf(1.0, follow_speed_y * delta))
-		_base_position.z = camera_z
+		_base_position.z = _dynamic_z
 
 	var shake_offset := Vector3.ZERO
 	if _shake_timer > 0.0:
