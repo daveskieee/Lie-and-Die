@@ -631,7 +631,7 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 
 	if world_num in [4, 10]:
 		var mimic := SCENE_MIMIC.instantiate()
-		mimic.delay_seconds = 1.25
+		mimic.delay_seconds = 2.1
 		traps.add_child(mimic)
 
 	var segs := 6 if is_boss else 5
@@ -681,6 +681,9 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 			var lg := SCENE_LASER_GATE.instantiate()
 			lg.position = Vector3(cur_x + pw * 0.5, cur_y, 0.0)
 			lg.beam_height = 3.2
+			if world_num in [4, 10]:
+				lg.on_duration = 1.0
+				lg.off_duration = 1.75
 			traps.add_child(lg)
 		else:
 			var zp := SCENE_ZPOP.instantiate()
@@ -691,16 +694,17 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 
 	# Final Goal Arena
 	cur_x += 2.6
-	var arena_w := 22.0 if is_boss else 16.0
+	var arena_w := 24.0 if is_boss else 16.0
 	_add_platform(geo, "EndArena", cur_x, cur_x + arena_w, cur_y)
 
 	if is_boss:
 		var rg := SCENE_REAL_GOAL.instantiate()
 		rg.name = "RealGoal"
 		rg.starts_hidden = true
-		rg.position = Vector3(cur_x + arena_w - 4.0, cur_y, 0.0)
+		rg.position = Vector3(cur_x + arena_w - 3.5, cur_y, 0.0)
 		if mut == "runaway_goal":
-			rg.runaway_positions = [Vector3(cur_x + 5.0, cur_y, 0.0), Vector3(cur_x + arena_w - 4.0, cur_y, 0.0)]
+			# Dodge cleanly in the open space to the right of FakeGoalBoss's fallen banner (which spans cur_x+3.7..9.3)
+			rg.runaway_positions = [Vector3(cur_x + 13.0, cur_y, 0.0), Vector3(cur_x + arena_w - 3.5, cur_y, 0.0)]
 		traps.add_child(rg)
 
 		var fg_boss := SCENE_FAKE_GOAL.instantiate()
@@ -708,7 +712,7 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 		fg_boss.goal_mode = 1
 		fg_boss.trigger_distance = 4.2
 		fg_boss.linked_real_goal_path = NodePath("../RealGoal")
-		fg_boss.position = Vector3(cur_x + 8.5, cur_y, 0.0)
+		fg_boss.position = Vector3(cur_x + 6.5, cur_y, 0.0)
 		traps.add_child(fg_boss)
 	else:
 		var rg := SCENE_REAL_GOAL.instantiate()
