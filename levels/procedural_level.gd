@@ -873,14 +873,16 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 	var cur_x := 9.0
 	var cur_y := 0.0
 
+	var lava_node: Node3D = null
 	if world_num == 6:
 		var lava := SCENE_LAVA.instantiate()
 		lava.position = Vector3(50.0, -4.5, 0.0)
-		lava.width = 160.0
+		lava.width = 200.0
 		lava.start_y = -4.5
-		lava.max_y = 14.0
-		lava.rise_speed = 0.48
+		lava.max_y = 4.0
+		lava.rise_speed = 0.24
 		traps.add_child(lava)
+		lava_node = lava
 
 	if world_num in [4, 10]:
 		var mimic := SCENE_MIMIC.instantiate()
@@ -912,6 +914,12 @@ func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerat
 	cur_x += 2.6
 	var arena_w := 24.0 if is_boss else 16.0
 	_add_platform(geo, "EndArena", cur_x, cur_x + arena_w, cur_y)
+
+	# Keep RisingLava thrilling right beneath the final arena without ever submerging the boss/goal!
+	if lava_node != null:
+		lava_node.position.x = (cur_x + arena_w) * 0.5
+		lava_node.set("width", cur_x + arena_w + 40.0)
+		lava_node.set("max_y", cur_y - 2.2)
 
 	if is_boss:
 		var rg := SCENE_REAL_GOAL.instantiate()
