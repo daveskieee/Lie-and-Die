@@ -11,7 +11,10 @@ var _preview_cache: Dictionary = {}
 @onready var title_label: Label = $Center/ShopPanel/Margin/VBox/HeaderRow/Title
 @onready var coins_label: Label = $Center/ShopPanel/Margin/VBox/HeaderRow/CoinsLabel
 @onready var skins_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/SkinsTab
+@onready var hats_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/HatsTab
 @onready var trails_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/TrailsTab
+@onready var bursts_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/BurstsTab
+@onready var gear_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/GearTab
 @onready var grid: GridContainer = $Center/ShopPanel/Margin/VBox/Scroll/ItemGrid
 @onready var close_btn: Button = $Center/ShopPanel/Margin/VBox/CloseButton
 
@@ -23,11 +26,15 @@ func _ready() -> void:
 	ParchmentTheme.style_wax_button(close_btn)
 
 	skins_tab.pressed.connect(_select_tab.bind(0))
-	trails_tab.pressed.connect(_select_tab.bind(1))
+	hats_tab.pressed.connect(_select_tab.bind(1))
+	trails_tab.pressed.connect(_select_tab.bind(2))
+	bursts_tab.pressed.connect(_select_tab.bind(3))
+	gear_tab.pressed.connect(_select_tab.bind(4))
 	close_btn.pressed.connect(_on_close_pressed)
 
 	GameManager.coins_changed.connect(func(_c): refresh())
 	GameManager.cosmetics_changed.connect(refresh)
+	GameManager.helmet_changed.connect(func(_a, _s): refresh())
 	refresh()
 
 
@@ -164,14 +171,50 @@ func _get_trail_preview(tr: Dictionary) -> ImageTexture:
 	return tex
 
 
+func _get_badge_preview(key_id: String, accent: Color, icon_kind: String) -> ImageTexture:
+	var key := "badge_%s" % key_id
+	if _preview_cache.has(key):
+		return _preview_cache[key]
+	const W := 112
+	const H := 96
+	var img := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
+	var bg_base := Color(0.06, 0.07, 0.11, 1.0)
+	for y in range(H):
+		for x in range(W):
+			var d := Vector2(float(x - W / 2), float(y - H / 2)).length() / 56.0
+			var c := bg_base.lerp(accent.darkened(0.50), clampf(1.0 - d, 0.0, 1.0) * 0.5)
+			if x < 2 or x >= W - 2 or y < 2 or y >= H - 2:
+				c = accent.darkened(0.15)
+			img.set_pixel(x, y, c)
+	if icon_kind == "hat":
+		_fill_rect(img, 36, 48, 40, 26, Color(0.92, 0.94, 0.98))
+		_fill_rect(img, 42, 54, 28, 12, Color(0.12, 0.14, 0.20))
+		_fill_rect(img, 47, 57, 6, 6, Color(0.22, 0.98, 0.88))
+		_fill_rect(img, 59, 57, 6, 6, Color(0.22, 0.98, 0.88))
+		_fill_rect(img, 32, 32, 48, 16, accent)
+		_fill_rect(img, 42, 22, 28, 12, accent.lightened(0.2))
+	elif icon_kind == "burst":
+		for p in [[26, 26, 10], [74, 24, 11], [52, 42, 14], [24, 66, 9], [78, 64, 10], [44, 70, 8], [66, 48, 9]]:
+			_fill_rect(img, p[0], p[1], p[2], p[2], accent)
+			_fill_rect(img, p[0] + 2, p[1] + 2, maxi(2, p[2] - 4), maxi(2, p[2] - 4), accent.lightened(0.35))
+	else:
+		# Safety Helmet shield icon
+		_fill_circle(img, 56, 46, 26, accent)
+		_fill_rect(img, 26, 52, 60, 10, accent.lightened(0.2))
+		_fill_rect(img, 52, 26, 8, 26, Color(1, 1, 1, 1))
+	var tex := ImageTexture.create_from_image(img)
+	_preview_cache[key] = tex
+	return tex
+
+
 func refresh() -> void:
 	coins_label.text = "COINS: %d" % GameManager.coins
-	if _active_tab == 0:
-		ParchmentTheme.style_wax_button(skins_tab)
-		ParchmentTheme.style_parchment_button(trails_tab)
-	else:
-		ParchmentTheme.style_parchment_button(skins_tab)
-		ParchmentTheme.style_wax_button(trails_tab)
+	var tabs := [skins_tab, hats_tab, trails_tab, bursts_tab, gear_tab]
+	for ti in range(tabs.size()):
+		if ti == _active_tab:
+			ParchmentTheme.style_wax_button(tabs[ti])
+		else:
+			ParchmentTheme.style_parchment_button(tabs[ti])
 
 	for c in grid.get_children():
 		c.queue_free()
@@ -185,7 +228,16 @@ func refresh() -> void:
 				GameManager.equipped_skin == str(skin["id"]),
 				func(): GameManager.buy_or_equip_skin(str(skin["id"]))
 			)
-	else:
+	elif _active_tab == 1:
+		for hat in GameManager.SHOP_HATS:
+			_add_item_card(
+				str(hat["name"]), str(hat["desc"]), int(hat["price"]),
+				_get_badge_preview(str(hat["id"]), hat["color"], "hat"),
+				GameManager.is_hat_owned(str(hat["id"])),
+				GameManager.equipped_hat == str(hat["id"]),
+				func(): GameManager.buy_or_equip_hat(str(hat["id"]))
+			)
+	elif _active_tab == 2:
 		for tr in GameManager.SHOP_TRAILS:
 			_add_item_card(
 				str(tr["name"]), str(tr["desc"]), int(tr["price"]),
@@ -194,6 +246,25 @@ func refresh() -> void:
 				GameManager.equipped_trail == str(tr["id"]),
 				func(): GameManager.buy_or_equip_trail(str(tr["id"]))
 			)
+	elif _active_tab == 3:
+		for br in GameManager.SHOP_BURSTS:
+			_add_item_card(
+				str(br["name"]), str(br["desc"]), int(br["price"]),
+				_get_badge_preview(str(br["id"]), br["color"], "burst"),
+				GameManager.is_burst_owned(str(br["id"])),
+				GameManager.equipped_burst == str(br["id"]),
+				func(): GameManager.buy_or_equip_burst(str(br["id"]))
+			)
+	else:
+		var stock := GameManager.safety_helmets
+		_add_item_card(
+			"Safety Helmet (x%d)" % stock,
+			"Single-run shield! Survives 1 spike or trap hit per stage automatically.",
+			GameManager.SAFETY_HELMET_PRICE,
+			_get_badge_preview("safety_helmet", Color(0.28, 0.96, 0.52), "gear"),
+			false, false,
+			func(): GameManager.buy_safety_helmet()
+		)
 
 
 func _add_item_card(

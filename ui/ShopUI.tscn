@@ -51,7 +51,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Center/ShopPanel/Margin/VBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "TRIX SHOP"
+text = "LIAR'S EMPORIUM"
 
 [node name="CoinsLabel" type="Label" parent="Center/ShopPanel/Margin/VBox/HeaderRow"]
 layout_mode = 2
@@ -62,18 +62,33 @@ vertical_alignment = 1
 
 [node name="TabBar" type="HBoxContainer" parent="Center/ShopPanel/Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="SkinsTab" type="Button" parent="Center/ShopPanel/Margin/VBox/TabBar"]
-custom_minimum_size = Vector2(220, 40)
+custom_minimum_size = Vector2(130, 40)
 layout_mode = 2
 text = "SKINS (6)"
 
-[node name="TrailsTab" type="Button" parent="Center/ShopPanel/Margin/VBox/TabBar"]
-custom_minimum_size = Vector2(220, 40)
+[node name="HatsTab" type="Button" parent="Center/ShopPanel/Margin/VBox/TabBar"]
+custom_minimum_size = Vector2(130, 40)
 layout_mode = 2
-text = "TRAIL AURAS (4)"
+text = "HATS (6)"
+
+[node name="TrailsTab" type="Button" parent="Center/ShopPanel/Margin/VBox/TabBar"]
+custom_minimum_size = Vector2(135, 40)
+layout_mode = 2
+text = "TRAILS (5)"
+
+[node name="BurstsTab" type="Button" parent="Center/ShopPanel/Margin/VBox/TabBar"]
+custom_minimum_size = Vector2(135, 40)
+layout_mode = 2
+text = "BURSTS (4)"
+
+[node name="GearTab" type="Button" parent="Center/ShopPanel/Margin/VBox/TabBar"]
+custom_minimum_size = Vector2(130, 40)
+layout_mode = 2
+text = "GEAR (1)"
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ShopPanel/Margin/VBox"]
 layout_mode = 2

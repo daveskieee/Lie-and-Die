@@ -11,6 +11,8 @@ var _is_complete_open: bool = false
 
 @onready var top_bar: PanelContainer = $TopBar
 @onready var level_label: Label = $TopBar/Margin/HBox/LevelLabel
+@onready var timer_label: Label = $TopBar/Margin/HBox/TimerLabel
+@onready var helmet_label: Label = $TopBar/Margin/HBox/HelmetLabel
 @onready var coins_label: Label = $TopBar/Margin/HBox/CoinsLabel
 @onready var deaths_label: Label = $TopBar/Margin/HBox/DeathsLabel
 @onready var best_label: Label = $TopBar/Margin/HBox/BestLabel
@@ -75,6 +77,7 @@ func _ready() -> void:
 
 	GameManager.deaths_changed.connect(_on_deaths_changed)
 	GameManager.coins_changed.connect(func(_c): _refresh_death_labels())
+	GameManager.helmet_changed.connect(_on_helmet_changed)
 	GameManager.player_died.connect(_on_player_died)
 	GameManager.level_completed.connect(_on_level_completed)
 	GameManager.fake_victory_banner_triggered.connect(_on_fake_victory_banner)
@@ -82,6 +85,25 @@ func _ready() -> void:
 	GameManager.trap_mutated.connect(_on_trap_mutated)
 
 	setup_level(GameManager.current_level)
+	_on_helmet_changed(GameManager.helmet_active_this_run, GameManager.safety_helmets)
+
+
+func _process(delta: float) -> void:
+	if get_tree().paused or _is_complete_open:
+		return
+	var players := get_tree().get_nodes_in_group("player")
+	if not players.is_empty():
+		var p := players[0] as Player
+		if p != null and p.has_moved_since_spawn and not p.is_level_complete:
+			GameManager.current_run_time += delta
+	if timer_label != null:
+		timer_label.text = GameManager.format_time(GameManager.current_run_time)
+
+
+func _on_helmet_changed(active: bool, _stock: int) -> void:
+	if helmet_label != null:
+		helmet_label.visible = active
+		helmet_label.text = "[HELMET READY]" if active else ""
 
 
 func _apply_parchment_theme() -> void:
@@ -109,6 +131,8 @@ func setup_level(level_num: int) -> void:
 	_current_level_num = level_num
 	var info := GameManager.get_level_info(level_num)
 	level_label.text = "%s %s — %s" % [info["code"], info["name"], info["theme"]]
+	if timer_label != null:
+		timer_label.text = GameManager.format_time(GameManager.current_run_time)
 	_refresh_death_labels()
 
 
@@ -283,25 +307,38 @@ func _on_level_completed(level_num: int, deaths: int, best_deaths: int, is_campa
 	_refresh_death_labels()
 
 	var info := GameManager.get_level_info(level_num)
+	var clear_str := GameManager.format_time(GameManager.last_clear_time)
+	var best_t := GameManager.get_best_time(level_num)
+	var best_str := GameManager.format_time(best_t) if best_t >= 0.0 else clear_str
+	var medal := GameManager.last_clear_medal
+	var medal_str := medal if not medal.is_empty() else "CLEARED"
+	var top_arr := GameManager.get_top_times(level_num)
+	var top_strs: Array[String] = []
+	for ti in range(top_arr.size()):
+		top_strs.append("#%d %s" % [ti + 1, GameManager.format_time(float(top_arr[ti]))])
+	var top_line := "Top 3: " + "  |  ".join(top_strs) if not top_strs.is_empty() else ""
+
 	if is_campaign_end:
 		complete_title.text = "WORKSHOP CONQUERED!"
 		var rank := _get_campaign_rank(GameManager.total_deaths)
-		complete_stats.text = "You survived all 10 chapters of the Architect's Workshop!\nFinal Level Deaths: %d  |  Total Campaign Deaths: %d\nRank: %s" % [
-			deaths, GameManager.total_deaths, rank
+		complete_stats.text = "Clear Time: %s  |  Medal: %s  |  Best: %s\nFinal Level Deaths: %d  |  Total Campaign Deaths: %d\nRank: %s" % [
+			clear_str, medal_str, best_str, deaths, GameManager.total_deaths, rank
 		]
 		var lines: Array[String] = []
 		for lvl in GameManager.LEVELS:
 			var n: int = int(lvl["num"])
 			var b := GameManager.get_best_deaths(n)
 			var b_str := str(b) if b >= 0 else "--"
-			lines.append("%s %s: Best %s deaths" % [lvl["code"], lvl["name"], b_str])
+			var bt := GameManager.get_best_time(n)
+			var bt_str := GameManager.format_time(bt) if bt >= 0.0 else "--:--.--"
+			lines.append("%s %s: Best %s deaths | %s" % [lvl["code"], lvl["name"], b_str, bt_str])
 		campaign_breakdown.text = "\n".join(lines)
 		campaign_breakdown.visible = true
 		next_level_button.visible = false
 	else:
 		complete_title.text = "%s %s STAMPED!" % [info["code"], info["name"]]
-		complete_stats.text = "Level Deaths: %d\nBest Deaths: %d\nTotal Workshop Deaths: %d" % [
-			deaths, best_deaths, GameManager.total_deaths
+		complete_stats.text = "Time: %s  [%s MEDAL]\nBest Time: %s  |  Deaths: %d (Best: %d)\n%s" % [
+			clear_str, medal_str, best_str, deaths, best_deaths, top_line
 		]
 		campaign_breakdown.visible = false
 		next_level_button.visible = true

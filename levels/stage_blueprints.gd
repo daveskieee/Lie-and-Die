@@ -7,15 +7,15 @@ extends RefCounted
 
 ## Curated per-world 10-stage sequences so each World (W2–W10) has its own architectural identity!
 const WORLD_LAYOUT_SEQUENCES: Dictionary = {
-	2: ["troll_box", "boomerang", "double_cross", "gauntlet_sprint", "tower_climb", "behind_you", "survival_arena", "pit_hopper", "troll_box", "gauntlet_sprint"],
+	2: ["troll_box", "low_tunnel", "double_cross", "gauntlet_sprint", "tower_climb", "behind_you", "survival_arena", "pit_hopper", "boomerang", "gauntlet_sprint"],
 	3: ["gravity_inversion", "tower_climb", "pit_hopper", "invisible_bridge", "freefall_shaft", "survival_arena", "staircase_ascent", "boomerang", "gravity_inversion", "tower_climb"],
-	4: ["freefall_shaft", "behind_you", "survival_arena", "pit_hopper", "double_cross", "invisible_bridge", "troll_box", "gauntlet_sprint", "freefall_shaft", "gauntlet_sprint"],
-	5: ["staircase_ascent", "invisible_bridge", "boomerang", "double_cross", "freefall_shaft", "behind_you", "troll_box", "staircase_ascent", "tower_climb", "boomerang"],
+	4: ["freefall_shaft", "behind_you", "low_tunnel", "pit_hopper", "double_cross", "invisible_bridge", "survival_arena", "gauntlet_sprint", "freefall_shaft", "gauntlet_sprint"],
+	5: ["staircase_ascent", "invisible_bridge", "boomerang", "low_tunnel", "freefall_shaft", "behind_you", "double_cross", "staircase_ascent", "tower_climb", "boomerang"],
 	6: ["gauntlet_sprint", "staircase_ascent", "tower_climb", "pit_hopper", "boomerang", "survival_arena", "double_cross", "gauntlet_sprint", "staircase_ascent", "gauntlet_sprint"],
-	7: ["pit_hopper", "staircase_ascent", "invisible_bridge", "freefall_shaft", "behind_you", "boomerang", "survival_arena", "gauntlet_sprint", "troll_box", "staircase_ascent"],
-	8: ["double_cross", "gravity_inversion", "troll_box", "pit_hopper", "tower_climb", "boomerang", "survival_arena", "gauntlet_sprint", "gravity_inversion", "survival_arena"],
+	7: ["pit_hopper", "staircase_ascent", "low_tunnel", "freefall_shaft", "behind_you", "boomerang", "survival_arena", "gauntlet_sprint", "troll_box", "staircase_ascent"],
+	8: ["double_cross", "gravity_inversion", "low_tunnel", "pit_hopper", "tower_climb", "boomerang", "survival_arena", "gauntlet_sprint", "gravity_inversion", "survival_arena"],
 	9: ["pit_hopper", "staircase_ascent", "tower_climb", "invisible_bridge", "freefall_shaft", "behind_you", "gravity_inversion", "boomerang", "staircase_ascent", "tower_climb"],
-	10: ["troll_box", "tower_climb", "boomerang", "invisible_bridge", "freefall_shaft", "behind_you", "survival_arena", "gravity_inversion", "double_cross", "gauntlet_sprint"],
+	10: ["troll_box", "tower_climb", "low_tunnel", "invisible_bridge", "freefall_shaft", "behind_you", "survival_arena", "gravity_inversion", "double_cross", "gauntlet_sprint"],
 }
 
 const WORLD_STAGE_TITLES: Dictionary = {
@@ -127,6 +127,11 @@ const LAYOUT_SIGNS: Dictionary = {
 		"Hit the glowing key to wake up the real exit!",
 		"High road or low road? Choose wisely.",
 	],
+	"low_tunnel": [
+		"Watch your head! Short hops only inside the tunnel.",
+		"Tight ceiling ahead — don't jump too high!",
+		"Duck, weave, and time the low-ceiling lasers!",
+	],
 }
 
 
@@ -232,4 +237,5 @@ static func _get_twist_badge(layout: String, mutator: String) -> String:
 		"staircase_ascent": return "SKY STAIRCASE"
 		"pit_hopper": return "ABYSS HOPPER"
 		"double_cross": return "DOUBLE CROSS"
+		"low_tunnel": return "LOW TUNNEL"
 		_: return "SPRINT GAUNTLET"

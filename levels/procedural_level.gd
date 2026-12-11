@@ -171,6 +171,8 @@ func _generate_stage(lvl: int) -> void:
 			max_x = _build_pit_hopper(geo, traps, rng, variant, mut, world_num)
 		"double_cross":
 			max_x = _build_double_cross(geo, traps, rng, variant, mut, world_num)
+		"low_tunnel":
+			max_x = _build_low_tunnel(geo, traps, rng, variant, mut, world_num)
 		_:
 			max_x = _build_gauntlet_sprint(geo, traps, rng, variant, mut, world_num, is_boss)
 
@@ -867,7 +869,64 @@ func _build_double_cross(geo: Node3D, traps: Node3D, rng: RandomNumberGenerator,
 	return 50.0
 
 
-# 12. COMBO SPRINT GAUNTLET — Draws from all bridge & hazard types with safe boss arena!
+# 12. TIGHT LOW-CEILING TUNNEL — Claustrophobic short-hop corridor with overhead ceiling & lasers!
+func _build_low_tunnel(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, variant: int, mut: String, _world_num: int) -> float:
+	_add_platform(geo, "TunnelEntry", -4.0, 9.0, 0.0)
+	var cur_x := 9.0
+	var segs := 4
+
+	for s in range(segs):
+		# Crumbling or solid tunnel floor + tight low ceiling slab at y_top = 4.4 (bottom at 3.4 -> 3.4u headroom!)
+		if s % 2 == 1:
+			var cr := SCENE_CRUMBLE.instantiate()
+			cr.block_size = Vector3(3.8, 0.75, 2.5)
+			cr.position = Vector3(cur_x + 2.8, -0.375, 0.0)
+			traps.add_child(cr)
+			cur_x += 5.8
+		else:
+			cur_x += 2.2
+
+		var pw := 10.5
+		_add_platform(geo, "TunnelFloor_%d" % s, cur_x, cur_x + pw, 0.0)
+		_add_platform(geo, "TunnelRoof_%d" % s, cur_x - 1.0, cur_x + pw + 1.0, 4.4, 1.0, 2.8)
+
+		if s == 2:
+			var cp := SCENE_REAL_CP.instantiate()
+			cp.position = Vector3(cur_x + pw * 0.5, 0.0, 0.0)
+			traps.add_child(cp)
+		elif (s + variant) % 2 == 0:
+			var sp := SCENE_SPIKE.instantiate()
+			sp.spike_count = 2
+			sp.position = Vector3(cur_x + pw * 0.48, 0.0, 0.0)
+			traps.add_child(sp)
+		else:
+			var lg := SCENE_LASER_GATE.instantiate()
+			lg.position = Vector3(cur_x + pw * 0.5, 0.0, 0.0)
+			lg.beam_height = 2.6
+			lg.phase_offset = float(s) * 0.75
+			traps.add_child(lg)
+		_spawn_coin_arc(traps, cur_x + pw * 0.5, 1.8, 3)
+		cur_x += pw
+
+	cur_x += 2.4
+	_add_platform(geo, "TunnelExit", cur_x, cur_x + 16.0, 0.0)
+	var rg := SCENE_REAL_GOAL.instantiate()
+	rg.name = "RealGoal"
+	rg.starts_hidden = true
+	rg.position = Vector3(cur_x + 12.8, 0.0, 0.0)
+	if mut == "runaway_goal":
+		rg.runaway_positions = [Vector3(cur_x + 3.5, 0.0, 0.0), Vector3(cur_x + 12.8, 0.0, 0.0)]
+	traps.add_child(rg)
+
+	var fg := SCENE_FAKE_GOAL.instantiate()
+	fg.goal_mode = 0
+	fg.linked_real_goal_path = NodePath("../RealGoal")
+	fg.position = Vector3(cur_x + 5.5, 0.0, 0.0)
+	traps.add_child(fg)
+	return cur_x + 16.0
+
+
+# 13. COMBO SPRINT GAUNTLET — Draws from all bridge & hazard types with safe boss arena!
 func _build_gauntlet_sprint(geo: Node3D, traps: Node3D, rng: RandomNumberGenerator, variant: int, mut: String, world_num: int, is_boss: bool) -> float:
 	_add_platform(geo, "Start", -4.0, 9.0, 0.0)
 	var cur_x := 9.0

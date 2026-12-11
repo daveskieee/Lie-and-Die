@@ -143,10 +143,14 @@ func _populate_world_grid() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 		var status_text := ""
+		var best_t := GameManager.get_best_time(num)
+		var medal := GameManager.get_medal_for_time(num, best_t)
 		if not unlocked:
 			status_text = "[ LOCKED ]"
 		elif best >= 0:
-			status_text = "CLEARED: %d DEATHS" % best
+			var time_str := GameManager.format_time(best_t) if best_t >= 0.0 else "--:--.--"
+			var medal_tag := ("[%s] " % medal) if not medal.is_empty() else ""
+			status_text = "%s%s | %dD" % [medal_tag, time_str, best]
 		else:
 			status_text = "OPEN"
 

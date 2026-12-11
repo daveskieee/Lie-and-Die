@@ -12,6 +12,7 @@ signal touch_layout_changed
 signal graphics_changed
 signal coins_changed(total_coins: int)
 signal cosmetics_changed
+signal helmet_changed(active: bool, stock: int)
 
 const SfxSynthScript := preload("res://autoload/sfx_synth.gd")
 const SAVE_PATH := "user://save_data.cfg"
@@ -241,16 +242,40 @@ const SHOP_SKINS: Array[Dictionary] = [
 
 const SHOP_TRAILS: Array[Dictionary] = [
 	{"id": "trail_none", "name": "No Aura", "price": 0, "desc": "Clean default movement.", "color": Color(0, 0, 0, 0)},
-	{"id": "trail_gold", "name": "Gold Sparks", "price": 30, "desc": "Leave a trail of brass sparks behind every leap.", "color": Color(1.0, 0.82, 0.20)},
-	{"id": "trail_cyan", "name": "Cyber Glitch", "price": 50, "desc": "Electric mint-cyan digital motes.", "color": Color(0.18, 0.96, 1.0)},
-	{"id": "trail_fire", "name": "Lava Embers", "price": 65, "desc": "Blazing volcanic embers as you sprint.", "color": Color(1.0, 0.36, 0.10)},
+	{"id": "trail_gold", "name": "Gold Sparkles", "price": 30, "desc": "Leave a trail of brass sparks behind every leap.", "color": Color(1.0, 0.82, 0.20)},
+	{"id": "trail_cyan", "name": "Neon Glitch", "price": 50, "desc": "Electric mint-cyan digital motes.", "color": Color(0.18, 0.96, 1.0)},
+	{"id": "trail_rainbow", "name": "Rainbow Dust", "price": 65, "desc": "Prismatic shifting stardust trail.", "color": Color(1.0, 0.45, 0.90)},
+	{"id": "trail_shadow", "name": "Shadow Smoke", "price": 75, "desc": "Dark violet wisp trails like the Echo Mimic.", "color": Color(0.56, 0.18, 0.95)},
 ]
+
+const SHOP_HATS: Array[Dictionary] = [
+	{"id": "hat_none", "name": "No Hat", "price": 0, "desc": "Classic bare antenna look.", "color": Color(0.45, 0.48, 0.55)},
+	{"id": "hat_hardhat", "name": "Hard Hat", "price": 30, "desc": "OSHA-approved yellow construction helmet.", "color": Color(1.0, 0.80, 0.12)},
+	{"id": "hat_paperbag", "name": "Paper Bag", "price": 35, "desc": "Hide your shame after 20 deaths.", "color": Color(0.76, 0.56, 0.34)},
+	{"id": "hat_crown", "name": "Royal Crown", "price": 45, "desc": "24-karat crown for certified trap royalty.", "color": Color(1.0, 0.84, 0.18)},
+	{"id": "hat_propeller", "name": "Propeller Cap", "price": 50, "desc": "Spinning rainbow beanie (no extra lift).", "color": Color(0.22, 0.86, 1.0)},
+	{"id": "hat_horns", "name": "Devil Horns", "price": 65, "desc": "Match the Architect's mischievous energy.", "color": Color(0.96, 0.18, 0.24)},
+]
+
+const SHOP_BURSTS: Array[Dictionary] = [
+	{"id": "burst_default", "name": "Classic Sparks", "price": 0, "desc": "Standard red crash-test burst.", "color": Color(1.0, 0.25, 0.20)},
+	{"id": "burst_confetti", "name": "Confetti Pop", "price": 35, "desc": "Party-time pastel confetti explosion!", "color": Color(1.0, 0.42, 0.78)},
+	{"id": "burst_pixel", "name": "Pixel Shatter", "price": 45, "desc": "Retro neon cyan voxel shatter.", "color": Color(0.18, 0.96, 1.0)},
+	{"id": "burst_coins", "name": "Coin Fountain", "price": 60, "desc": "Explode into dramatic brass coins!", "color": Color(1.0, 0.84, 0.18)},
+]
+
+const SAFETY_HELMET_PRICE := 20
 
 var total_deaths: int = 0
 var level_deaths: int = 0
 var unlocked_level: int = 1
 var current_level: int = 1
 var best_deaths_per_level: Dictionary = {} # int -> int
+var best_time_per_level: Dictionary = {} # int -> float (seconds)
+var top_times_per_level: Dictionary = {} # int -> Array[float] (top 3 fastest)
+var current_run_time: float = 0.0
+var last_clear_time: float = 0.0
+var last_clear_medal: String = ""
 var discovered_notes: Array[String] = []
 
 # Player profile & ranking
@@ -260,12 +285,18 @@ var player_age: int = 0
 var profile_registered: bool = false
 var leaderboard_url: String = DEFAULT_LEADERBOARD_URL
 
-# Currency & Cosmetics Shop
+# Currency & Cosmetics Shop (Liar's Emporium)
 var coins: int = 0
 var owned_skins: Array[String] = ["trix_default"]
 var equipped_skin: String = "trix_default"
 var owned_trails: Array[String] = ["trail_none"]
 var equipped_trail: String = "trail_none"
+var owned_hats: Array[String] = ["hat_none"]
+var equipped_hat: String = "hat_none"
+var owned_bursts: Array[String] = ["burst_default"]
+var equipped_burst: String = "burst_default"
+var safety_helmets: int = 0
+var helmet_active_this_run: bool = false
 
 # Settings
 var screen_shake_scale: float = 1.0
@@ -613,8 +644,11 @@ func get_best_deaths(level_num: int) -> int:
 func start_level(level_num: int) -> void:
 	current_level = clampi(level_num, 1, TOTAL_LEVELS)
 	level_deaths = 0
+	current_run_time = 0.0
+	helmet_active_this_run = (safety_helmets > 0)
 	_spoken_traps_this_level.clear()
 	deaths_changed.emit(level_deaths, total_deaths)
+	helmet_changed.emit(helmet_active_this_run, safety_helmets)
 	var info := get_level_info(current_level)
 	get_tree().paused = false
 	get_tree().change_scene_to_file(info["path"])
@@ -728,12 +762,156 @@ func buy_or_equip_trail(trail_id: String) -> bool:
 	return true
 
 
+func is_hat_owned(hat_id: String) -> bool:
+	return owned_hats.has(hat_id)
+
+
+func buy_or_equip_hat(hat_id: String) -> bool:
+	if is_hat_owned(hat_id):
+		equipped_hat = hat_id
+		save_progress()
+		cosmetics_changed.emit()
+		play_sfx("ui_click", 0.04, 0.9)
+		return true
+	var item: Dictionary = {}
+	for h in SHOP_HATS:
+		if str(h["id"]) == hat_id:
+			item = h
+			break
+	if item.is_empty():
+		return false
+	var price := int(item["price"])
+	if coins < price:
+		play_sfx("trap_warn", 0.08, 0.8)
+		return false
+	coins -= price
+	owned_hats.append(hat_id)
+	equipped_hat = hat_id
+	save_progress()
+	coins_changed.emit(coins)
+	cosmetics_changed.emit()
+	play_sfx("checkpoint", 0.04, 1.0)
+	return true
+
+
+func is_burst_owned(burst_id: String) -> bool:
+	return owned_bursts.has(burst_id)
+
+
+func buy_or_equip_burst(burst_id: String) -> bool:
+	if is_burst_owned(burst_id):
+		equipped_burst = burst_id
+		save_progress()
+		cosmetics_changed.emit()
+		play_sfx("ui_click", 0.04, 0.9)
+		return true
+	var item: Dictionary = {}
+	for b in SHOP_BURSTS:
+		if str(b["id"]) == burst_id:
+			item = b
+			break
+	if item.is_empty():
+		return false
+	var price := int(item["price"])
+	if coins < price:
+		play_sfx("trap_warn", 0.08, 0.8)
+		return false
+	coins -= price
+	owned_bursts.append(burst_id)
+	equipped_burst = burst_id
+	save_progress()
+	coins_changed.emit(coins)
+	cosmetics_changed.emit()
+	play_sfx("checkpoint", 0.04, 1.0)
+	return true
+
+
+func buy_safety_helmet() -> bool:
+	if coins < SAFETY_HELMET_PRICE:
+		play_sfx("trap_warn", 0.08, 0.8)
+		return false
+	coins -= SAFETY_HELMET_PRICE
+	safety_helmets += 1
+	save_progress()
+	coins_changed.emit(coins)
+	helmet_changed.emit(helmet_active_this_run, safety_helmets)
+	play_sfx("checkpoint", 0.04, 1.0)
+	return true
+
+
+func consume_safety_helmet() -> bool:
+	if not helmet_active_this_run:
+		return false
+	helmet_active_this_run = false
+	safety_helmets = maxi(0, safety_helmets - 1)
+	mark_save_dirty()
+	helmet_changed.emit(false, safety_helmets)
+	return true
+
+
+static func format_time(sec: float) -> String:
+	var s := maxf(0.0, sec)
+	var mins := int(s) / 60
+	var rem := fmod(s, 60.0)
+	var whole_s := int(rem)
+	var centis := int(floor((rem - float(whole_s)) * 100.0))
+	return "%02d:%02d.%02d" % [mins, whole_s, centis]
+
+
+func get_par_times(level_num: int) -> Dictionary:
+	var base_gold := 14.0 if level_num <= 10 else (15.0 + float((level_num - 1) / 10) * 1.2)
+	return {
+		"gold": base_gold,
+		"silver": base_gold * 1.65,
+		"bronze": base_gold * 2.5,
+	}
+
+
+func get_medal_for_time(level_num: int, sec: float) -> String:
+	if sec < 0.0:
+		return ""
+	var par := get_par_times(level_num)
+	if sec <= float(par["gold"]):
+		return "GOLD"
+	if sec <= float(par["silver"]):
+		return "SILVER"
+	if sec <= float(par["bronze"]):
+		return "BRONZE"
+	return ""
+
+
+func get_best_time(level_num: int) -> float:
+	if best_time_per_level.has(level_num):
+		return float(best_time_per_level[level_num])
+	return -1.0
+
+
+func get_top_times(level_num: int) -> Array:
+	if top_times_per_level.has(level_num) and top_times_per_level[level_num] is Array:
+		return top_times_per_level[level_num]
+	return []
+
+
 func complete_current_level() -> void:
 	var prev_best := get_best_deaths(current_level)
 	if prev_best == -1 or level_deaths < prev_best:
 		best_deaths_per_level[current_level] = level_deaths
 	if current_level >= unlocked_level and current_level < TOTAL_LEVELS:
 		unlocked_level = current_level + 1
+
+	# Record speedrun clear time, best time, top 3 times, & medal rank
+	last_clear_time = maxf(0.01, current_run_time)
+	var prev_time := get_best_time(current_level)
+	if prev_time < 0.0 or last_clear_time < prev_time:
+		best_time_per_level[current_level] = last_clear_time
+	var top_list: Array = get_top_times(current_level).duplicate()
+	top_list.append(last_clear_time)
+	top_list.sort()
+	if top_list.size() > 3:
+		top_list.resize(3)
+	top_times_per_level[current_level] = top_list
+	last_clear_medal = get_medal_for_time(current_level, last_clear_time)
+
 	# Stage clear coin reward (+15 base, +10 flawless bonus)
 	var reward := 15 + (10 if level_deaths == 0 else 0)
 	coins += reward
@@ -835,6 +1013,11 @@ func save_progress() -> void:
 	cfg.set_value("shop", "equipped_skin", equipped_skin)
 	cfg.set_value("shop", "owned_trails", owned_trails)
 	cfg.set_value("shop", "equipped_trail", equipped_trail)
+	cfg.set_value("shop", "owned_hats", owned_hats)
+	cfg.set_value("shop", "equipped_hat", equipped_hat)
+	cfg.set_value("shop", "owned_bursts", owned_bursts)
+	cfg.set_value("shop", "equipped_burst", equipped_burst)
+	cfg.set_value("shop", "safety_helmets", safety_helmets)
 	cfg.set_value("profile", "player_name", player_name)
 	cfg.set_value("profile", "player_age", player_age)
 	cfg.set_value("profile", "profile_registered", profile_registered)
@@ -842,6 +1025,10 @@ func save_progress() -> void:
 	for i in range(1, TOTAL_LEVELS + 1):
 		if best_deaths_per_level.has(i):
 			cfg.set_value("best_deaths", "level_%d" % i, int(best_deaths_per_level[i]))
+		if best_time_per_level.has(i):
+			cfg.set_value("best_times", "level_%d" % i, float(best_time_per_level[i]))
+		if top_times_per_level.has(i):
+			cfg.set_value("top_times", "level_%d" % i, top_times_per_level[i])
 	cfg.set_value("settings", "screen_shake_scale", screen_shake_scale)
 	cfg.set_value("settings", "master_volume", master_volume)
 	cfg.set_value("settings", "sfx_volume", sfx_volume)
@@ -879,10 +1066,18 @@ func load_progress() -> void:
 	var saved_url := str(cfg.get_value("profile", "leaderboard_url", ""))
 	leaderboard_url = saved_url if not saved_url.is_empty() else DEFAULT_LEADERBOARD_URL
 	best_deaths_per_level.clear()
+	best_time_per_level.clear()
+	top_times_per_level.clear()
 	for i in range(1, TOTAL_LEVELS + 1):
 		var key := "level_%d" % i
 		if cfg.has_section_key("best_deaths", key):
 			best_deaths_per_level[i] = int(cfg.get_value("best_deaths", key, 0))
+		if cfg.has_section_key("best_times", key):
+			best_time_per_level[i] = float(cfg.get_value("best_times", key, -1.0))
+		if cfg.has_section_key("top_times", key):
+			var raw_top = cfg.get_value("top_times", key, [])
+			if raw_top is Array:
+				top_times_per_level[i] = raw_top
 
 	discovered_notes.clear()
 	var raw_notes = cfg.get_value("journal", "discovered_notes", [])
@@ -908,6 +1103,25 @@ func load_progress() -> void:
 	if not owned_trails.has("trail_none"):
 		owned_trails.append("trail_none")
 	equipped_trail = str(cfg.get_value("shop", "equipped_trail", "trail_none"))
+
+	owned_hats.clear()
+	var raw_hats = cfg.get_value("shop", "owned_hats", ["hat_none"])
+	if raw_hats is Array:
+		for h in raw_hats:
+			owned_hats.append(str(h))
+	if not owned_hats.has("hat_none"):
+		owned_hats.append("hat_none")
+	equipped_hat = str(cfg.get_value("shop", "equipped_hat", "hat_none"))
+
+	owned_bursts.clear()
+	var raw_bursts = cfg.get_value("shop", "owned_bursts", ["burst_default"])
+	if raw_bursts is Array:
+		for b in raw_bursts:
+			owned_bursts.append(str(b))
+	if not owned_bursts.has("burst_default"):
+		owned_bursts.append("burst_default")
+	equipped_burst = str(cfg.get_value("shop", "equipped_burst", "burst_default"))
+	safety_helmets = maxi(0, int(cfg.get_value("shop", "safety_helmets", 0)))
 
 	screen_shake_scale = clampf(float(cfg.get_value("settings", "screen_shake_scale", 1.0)), 0.0, 1.0)
 	master_volume = clampf(float(cfg.get_value("settings", "master_volume", 0.85)), 0.0, 1.0)
@@ -936,14 +1150,23 @@ func reset_save() -> void:
 	level_deaths = 0
 	unlocked_level = 1
 	best_deaths_per_level.clear()
+	best_time_per_level.clear()
+	top_times_per_level.clear()
 	discovered_notes.clear()
 	coins = 0
 	owned_skins = ["trix_default"]
 	equipped_skin = "trix_default"
 	owned_trails = ["trail_none"]
 	equipped_trail = "trail_none"
+	owned_hats = ["hat_none"]
+	equipped_hat = "hat_none"
+	owned_bursts = ["burst_default"]
+	equipped_burst = "burst_default"
+	safety_helmets = 0
+	helmet_active_this_run = false
 	profile_registered = false
 	save_progress()
 	deaths_changed.emit(level_deaths, total_deaths)
 	coins_changed.emit(coins)
 	cosmetics_changed.emit()
+	helmet_changed.emit(false, 0)

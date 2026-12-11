@@ -63,6 +63,9 @@ var _dark_mat: StandardMaterial3D
 var _orb_mat: StandardMaterial3D
 var _trail_particles: CPUParticles3D
 var _trail_mat: StandardMaterial3D
+var _hat_root: Node3D
+var _propeller_node: Node3D
+var _invuln_timer: float = 0.0
 var _land_dust: CPUParticles3D
 var _blob_shadow: MeshInstance3D
 var _shadow_ray: RayCast3D
@@ -229,7 +232,12 @@ func _build_trix_model() -> void:
 		rig.add_child(eye)
 		_eye_meshes.append(eye)
 
-	# Spring antenna + glowing gold bobble beacon
+	# Spring antenna + glowing gold bobble beacon + Hat Attachment Socket
+	_hat_root = Node3D.new()
+	_hat_root.name = "HatRoot"
+	_hat_root.position = Vector3(0.0, 0.67, 0.0)
+	rig.add_child(_hat_root)
+
 	_antenna_pivot = Node3D.new()
 	_antenna_pivot.position = Vector3(0.0, 0.67, 0.0)
 	rig.add_child(_antenna_pivot)
@@ -355,12 +363,178 @@ func _apply_equipped_cosmetics() -> void:
 
 	var trail := GameManager.get_equipped_trail_data()
 	if _trail_particles != null and _trail_mat != null:
-		var has_trail := str(trail["id"]) != "trail_none"
+		var tid := str(trail["id"])
+		var has_trail := tid != "trail_none"
 		_trail_particles.emitting = has_trail
 		if has_trail:
 			var tc: Color = trail["color"]
 			_trail_mat.albedo_color = tc
 			_trail_mat.emission = tc
+			_trail_particles.gravity = Vector3(0.0, 1.8, 0.0) if tid == "trail_shadow" else Vector3(0.0, -1.5, 0.0)
+
+	_rebuild_equipped_hat()
+	_apply_equipped_death_burst()
+
+
+func _rebuild_equipped_hat() -> void:
+	if _hat_root == null:
+		return
+	for c in _hat_root.get_children():
+		c.queue_free()
+	_propeller_node = null
+
+	var hat_id := GameManager.equipped_hat
+	if hat_id == "hat_none":
+		return
+
+	if hat_id == "hat_crown":
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color(1.0, 0.84, 0.16)
+		gold.metallic = 0.85
+		gold.roughness = 0.2
+		gold.emission_enabled = true
+		gold.emission = Color(1.0, 0.78, 0.12)
+		gold.emission_energy_multiplier = 0.35
+		var band := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.32
+		bm.bottom_radius = 0.28
+		bm.height = 0.20
+		bm.radial_segments = 8
+		bm.material = gold
+		band.mesh = bm
+		band.position = Vector3(0.0, 0.10, 0.0)
+		_hat_root.add_child(band)
+		for i in range(4):
+			var a := float(i) * TAU / 4.0
+			var peak := MeshInstance3D.new()
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.18, 0.22, 0.12)
+			pm.material = gold
+			peak.mesh = pm
+			peak.position = Vector3(cos(a) * 0.26, 0.28, sin(a) * 0.26)
+			_hat_root.add_child(peak)
+	elif hat_id == "hat_hardhat":
+		var ym := StandardMaterial3D.new()
+		ym.albedo_color = Color(1.0, 0.80, 0.10)
+		ym.roughness = 0.28
+		var dome := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.38
+		sm.height = 0.42
+		sm.material = ym
+		dome.mesh = sm
+		dome.position = Vector3(0.0, 0.10, 0.0)
+		_hat_root.add_child(dome)
+		var brim := MeshInstance3D.new()
+		var brm := CylinderMesh.new()
+		brm.top_radius = 0.46
+		brm.bottom_radius = 0.46
+		brm.height = 0.06
+		brm.material = ym
+		brim.mesh = brm
+		brim.position = Vector3(0.06, 0.02, 0.0)
+		_hat_root.add_child(brim)
+	elif hat_id == "hat_propeller":
+		var cap_m := StandardMaterial3D.new()
+		cap_m.albedo_color = Color(0.18, 0.78, 1.0)
+		var dome := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.35
+		sm.height = 0.36
+		sm.material = cap_m
+		dome.mesh = sm
+		dome.position = Vector3(0.0, 0.08, 0.0)
+		_hat_root.add_child(dome)
+		_propeller_node = Node3D.new()
+		_propeller_node.position = Vector3(0.0, 0.30, 0.0)
+		var blade_m := StandardMaterial3D.new()
+		blade_m.albedo_color = Color(1.0, 0.28, 0.32)
+		var blade := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.62, 0.04, 0.12)
+		bm.material = blade_m
+		blade.mesh = bm
+		_propeller_node.add_child(blade)
+		_hat_root.add_child(_propeller_node)
+	elif hat_id == "hat_paperbag":
+		var bag_m := StandardMaterial3D.new()
+		bag_m.albedo_color = Color(0.76, 0.56, 0.34)
+		bag_m.roughness = 0.92
+		var bag := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.74, 0.66, 0.78)
+		bm.material = bag_m
+		bag.mesh = bm
+		bag.position = Vector3(0.0, -0.26, 0.0)
+		_hat_root.add_child(bag)
+	elif hat_id == "hat_horns":
+		var hm := StandardMaterial3D.new()
+		hm.albedo_color = Color(0.96, 0.16, 0.22)
+		hm.emission_enabled = true
+		hm.emission = Color(1.0, 0.18, 0.24)
+		hm.emission_energy_multiplier = 1.2
+		for hz in [-0.22, 0.22]:
+			var horn := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.02
+			cm.bottom_radius = 0.11
+			cm.height = 0.38
+			cm.radial_segments = 6
+			cm.material = hm
+			horn.mesh = cm
+			horn.position = Vector3(0.04, 0.16, hz)
+			horn.rotation_degrees = Vector3(hz * -75.0, 0.0, -14.0)
+			_hat_root.add_child(horn)
+
+
+func _apply_equipped_death_burst() -> void:
+	if death_particles == null:
+		return
+	var bid := GameManager.equipped_burst
+	var mat := StandardMaterial3D.new()
+	mat.emission_enabled = true
+	if bid == "burst_confetti":
+		mat.albedo_color = Color(1.0, 0.42, 0.80)
+		mat.emission = Color(1.0, 0.52, 0.85)
+		mat.emission_energy_multiplier = 1.6
+		var m := BoxMesh.new()
+		m.size = Vector3(0.24, 0.06, 0.16)
+		m.material = mat
+		death_particles.mesh = m
+		death_particles.amount = 34
+	elif bid == "burst_pixel":
+		mat.albedo_color = Color(0.18, 0.96, 1.0)
+		mat.emission = Color(0.18, 0.96, 1.0)
+		mat.emission_energy_multiplier = 2.0
+		var m := BoxMesh.new()
+		m.size = Vector3(0.18, 0.18, 0.18)
+		m.material = mat
+		death_particles.mesh = m
+		death_particles.amount = 28
+	elif bid == "burst_coins":
+		mat.albedo_color = Color(1.0, 0.84, 0.18)
+		mat.metallic = 0.85
+		mat.roughness = 0.2
+		mat.emission = Color(1.0, 0.78, 0.14)
+		mat.emission_energy_multiplier = 1.2
+		var m := CylinderMesh.new()
+		m.top_radius = 0.16
+		m.bottom_radius = 0.16
+		m.height = 0.05
+		m.radial_segments = 8
+		m.material = mat
+		death_particles.mesh = m
+		death_particles.amount = 28
+	else:
+		mat.albedo_color = Color(1.0, 0.25, 0.20)
+		mat.emission = Color(1.0, 0.30, 0.15)
+		mat.emission_energy_multiplier = 1.6
+		var m := BoxMesh.new()
+		m.size = Vector3(0.22, 0.22, 0.22)
+		m.material = mat
+		death_particles.mesh = m
+		death_particles.amount = 22
 
 
 func _physics_process(delta: float) -> void:
@@ -547,6 +721,18 @@ func _update_procedural_animations(delta: float, input_x: float, on_floor: bool)
 		if _beacon_light != null:
 			_beacon_light.light_energy = lerpf(_beacon_light.light_energy, 1.1, minf(1.0, 6.0 * delta))
 
+	if _invuln_timer > 0.0:
+		_invuln_timer = maxf(0.0, _invuln_timer - delta)
+		visual_pivot.visible = (fmod(_invuln_timer * 20.0, 1.0) > 0.35) or _invuln_timer <= 0.0
+
+	if _propeller_node != null:
+		_propeller_node.rotate_y(14.0 * delta)
+
+	if GameManager.equipped_trail == "trail_rainbow" and _trail_mat != null:
+		var rc := Color.from_hsv(fmod(_anim_time * 0.45, 1.0), 0.85, 1.0)
+		_trail_mat.albedo_color = rc
+		_trail_mat.emission = rc
+
 	var blinking := fmod(_anim_time, 3.8) > 3.68
 	var eye_h := 0.18 if blinking else (1.28 if not on_floor else 1.0)
 	for eye in _eye_meshes:
@@ -578,6 +764,19 @@ func set_checkpoint(pos: Vector3) -> void:
 func die() -> void:
 	if is_dead or is_level_complete:
 		return
+	if _invuln_timer > 0.0:
+		return
+	# Safety Helmet consumable absorbs 1 spike/trap hit (not bottomless pit falls)!
+	if GameManager.helmet_active_this_run and global_position.y > -7.5:
+		if GameManager.consume_safety_helmet():
+			_invuln_timer = 1.15
+			var grav_sign := -1.0 if gravity_inverted else 1.0
+			velocity.y = 11.5 * grav_sign
+			_squash_scale = Vector3(1.35, 0.65, 1.35)
+			GameManager.play_sfx("checkpoint", 0.12, 1.15)
+			GameManager.request_camera_shake(0.32, 0.18)
+			GameManager.trap_mutated.emit("safety_helmet", "SAFETY HELMET ABSORBED THAT HIT!")
+			return
 	is_dead = true
 	velocity = Vector3.ZERO
 	conveyor_velocity_x = 0.0
