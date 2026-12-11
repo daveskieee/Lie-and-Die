@@ -2,6 +2,8 @@ class_name GameHUD
 extends CanvasLayer
 
 const ParchmentTheme := preload("res://ui/parchment_theme.gd")
+const FakeUIBait := preload("res://ui/fake_ui_bait.gd")
+const InputPrompts := preload("res://ui/input_prompts.gd")
 
 var _taunt_tween: Tween
 var _note_tween: Tween
@@ -9,6 +11,10 @@ var _last_quip_msec: int = 0
 var _current_level_num: int = 1
 var _is_complete_open: bool = false
 var _timer_started: bool = false
+var _using_gamepad: bool = false
+var _skip_troll_step: int = 0
+var _skip_troll_btn: Button
+var _bait_fired_this_stage: bool = false
 
 @onready var top_bar: PanelContainer = $TopBar
 @onready var level_label: Label = $TopBar/Margin/HBox/LevelLabel
@@ -82,11 +88,59 @@ func _ready() -> void:
 	GameManager.player_died.connect(_on_player_died)
 	GameManager.level_completed.connect(_on_level_completed)
 	GameManager.fake_victory_banner_triggered.connect(_on_fake_victory_banner)
+	GameManager.fake_ui_bait_triggered.connect(_on_fake_ui_bait)
 	GameManager.note_discovered.connect(_on_note_discovered)
 	GameManager.trap_mutated.connect(_on_trap_mutated)
 
+	_add_troll_skip_button()
 	setup_level(GameManager.current_level)
 	_on_helmet_changed(GameManager.helmet_active_this_run, GameManager.safety_helmets)
+
+
+func _add_troll_skip_button() -> void:
+	var vbox := pause_panel.get_node_or_null("Margin/VBox") as VBoxContainer
+	if vbox == null or vbox.get_node_or_null("TrollSkipButton") != null:
+		return
+	_skip_troll_btn = Button.new()
+	_skip_troll_btn.name = "TrollSkipButton"
+	_skip_troll_btn.custom_minimum_size = Vector2(0, 38)
+	_skip_troll_btn.text = FakeUIBait.SKIP_TROLL_STEPS[0]
+	ParchmentTheme.style_parchment_button(_skip_troll_btn, Color(0.18, 0.14, 0.08, 0.94), ParchmentTheme.WAX_GOLD)
+	_skip_troll_btn.pressed.connect(_on_troll_skip_pressed)
+	vbox.add_child(_skip_troll_btn)
+	vbox.move_child(_skip_troll_btn, maxi(0, vbox.get_child_count() - 2))
+
+
+func _on_troll_skip_pressed() -> void:
+	_skip_troll_step = (_skip_troll_step + 1) % FakeUIBait.SKIP_TROLL_STEPS.size()
+	if _skip_troll_btn != null:
+		_skip_troll_btn.text = FakeUIBait.SKIP_TROLL_STEPS[_skip_troll_step]
+	GameManager.play_sfx("trap_warn", 0.10, 0.85)
+
+
+func _input(event: InputEvent) -> void:
+	if InputPrompts.is_gamepad_event(event) and not _using_gamepad:
+		_using_gamepad = true
+		controls_hint.text = InputPrompts.get_hint_text(true)
+	elif InputPrompts.is_keyboard_event(event) and _using_gamepad:
+		_using_gamepad = false
+		controls_hint.text = InputPrompts.get_hint_text(false)
+	if event.is_action_pressed("pause"):
+		_toggle_pause()
+	elif event.is_action_pressed("journal") and not _is_complete_open and not pause_overlay.visible:
+		_open_journal_direct()
+
+
+func _on_fake_ui_bait(title: String, subtitle: String) -> void:
+	note_toast_label.text = "%s\n%s" % [title, subtitle]
+	note_toast.visible = true
+	note_toast.modulate = Color(1, 1, 1, 1)
+	if _note_tween != null and _note_tween.is_valid():
+		_note_tween.kill()
+	_note_tween = create_tween()
+	_note_tween.tween_interval(2.2)
+	_note_tween.tween_property(note_toast, "modulate:a", 0.0, 0.35)
+	_note_tween.tween_callback(func(): note_toast.visible = false)
 
 
 func _process(delta: float) -> void:
@@ -100,6 +154,9 @@ func _process(delta: float) -> void:
 				_timer_started = true
 			if _timer_started and not p.is_level_complete:
 				GameManager.current_run_time += delta
+				if not _bait_fired_this_stage and _current_level_num >= 2 and GameManager.current_run_time >= 5.5 and GameManager.level_deaths == 0:
+					_bait_fired_this_stage = true
+					FakeUIBait.fire_random_bait(_current_level_num * 13)
 	if timer_label != null:
 		timer_label.text = GameManager.format_time(GameManager.current_run_time)
 
@@ -134,6 +191,10 @@ func _apply_parchment_theme() -> void:
 func setup_level(level_num: int) -> void:
 	_current_level_num = level_num
 	_timer_started = false
+	_bait_fired_this_stage = false
+	_skip_troll_step = 0
+	if _skip_troll_btn != null:
+		_skip_troll_btn.text = FakeUIBait.SKIP_TROLL_STEPS[0]
 	var info := GameManager.get_level_info(level_num)
 	level_label.text = "%s %s — %s" % [info["code"], info["name"], info["theme"]]
 	if timer_label != null:

@@ -284,7 +284,41 @@ func _ready() -> void:
 	_apply_diorama_presentation()
 	_link_fake_and_real_goals()
 	GameManager.graphics_changed.connect(_apply_live_graphics)
+	GameManager.settings_changed.connect(_apply_hazard_contrast)
 	_apply_live_graphics()
+	_apply_hazard_contrast()
+
+
+func _apply_hazard_contrast() -> void:
+	var traps_root := get_node_or_null("Traps")
+	if traps_root == null:
+		return
+	var enabled := GameManager.high_contrast_hazards
+	for t in traps_root.get_children():
+		var sc: Script = t.get_script()
+		var spath := sc.resource_path if sc != null else ""
+		if spath.ends_with("real_goal.gd") or spath.ends_with("real_checkpoint.gd") or spath.ends_with("real_coin.gd") or spath.ends_with("moving_platform.gd") or spath.ends_with("bounce_pad.gd"):
+			continue
+		_set_contrast_recursive(t, enabled)
+
+
+func _set_contrast_recursive(node: Node, enabled: bool) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if enabled:
+			var hi := StandardMaterial3D.new()
+			hi.albedo_color = Color(1.0, 0.16, 0.24)
+			hi.emission_enabled = true
+			hi.emission = Color(1.0, 0.22, 0.18)
+			hi.emission_energy_multiplier = 1.85
+			hi.rim_enabled = true
+			hi.rim = 1.0
+			hi.rim_tint = 0.9
+			mi.material_overlay = hi
+		else:
+			mi.material_overlay = null
+	for ch in node.get_children():
+		_set_contrast_recursive(ch, enabled)
 
 
 func _link_fake_and_real_goals() -> void:

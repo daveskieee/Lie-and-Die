@@ -5,6 +5,7 @@ signal player_died(taunt: String)
 signal level_completed(level_num: int, deaths: int, best_deaths: int, is_campaign_end: bool)
 signal camera_shake_requested(intensity: float, duration: float)
 signal fake_victory_banner_triggered(active: bool)
+signal fake_ui_bait_triggered(title: String, subtitle: String)
 signal note_discovered(note_id: String, title: String)
 signal trap_mutated(trap_type: String, quip: String)
 signal settings_changed
@@ -15,6 +16,7 @@ signal cosmetics_changed
 signal helmet_changed(active: bool, stock: int)
 
 const SfxSynthScript := preload("res://autoload/sfx_synth.gd")
+const InputPrompts := preload("res://ui/input_prompts.gd")
 const SAVE_PATH := "user://save_data.cfg"
 
 const TOTAL_LEVELS := 100
@@ -307,6 +309,7 @@ var master_volume: float = 0.85
 var sfx_volume: float = 0.85
 var fullscreen: bool = false
 var voice_taunts_enabled: bool = true
+var high_contrast_hazards: bool = false
 
 var _tts_voice_id: String = ""
 var _last_quip_speak_msec: int = 0
@@ -352,6 +355,7 @@ func _ready() -> void:
 	_voice_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_voice_player)
 	_ensure_input_actions()
+	InputPrompts.ensure_gamepad_bindings()
 	load_progress()
 	_analyze_chipset()
 	if not graphics_auto_configured:
@@ -994,6 +998,10 @@ func get_random_taunt() -> String:
 	return TAUNTS[idx]
 
 
+func trigger_fake_ui_bait(title: String, subtitle: String) -> void:
+	fake_ui_bait_triggered.emit(title, subtitle)
+
+
 func request_camera_shake(intensity: float = 0.4, duration: float = 0.25) -> void:
 	if screen_shake_scale <= 0.001:
 		return
@@ -1100,6 +1108,7 @@ func save_progress() -> void:
 	cfg.set_value("settings", "sfx_volume", sfx_volume)
 	cfg.set_value("settings", "fullscreen", fullscreen)
 	cfg.set_value("settings", "voice_taunts_enabled", voice_taunts_enabled)
+	cfg.set_value("settings", "high_contrast_hazards", high_contrast_hazards)
 	cfg.set_value("touch_controls", "scale", touch_scale)
 	cfg.set_value("touch_controls", "opacity", touch_opacity)
 	for key in DEFAULT_TOUCH_OFFSETS.keys():
@@ -1194,6 +1203,7 @@ func load_progress() -> void:
 	sfx_volume = clampf(float(cfg.get_value("settings", "sfx_volume", 0.85)), 0.0, 1.0)
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	voice_taunts_enabled = bool(cfg.get_value("settings", "voice_taunts_enabled", true))
+	high_contrast_hazards = bool(cfg.get_value("settings", "high_contrast_hazards", false))
 
 	touch_scale = clampf(float(cfg.get_value("touch_controls", "scale", 1.0)), 0.7, 1.5)
 	touch_opacity = clampf(float(cfg.get_value("touch_controls", "opacity", 0.88)), 0.3, 1.0)
