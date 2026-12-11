@@ -1,0 +1,46 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/achievement_toast.gd" id="1_script"]
+
+[node name="AchievementToast" type="CanvasLayer"]
+layer = 25
+script = ExtResource("1_script")
+
+[node name="Banner" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -430.0
+offset_top = 66.0
+offset_right = -18.0
+offset_bottom = 136.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Banner"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Banner/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="Banner/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.20, 1)
+theme_override_font_sizes/font_size = 15
+text = "ACHIEVEMENT UNLOCKED"
+
+[node name="RewardLabel" type="Label" parent="Banner/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.32, 1, 0.56, 1)
+theme_override_font_sizes/font_size = 13
+text = "REWARD: +25 Coins"

@@ -486,6 +486,35 @@ func _rebuild_equipped_hat() -> void:
 			horn.position = Vector3(0.04, 0.16, hz)
 			horn.rotation_degrees = Vector3(hz * -75.0, 0.0, -14.0)
 			_hat_root.add_child(horn)
+	elif hat_id == "hat_halo":
+		var hmat := StandardMaterial3D.new()
+		hmat.albedo_color = Color(1.0, 0.92, 0.30)
+		hmat.emission_enabled = true
+		hmat.emission = Color(1.0, 0.86, 0.20)
+		hmat.emission_energy_multiplier = 2.2
+		var halo := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.28
+		tm.outer_radius = 0.36
+		tm.rings = 14
+		tm.ring_segments = 6
+		tm.material = hmat
+		halo.mesh = tm
+		halo.position = Vector3(0.0, 0.34, 0.0)
+		_hat_root.add_child(halo)
+	elif hat_id == "hat_bandaid":
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = Color(0.96, 0.92, 0.84)
+		bmat.roughness = 0.85
+		for rot_z in [-35.0, 35.0]:
+			var strip := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.36, 0.05, 0.14)
+			bm.material = bmat
+			strip.mesh = bm
+			strip.position = Vector3(0.14, 0.02, 0.0)
+			strip.rotation_degrees.y = rot_z
+			_hat_root.add_child(strip)
 
 
 func _apply_equipped_death_burst() -> void:

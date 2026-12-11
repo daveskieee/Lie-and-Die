@@ -18,6 +18,7 @@ var _selected_world: int = 1
 @onready var levels_button: Button = $UILayer/MenuRoot/Buttons/LevelSelectButton
 @onready var shop_button: Button = $UILayer/MenuRoot/Buttons/ShopButton
 @onready var rank_button: Button = $UILayer/MenuRoot/Buttons/RankButton
+@onready var achievements_button: Button = $UILayer/MenuRoot/Buttons/AchievementsButton
 @onready var journal_button: Button = $UILayer/MenuRoot/Buttons/JournalButton
 @onready var settings_button: Button = $UILayer/MenuRoot/Buttons/SettingsButton
 @onready var reset_button: Button = $UILayer/MenuRoot/Buttons/ResetButton
@@ -37,6 +38,7 @@ var _selected_world: int = 1
 @onready var settings_menu: Control = $UILayer/SettingsMenu
 @onready var shop_ui: Control = $UILayer/ShopUI
 @onready var leaderboard_ui: Control = $UILayer/LeaderboardUI
+@onready var achievements_ui: Control = $UILayer/AchievementsUI
 
 
 func _ready() -> void:
@@ -61,6 +63,7 @@ func _ready() -> void:
 	ParchmentTheme.style_parchment_button(levels_button)
 	ParchmentTheme.style_parchment_button(shop_button, Color(0.16, 0.14, 0.08, 0.96), ParchmentTheme.WAX_GOLD)
 	ParchmentTheme.style_parchment_button(rank_button, Color(0.09, 0.16, 0.22, 0.96), ParchmentTheme.ACCENT_CYAN)
+	ParchmentTheme.style_parchment_button(achievements_button, Color(0.10, 0.18, 0.14, 0.96), ParchmentTheme.WAX_GREEN)
 	ParchmentTheme.style_parchment_button(journal_button)
 	ParchmentTheme.style_parchment_button(settings_button)
 	ParchmentTheme.style_parchment_button(reset_button, Color(0.16, 0.08, 0.11, 0.94), ParchmentTheme.WAX_RED)
@@ -70,6 +73,7 @@ func _ready() -> void:
 	levels_button.pressed.connect(_on_open_levels)
 	shop_button.pressed.connect(func(): shop_ui.open_shop())
 	rank_button.pressed.connect(func(): leaderboard_ui.open_leaderboard())
+	achievements_button.pressed.connect(func(): achievements_ui.open_achievements())
 	close_levels_btn.pressed.connect(func(): level_overlay.visible = false)
 	journal_button.pressed.connect(func(): journal_ui.open_journal(0))
 	settings_button.pressed.connect(func(): settings_menu.open_settings())
@@ -185,6 +189,7 @@ func _launch_level_with_transition(level_num: int) -> void:
 	settings_menu.visible = false
 	shop_ui.visible = false
 	leaderboard_ui.visible = false
+	achievements_ui.visible = false
 
 	var ui_tw := create_tween().set_parallel(true)
 	ui_tw.tween_property(menu_root, "modulate:a", 0.0, 0.25)

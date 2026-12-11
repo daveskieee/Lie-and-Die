@@ -246,6 +246,7 @@ const SHOP_TRAILS: Array[Dictionary] = [
 	{"id": "trail_cyan", "name": "Neon Glitch", "price": 50, "desc": "Electric mint-cyan digital motes.", "color": Color(0.18, 0.96, 1.0)},
 	{"id": "trail_rainbow", "name": "Rainbow Dust", "price": 65, "desc": "Prismatic shifting stardust trail.", "color": Color(1.0, 0.45, 0.90)},
 	{"id": "trail_shadow", "name": "Shadow Smoke", "price": 75, "desc": "Dark violet wisp trails like the Echo Mimic.", "color": Color(0.56, 0.18, 0.95)},
+	{"id": "trail_prism", "name": "Champion Aura", "price": -1, "desc": "Achievement Reward: Clear 5 stages with 0 deaths.", "color": Color(1.0, 0.92, 0.36)},
 ]
 
 const SHOP_HATS: Array[Dictionary] = [
@@ -255,6 +256,8 @@ const SHOP_HATS: Array[Dictionary] = [
 	{"id": "hat_crown", "name": "Royal Crown", "price": 45, "desc": "24-karat crown for certified trap royalty.", "color": Color(1.0, 0.84, 0.18)},
 	{"id": "hat_propeller", "name": "Propeller Cap", "price": 50, "desc": "Spinning rainbow beanie (no extra lift).", "color": Color(0.22, 0.86, 1.0)},
 	{"id": "hat_horns", "name": "Devil Horns", "price": 65, "desc": "Match the Architect's mischievous energy.", "color": Color(0.96, 0.18, 0.24)},
+	{"id": "hat_halo", "name": "Golden Halo", "price": -1, "desc": "Achievement Reward: Clear 10 different stages.", "color": Color(1.0, 0.92, 0.32)},
+	{"id": "hat_bandaid", "name": "Battle Bandage", "price": -1, "desc": "Achievement Reward: Survive 50 total deaths.", "color": Color(0.96, 0.92, 0.84)},
 ]
 
 const SHOP_BURSTS: Array[Dictionary] = [
@@ -822,6 +825,8 @@ func buy_or_equip_hat(hat_id: String) -> bool:
 	if item.is_empty():
 		return false
 	var price := int(item["price"])
+	if price < 0:
+		return false
 	if coins < price:
 		play_sfx("trap_warn", 0.08, 0.8)
 		return false
@@ -854,6 +859,8 @@ func buy_or_equip_burst(burst_id: String) -> bool:
 	if item.is_empty():
 		return false
 	var price := int(item["price"])
+	if price < 0:
+		return false
 	if coins < price:
 		play_sfx("trap_warn", 0.08, 0.8)
 		return false
@@ -1044,8 +1051,26 @@ func reset_touch_layout() -> void:
 	touch_layout_changed.emit()
 
 
+func unlock_cosmetic_reward(kind: String, item_id: String) -> void:
+	if kind == "hat":
+		if not owned_hats.has(item_id):
+			owned_hats.append(item_id)
+	elif kind == "trail":
+		if not owned_trails.has(item_id):
+			owned_trails.append(item_id)
+	elif kind == "burst":
+		if not owned_bursts.has(item_id):
+			owned_bursts.append(item_id)
+	elif kind == "skin":
+		if not owned_skins.has(item_id):
+			owned_skins.append(item_id)
+	save_progress()
+	cosmetics_changed.emit()
+
+
 func save_progress() -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH) # Preserve [achievements] section!
 	cfg.set_value("progress", "total_deaths", total_deaths)
 	cfg.set_value("progress", "unlocked_level", unlocked_level)
 	cfg.set_value("journal", "discovered_notes", discovered_notes)

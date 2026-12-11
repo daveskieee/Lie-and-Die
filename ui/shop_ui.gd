@@ -322,6 +322,10 @@ func _add_item_card(
 		btn.text = "EQUIP"
 		ParchmentTheme.style_parchment_button(btn, ParchmentTheme.PARCHMENT_BG, ParchmentTheme.ACCENT_CYAN)
 		btn.pressed.connect(on_action)
+	elif price < 0:
+		btn.text = "ACHIEVEMENT ONLY"
+		btn.disabled = true
+		ParchmentTheme.style_parchment_button(btn, Color(0.12, 0.10, 0.16, 0.85), Color(0.45, 0.35, 0.55, 0.8))
 	else:
 		btn.text = "BUY (%d COINS)" % price
 		var can_afford := GameManager.coins >= price

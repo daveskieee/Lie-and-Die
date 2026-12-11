@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Script" path="res://ui/title_diorama.gd" id="2_diorama"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/SettingsMenu.tscn" id="4_settings"]
 [ext_resource type="PackedScene" path="res://ui/ShopUI.tscn" id="5_shop"]
 [ext_resource type="PackedScene" path="res://ui/LeaderboardUI.tscn" id="6_lb"]
+[ext_resource type="PackedScene" path="res://ui/AchievementsUI.tscn" id="7_ach"]
 
 [node name="MainMenu" type="Node"]
 script = ExtResource("1_menu")
@@ -83,6 +84,14 @@ layout_mode = 2
 size_flags_horizontal = 0
 theme_override_font_sizes/font_size = 17
 text = "GLOBAL RANKINGS"
+alignment = 0
+
+[node name="AchievementsButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
+custom_minimum_size = Vector2(295, 42)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 16
+text = "ACHIEVEMENTS"
 alignment = 0
 
 [node name="JournalButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
@@ -208,6 +217,8 @@ text = "BACK"
 [node name="ShopUI" parent="UILayer" instance=ExtResource("5_shop")]
 
 [node name="LeaderboardUI" parent="UILayer" instance=ExtResource("6_lb")]
+
+[node name="AchievementsUI" parent="UILayer" instance=ExtResource("7_ach")]
 
 [node name="TransitionVeil" type="ColorRect" parent="UILayer"]
 visible = false
