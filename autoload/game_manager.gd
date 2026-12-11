@@ -586,10 +586,51 @@ func get_flawless_count() -> int:
 	return count
 
 
+func get_speedrun_bonus_points() -> int:
+	var bonus := 0
+	for k in best_time_per_level.keys():
+		var lvl_num := int(k)
+		var t := float(best_time_per_level[k])
+		var medal := get_medal_for_time(lvl_num, t)
+		if medal == "GOLD":
+			bonus += 500
+		elif medal == "SILVER":
+			bonus += 250
+		elif medal == "BRONZE":
+			bonus += 100
+	return bonus
+
+
+func get_total_best_time() -> float:
+	if best_time_per_level.is_empty():
+		return -1.0
+	var total := 0.0
+	for k in best_time_per_level.keys():
+		var t := float(best_time_per_level[k])
+		if t >= 0.0:
+			total += t
+	return total
+
+
+func get_average_best_time() -> float:
+	if best_time_per_level.is_empty():
+		return -1.0
+	var total := 0.0
+	var count := 0
+	for k in best_time_per_level.keys():
+		var t := float(best_time_per_level[k])
+		if t >= 0.0:
+			total += t
+			count += 1
+	return (total / float(count)) if count > 0 else -1.0
+
+
 func calculate_rank_score() -> int:
+	# Coins are strictly for Liar's Emporium spending and NEVER reduce ranking PTS!
 	var cleared := get_stages_cleared_count()
 	var flawless := get_flawless_count()
-	return maxi(0, cleared * 1000 + flawless * 250 + coins * 5 - total_deaths * 2)
+	var speed_bonus := get_speedrun_bonus_points()
+	return maxi(0, cleared * 1000 + flawless * 250 + speed_bonus - total_deaths * 2)
 
 
 func get_rank_tier(score: int) -> String:

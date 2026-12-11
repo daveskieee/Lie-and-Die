@@ -72,8 +72,10 @@ func _on_board_updated(entries: Array, status_msg: String) -> void:
 		if bool(entries[i].get("is_self", false)):
 			my_pos = i + 1
 			break
-	my_rank_label.text = "YOUR RANK: #%s  |  TIER: %s  |  SCORE: %d  |  STAGES: %d/100" % [
-		str(my_pos) if my_pos > 0 else "--", tier, sc, GameManager.get_stages_cleared_count()
+	var avg_t := GameManager.get_average_best_time()
+	var speed_str := GameManager.format_time(avg_t) if avg_t >= 0.0 else "--:--.--"
+	my_rank_label.text = "YOUR RANK: #%s  |  TIER: %s  |  SCORE: %d  |  STAGES: %d/100  |  AVG: %s" % [
+		str(my_pos) if my_pos > 0 else "--", tier, sc, GameManager.get_stages_cleared_count(), speed_str
 	]
 
 	for c in list_box.get_children():

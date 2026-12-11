@@ -42,12 +42,16 @@ func _on_level_completed(_lvl: int, _d: int, _b: int, _end: bool) -> void:
 
 func _get_local_entry() -> Dictionary:
 	var sc := GameManager.calculate_rank_score()
+	var stages := GameManager.get_stages_cleared_count()
+	var avg_t := GameManager.get_average_best_time()
 	return {
 		"name": GameManager.player_name.strip_edges() if not GameManager.player_name.strip_edges().is_empty() else "Courier",
 		"age": GameManager.player_age,
 		"score": sc,
-		"stages": GameManager.get_stages_cleared_count(),
+		"stages": stages,
+		"stages_completed": stages,
 		"deaths": GameManager.total_deaths,
+		"best_time": GameManager.format_time(avg_t) if avg_t >= 0.0 else "--:--.--",
 		"tier": GameManager.get_rank_tier(sc),
 		"is_self": true
 	}
