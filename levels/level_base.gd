@@ -305,21 +305,34 @@ func _apply_hazard_contrast() -> void:
 		_set_contrast_recursive(t, enabled)
 
 
+static var _contrast_mat: StandardMaterial3D = null
+
+
+static func _get_contrast_material() -> StandardMaterial3D:
+	if _contrast_mat == null:
+		var hi := StandardMaterial3D.new()
+		hi.albedo_color = Color(1.0, 0.14, 0.24)
+		hi.roughness = 0.35
+		hi.emission_enabled = true
+		hi.emission = Color(1.0, 0.20, 0.16)
+		hi.emission_energy_multiplier = 1.65
+		_contrast_mat = hi
+	return _contrast_mat
+
+
 func _set_contrast_recursive(node: Node, enabled: bool) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if enabled:
-			var hi := StandardMaterial3D.new()
-			hi.albedo_color = Color(1.0, 0.16, 0.24)
-			hi.emission_enabled = true
-			hi.emission = Color(1.0, 0.22, 0.18)
-			hi.emission_energy_multiplier = 1.85
-			hi.rim_enabled = true
-			hi.rim = 1.0
-			hi.rim_tint = 0.9
-			mi.material_overlay = hi
+			if not mi.has_meta("_hc_saved"):
+				mi.set_meta("_hc_saved", true)
+				mi.set_meta("_hc_orig_override", mi.material_override)
+			mi.material_override = _get_contrast_material()
 		else:
-			mi.material_overlay = null
+			if mi.has_meta("_hc_saved"):
+				mi.material_override = mi.get_meta("_hc_orig_override")
+				mi.remove_meta("_hc_saved")
+				mi.remove_meta("_hc_orig_override")
 	for ch in node.get_children():
 		_set_contrast_recursive(ch, enabled)
 
