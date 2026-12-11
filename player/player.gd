@@ -1163,6 +1163,9 @@ func die(cause: String = "") -> void:
 		_gpu_death_burst.emitting = true
 	if _gpu_trail != null:
 		_gpu_trail.emitting = false
+	_shock_timer = 0.0
+	if _shock_badge != null:
+		_shock_badge.visible = false
 	if _beacon_light != null:
 		_beacon_light.light_color = Color(1.0, 0.22, 0.25)
 		_beacon_light.light_energy = 3.0
@@ -1188,6 +1191,9 @@ func respawn() -> void:
 	_was_on_floor = false
 	_double_jump_spin = 0.0
 	_invuln_timer = 0.0
+	_shock_timer = 0.0
+	if _shock_badge != null:
+		_shock_badge.visible = false
 	set_gravity_inverted(false)
 
 	global_position = Vector3(spawn_position.x, spawn_position.y, 0.0)
@@ -1202,7 +1208,8 @@ func respawn() -> void:
 		eye.material_override = _eye_mat_alive
 	if _beacon_light != null:
 		var skin := GameManager.get_equipped_skin_data()
-		_beacon_light.light_color = skin["eye"]
+		var trail_data := GameManager.get_equipped_trail_data()
+		_beacon_light.light_color = trail_data["color"] if GameManager.equipped_trail != "trail_none" else skin["eye"]
 		_beacon_light.light_energy = 1.1
 
 	if _gpu_trail != null and GameManager.equipped_trail != "trail_none":

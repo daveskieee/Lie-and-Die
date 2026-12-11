@@ -246,6 +246,7 @@ func _open_journal_direct() -> void:
 	if _is_complete_open:
 		return
 	get_tree().paused = true
+	Engine.time_scale = 1.0
 	settings_menu.visible = false
 	journal_ui.open_journal(1)
 
@@ -265,6 +266,7 @@ func _on_submodal_closed() -> void:
 		return
 	if not pause_overlay.visible:
 		get_tree().paused = false
+		Engine.time_scale = 1.22 if GameManager.turbo_challenge_enabled else 1.0
 
 
 func _toggle_pause() -> void:
