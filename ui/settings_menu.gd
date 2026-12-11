@@ -31,6 +31,8 @@ const FPS_OPTIONS := [30, 60, 120]
 @onready var close_button: Button = $Center/SettingsPanel/Margin/VBox/CloseButton
 @onready var touch_editor: Control = $TouchLayoutEditor
 var _contrast_btn: Button
+var _music_slider: HSlider
+var _music_val: Label
 
 
 func _ready() -> void:
@@ -63,6 +65,32 @@ func _ready() -> void:
 		_contrast_btn.pressed.connect(_on_contrast_toggled)
 		action_row.add_child(_contrast_btn)
 
+	var vbox := master_slider.get_parent().get_parent() as VBoxContainer
+	if vbox != null and vbox.get_node_or_null("MusicRow") == null:
+		var mrow := HBoxContainer.new()
+		mrow.name = "MusicRow"
+		mrow.add_theme_constant_override("separation", 12)
+		var mlbl := Label.new()
+		mlbl.custom_minimum_size = Vector2(150, 0)
+		mlbl.text = "Music Volume"
+		mlbl.add_theme_font_size_override("font_size", 15)
+		mlbl.add_theme_color_override("font_color", Color(0.94, 0.96, 1.0, 1.0))
+		mrow.add_child(mlbl)
+		_music_slider = HSlider.new()
+		_music_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_music_slider.min_value = 0.0
+		_music_slider.max_value = 100.0
+		_music_slider.step = 5.0
+		_music_slider.value_changed.connect(_on_music_changed)
+		mrow.add_child(_music_slider)
+		_music_val = Label.new()
+		_music_val.custom_minimum_size = Vector2(54, 0)
+		_music_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_music_val.add_theme_color_override("font_color", Color(1.0, 0.80, 0.22, 1.0))
+		mrow.add_child(_music_val)
+		vbox.add_child(mrow)
+		vbox.move_child(mrow, master_slider.get_parent().get_index() + 1)
+
 	sync_from_manager()
 
 
@@ -75,6 +103,8 @@ func sync_from_manager() -> void:
 	res_slider.set_value_no_signal(GameManager.render_scale * 100.0)
 	shake_slider.set_value_no_signal(GameManager.screen_shake_scale * 100.0)
 	master_slider.set_value_no_signal(GameManager.master_volume * 100.0)
+	if _music_slider != null:
+		_music_slider.set_value_no_signal(GameManager.music_volume * 100.0)
 	sfx_slider.set_value_no_signal(GameManager.sfx_volume * 100.0)
 	_update_labels()
 
@@ -88,11 +118,22 @@ func _update_labels() -> void:
 	fps_btn.text = "FPS: %d" % GameManager.target_fps
 	shake_val.text = "%d%%" % int(round(shake_slider.value))
 	master_val.text = "%d%%" % int(round(master_slider.value))
+	if _music_val != null and _music_slider != null:
+		_music_val.text = "%d%%" % int(round(_music_slider.value))
 	sfx_val.text = "%d%%" % int(round(sfx_slider.value))
 	fullscreen_button.text = "Fullscreen: ON" if GameManager.fullscreen else "Fullscreen: OFF"
 	voice_button.text = "Voice Taunts: ON" if GameManager.voice_taunts_enabled else "Voice Taunts: OFF"
 	if _contrast_btn != null:
 		_contrast_btn.text = "High-Contrast Traps: ON" if GameManager.high_contrast_hazards else "High-Contrast Traps: OFF"
+
+
+func _on_music_changed(_val: float) -> void:
+	if _music_slider == null:
+		return
+	GameManager.music_volume = clampf(_music_slider.value / 100.0, 0.0, 1.0)
+	GameManager.apply_settings()
+	GameManager.save_progress()
+	_update_labels()
 
 
 func _on_contrast_toggled() -> void:

@@ -24,6 +24,7 @@ var _sway_cutouts: Array[Dictionary] = []
 var _parallax_clouds: Array[Dictionary] = []
 var _parallax_root: Node3D
 var _parallax_base_y: float = 0.0
+var _bait_fired_this_stage: bool = false
 
 const NOTE_POSITIONS: Dictionary = {
 	1: Vector3(14.5, 1.4, 0.0),
@@ -375,6 +376,22 @@ func _apply_live_graphics() -> void:
 	if dust != null:
 		dust.visible = (GameManager.effects_quality >= 1)
 		dust.emitting = (GameManager.effects_quality >= 1)
+		var world_idx := ((level_number - 1) / 10) + 1
+		if world_idx == 6 or level_number == 8:
+			# Magma Core: rising glowing embers
+			dust.gravity = Vector3(0.0, 2.4, 0.0)
+			if dust.mesh != null and dust.mesh.material is StandardMaterial3D:
+				(dust.mesh.material as StandardMaterial3D).albedo_color = Color(1.0, 0.56, 0.16, 0.85)
+		elif world_idx == 7:
+			# Frostbite Peak: gentle falling snow
+			dust.gravity = Vector3(-0.6, -1.8, 0.0)
+			if dust.mesh != null and dust.mesh.material is StandardMaterial3D:
+				(dust.mesh.material as StandardMaterial3D).albedo_color = Color(0.92, 0.98, 1.0, 0.90)
+		elif world_idx == 3 or world_idx == 8:
+			# Crystal / Cyber: floating neon motes
+			dust.gravity = Vector3(0.0, 0.65, 0.0)
+			if dust.mesh != null and dust.mesh.material is StandardMaterial3D:
+				(dust.mesh.material as StandardMaterial3D).albedo_color = Color(0.32, 0.96, 1.0, 0.85)
 		if GameManager.effects_quality >= 2 and not is_mobile:
 			dust.amount = 65
 		elif GameManager.effects_quality >= 1:
@@ -386,6 +403,16 @@ func _physics_process(_delta: float) -> void:
 		return
 	if player.global_position.y < fall_limit_y or player.global_position.y > ceiling_limit_y:
 		player.die("pit_fall")
+		return
+	if not _bait_fired_this_stage and (player.global_position.x > 26.0 or GameManager.level_deaths == 3):
+		_bait_fired_this_stage = true
+		var baits := [
+			["ACHIEVEMENT UNLOCKED!", "TOTALLY SAFE ZONE AHEAD (TRUST ME)"],
+			["PRO TIP DETECTED", "THE NEXT PLATFORM DEFINITELY WON'T MOVE"],
+			["ARCHITECT AUDIT", "YOUR JUMP TIMING HAS BEEN NOTED."],
+		]
+		var pick: Array = baits[level_number % baits.size()]
+		GameManager.trigger_fake_ui_bait(str(pick[0]), str(pick[1]))
 
 
 func _process(delta: float) -> void:

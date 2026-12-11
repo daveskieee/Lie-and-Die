@@ -71,6 +71,8 @@ var _clockwork_key_node: Node3D
 var _wing_left_node: Node3D
 var _wing_right_node: Node3D
 var _invuln_timer: float = 0.0
+var _shock_timer: float = 0.0
+var _shock_badge: Label3D
 var _land_dust: CPUParticles3D
 var _blob_shadow: MeshInstance3D
 var _shadow_ray: RayCast3D
@@ -95,6 +97,7 @@ func _ready() -> void:
 	if death_particles != null:
 		death_particles.emitting = false
 	GameManager.cosmetics_changed.connect(_apply_equipped_cosmetics)
+	GameManager.trap_mutated.connect(_on_trap_mutated_react)
 	_apply_equipped_cosmetics()
 
 
@@ -285,6 +288,20 @@ func _build_trix_model() -> void:
 	_beacon_light.omni_range = 5.5
 	_beacon_light.position = Vector3(0.0, 0.36, 0.15)
 	_antenna_pivot.add_child(_beacon_light)
+
+	# Expressive floating '!' reaction badge when a nearby trap mutates
+	_shock_badge = Label3D.new()
+	_shock_badge.name = "ShockBadge"
+	_shock_badge.text = "!"
+	_shock_badge.font_size = 64
+	_shock_badge.outline_size = 12
+	_shock_badge.modulate = Color(1.0, 0.86, 0.16)
+	_shock_badge.outline_modulate = Color(0.14, 0.05, 0.08)
+	_shock_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_shock_badge.no_depth_test = true
+	_shock_badge.position = Vector3(0.0, 1.85, 0.0)
+	_shock_badge.visible = false
+	add_child(_shock_badge)
 
 	# Equipped aura/trail GPUParticles3D (world-space so trails flow behind Trix)
 	_gpu_trail = GPUParticles3D.new()
@@ -963,6 +980,9 @@ func _physics_process(delta: float) -> void:
 			_jump_buffer_timer = 0.0
 			_squash_scale = Vector3(0.72, 1.34, 0.72)
 			_double_jump_spin = TAU
+			if _land_dust != null:
+				_land_dust.restart()
+				_land_dust.emitting = true
 			if _beacon_light != null:
 				_beacon_light.light_energy = 2.8
 			GameManager.play_sfx("double_jump", 0.06, 0.95)
@@ -1069,10 +1089,26 @@ func _update_procedural_animations(delta: float, input_x: float, on_floor: bool)
 		_wing_left_node.rotation_degrees.y = flap
 		_wing_right_node.rotation_degrees.y = -flap
 
+	if _shock_timer > 0.0:
+		_shock_timer = maxf(0.0, _shock_timer - delta)
+		if _shock_badge != null:
+			_shock_badge.visible = _shock_timer > 0.0
+			_shock_badge.position.y = 1.85 + sin(_anim_time * 24.0) * 0.08
+
 	var blinking := fmod(_anim_time, 3.8) > 3.68
-	var eye_h := 0.18 if blinking else (1.28 if not on_floor else 1.0)
+	var eye_h := 1.48 if _shock_timer > 0.0 else (0.18 if blinking else (1.28 if not on_floor else 1.0))
 	for eye in _eye_meshes:
 		eye.scale.y = eye_h
+
+
+func _on_trap_mutated_react(trap_type: String, _quip: String) -> void:
+	if is_dead or is_level_complete or trap_type == "secret_stash":
+		return
+	_shock_timer = 0.62
+	if _shock_badge != null:
+		_shock_badge.visible = true
+	if _beacon_light != null:
+		_beacon_light.light_energy = 2.6
 
 
 func set_gravity_inverted(inverted: bool) -> void:

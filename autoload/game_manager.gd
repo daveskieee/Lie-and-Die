@@ -16,6 +16,7 @@ signal cosmetics_changed
 signal helmet_changed(active: bool, stock: int)
 
 const SfxSynthScript := preload("res://autoload/sfx_synth.gd")
+const MusicSynthScript := preload("res://autoload/music_synth.gd")
 const InputPrompts := preload("res://ui/input_prompts.gd")
 const SAVE_PATH := "user://save_data.cfg"
 
@@ -360,6 +361,7 @@ var architect_tips: int = 0
 # Settings
 var screen_shake_scale: float = 1.0
 var master_volume: float = 0.85
+var music_volume: float = 0.45
 var sfx_volume: float = 0.85
 var fullscreen: bool = false
 var voice_taunts_enabled: bool = true
@@ -393,6 +395,7 @@ var _last_taunt_index: int = -1
 var _taunt_deck: Array[int] = []
 var _spoken_traps_this_level: Dictionary = {}
 var _sfx: Node
+var _music: Node
 var _voice_player: AudioStreamPlayer
 var _voice_cache: Dictionary = {}
 var _voice_preload_queue: Array[String] = []
@@ -404,6 +407,9 @@ func _ready() -> void:
 	_sfx = SfxSynthScript.new()
 	_sfx.name = "SfxSynth"
 	add_child(_sfx)
+	_music = MusicSynthScript.new()
+	_music.name = "MusicSynth"
+	add_child(_music)
 	_voice_player = AudioStreamPlayer.new()
 	_voice_player.name = "VoiceAnnouncer"
 	_voice_player.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -1222,6 +1228,8 @@ func apply_settings() -> void:
 			AudioServer.set_bus_mute(sfx_idx, false)
 			AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(sfx_volume))
 
+	if _music != null and _music.has_method("update_volume"):
+		_music.call("update_volume")
 	var target_mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != target_mode:
 		DisplayServer.window_set_mode(target_mode)
@@ -1314,6 +1322,7 @@ func save_progress() -> void:
 	cfg.set_value("secrets", "found_secrets", found_secrets)
 	cfg.set_value("settings", "screen_shake_scale", screen_shake_scale)
 	cfg.set_value("settings", "master_volume", master_volume)
+	cfg.set_value("settings", "music_volume", music_volume)
 	cfg.set_value("settings", "sfx_volume", sfx_volume)
 	cfg.set_value("settings", "fullscreen", fullscreen)
 	cfg.set_value("settings", "voice_taunts_enabled", voice_taunts_enabled)
@@ -1432,6 +1441,7 @@ func load_progress() -> void:
 
 	screen_shake_scale = clampf(float(cfg.get_value("settings", "screen_shake_scale", 1.0)), 0.0, 1.0)
 	master_volume = clampf(float(cfg.get_value("settings", "master_volume", 0.85)), 0.0, 1.0)
+	music_volume = clampf(float(cfg.get_value("settings", "music_volume", 0.45)), 0.0, 1.0)
 	sfx_volume = clampf(float(cfg.get_value("settings", "sfx_volume", 0.85)), 0.0, 1.0)
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	voice_taunts_enabled = bool(cfg.get_value("settings", "voice_taunts_enabled", true))
