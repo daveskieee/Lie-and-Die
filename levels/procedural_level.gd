@@ -193,11 +193,17 @@ func _build_troll_box(geo: Node3D, traps: Node3D, rng: RandomNumberGenerator, mu
 	bp.bounce_velocity = 18.5
 	traps.add_child(bp)
 
-	# Lower MidFloor hazard (x = 16.5, cleanly centered on 12.2..21.0)
+	# Lower MidFloor hazard + UpperBalcony LaserGate so neither route is a free bypass!
 	var sp := SCENE_SPIKE.instantiate()
 	sp.spike_count = 3
 	sp.position = Vector3(16.5, 0.0, 0.0)
 	traps.add_child(sp)
+
+	var u_lg := SCENE_LASER_GATE.instantiate()
+	u_lg.position = Vector3(15.5, 4.2, 0.0)
+	u_lg.beam_height = 2.8
+	u_lg.phase_offset = 0.7
+	traps.add_child(u_lg)
 
 	# Copycat on GoalLedge where there is full open sky above (x = 29.0, y = 3.6)
 	var cc := SCENE_COPYCAT.instantiate()
@@ -420,9 +426,14 @@ func _build_boomerang(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, m
 			traps.add_child(sp)
 		cur_x += pw
 
-	# Upper ReturnExpress at y = 4.6 (full 1.6 clearance above laser pods!) stopping at cur_x - 1.5
+	# Upper ReturnExpress at y = 4.6 (full 1.6 clearance above laser pods!) with its own return-trip LaserGate
 	_add_platform(geo, "ReturnExpress", 9.0, cur_x - 1.5, 4.6, 0.75, 2.2)
-	_spawn_coin_arc(traps, (9.0 + cur_x - 1.5) * 0.5, 5.9, 5)
+	var ret_lg := SCENE_LASER_GATE.instantiate()
+	ret_lg.position = Vector3((9.0 + cur_x - 1.5) * 0.5, 4.6, 0.0)
+	ret_lg.beam_height = 2.8
+	ret_lg.phase_offset = 0.8
+	traps.add_child(ret_lg)
+	_spawn_coin_arc(traps, (9.0 + cur_x - 1.5) * 0.5, 6.2, 5)
 
 	# Far-right Key Pedestal Arena — BouncePad at cur_x + 3.2 is COMPLETELY clear of ReturnExpress!
 	cur_x += 2.2
@@ -443,11 +454,16 @@ func _build_boomerang(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, m
 	return cur_x + 12.0
 
 
-# 5. SURVIVAL ARENA — Open-sky outer bounce pads + non-clipping center hover bridge!
+# 5. SURVIVAL ARENA — ShadowMimic forces nonstop movement through bounce pads, lasers, and bridges!
 func _build_survival_arena(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerator, mut: String, _world_num: int) -> float:
 	_survival_active = true
 	_survival_timer = 10.0
 	_survival_unlocked = false
+
+	# ShadowMimic chases Trix's path 1.35s behind -> ZERO safe-spot camping!
+	var mimic := SCENE_MIMIC.instantiate()
+	mimic.delay_seconds = 1.35
+	traps.add_child(mimic)
 
 	_add_platform(geo, "ArenaFloorLeft", -5.5, 6.0, 0.0)
 	_add_platform(geo, "ArenaFloorRight", 14.0, 25.5, 0.0)
@@ -470,8 +486,8 @@ func _build_survival_arena(geo: Node3D, traps: Node3D, _rng: RandomNumberGenerat
 		bp.bounce_velocity = 18.5
 		traps.add_child(bp)
 
-	# Cycling lasers (beam_height = 2.9 cleanly clears the 4.2 balconies above!)
-	for lx in [2.5, 17.5]:
+	# Cycling lasers clear of StageHintSign (x=3.2) and cleanly clearing the 4.2 balconies above!
+	for lx in [5.2, 14.8]:
 		var lg := SCENE_LASER_GATE.instantiate()
 		lg.position = Vector3(lx, 0.0, 0.0)
 		lg.beam_height = 2.9
