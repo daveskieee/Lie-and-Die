@@ -110,6 +110,97 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String) -> void:
 		m.material = mat
 		gpu.draw_pass_1 = m
 
+	elif trail_id == "trail_sakura":
+		# BLOSSOM PETALS: Soft drifting pink craft petals with gentle float & spin
+		gpu.amount = 18 if is_mobile else 32
+		gpu.lifetime = 0.90
+		pm.direction = Vector3(-0.6, 0.5, 0.0)
+		pm.spread = 110.0
+		pm.initial_velocity_min = 0.7
+		pm.initial_velocity_max = 1.9
+		pm.gravity = Vector3(0.0, -0.85, 0.0)
+		pm.damping_min = 1.6
+		pm.damping_max = 2.6
+		pm.particle_flag_rotate_y = true
+		pm.angle_min = -180.0
+		pm.angle_max = 180.0
+		pm.angular_velocity_min = -190.0
+		pm.angular_velocity_max = 190.0
+		pm.scale_curve = _make_scale_curve([Vector2(0.0, 0.4), Vector2(0.25, 1.05), Vector2(0.8, 0.9), Vector2(1.0, 0.0)])
+		pm.color_ramp = _make_color_ramp(
+			PackedFloat32Array([0.0, 0.5, 1.0]),
+			PackedColorArray([Color(1.0, 0.72, 0.86, 1.0), Color(1.0, 0.48, 0.72, 0.9), Color(1.0, 0.82, 0.92, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.56, 0.78)
+		mat.emission_energy_multiplier = 0.9
+		var m := QuadMesh.new()
+		m.size = Vector2(0.26, 0.14)
+		m.material = mat
+		gpu.draw_pass_1 = m
+
+	elif trail_id == "trail_stars":
+		# STARLIGHT ORBS: Floating luminous celestial spheres pulsing gently upward
+		gpu.amount = 16 if is_mobile else 30
+		gpu.lifetime = 0.78
+		pm.direction = Vector3(0.0, 1.0, 0.0)
+		pm.spread = 140.0
+		pm.initial_velocity_min = 0.6
+		pm.initial_velocity_max = 1.8
+		pm.gravity = Vector3(0.0, 0.65, 0.0)
+		pm.damping_min = 1.2
+		pm.damping_max = 2.0
+		pm.scale_curve = _make_scale_curve([Vector2(0.0, 0.2), Vector2(0.3, 1.15), Vector2(0.7, 0.75), Vector2(1.0, 0.0)])
+		pm.color_ramp = _make_color_ramp(
+			PackedFloat32Array([0.0, 0.55, 1.0]),
+			PackedColorArray([Color(1.0, 0.98, 0.80, 1.0), Color(1.0, 0.86, 0.34, 0.9), Color(0.95, 0.72, 1.0, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.92, 0.52)
+		mat.emission_energy_multiplier = 2.4
+		var m := SphereMesh.new()
+		m.radius = 0.11
+		m.height = 0.22
+		m.radial_segments = 8
+		m.rings = 4
+		m.material = mat
+		gpu.draw_pass_1 = m
+
+	elif trail_id == "trail_plasma":
+		# PLASMA RINGS: Expanding electric neon torus rings trailing behind Trix!
+		gpu.amount = 12 if is_mobile else 22
+		gpu.lifetime = 0.58
+		pm.direction = Vector3(-1.0, 0.0, 0.0)
+		pm.spread = 35.0
+		pm.initial_velocity_min = 0.3
+		pm.initial_velocity_max = 0.9
+		pm.gravity = Vector3.ZERO
+		pm.scale_curve = _make_scale_curve([Vector2(0.0, 0.35), Vector2(0.55, 1.25), Vector2(1.0, 1.85)])
+		pm.color_ramp = _make_color_ramp(
+			PackedFloat32Array([0.0, 0.45, 1.0]),
+			PackedColorArray([Color(1.0, 0.28, 0.96, 0.95), Color(0.24, 0.92, 1.0, 0.7), Color(0.45, 0.14, 1.0, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(0.98, 0.26, 0.94)
+		mat.emission_energy_multiplier = 2.5
+		var m := TorusMesh.new()
+		m.inner_radius = 0.12
+		m.outer_radius = 0.18
+		m.rings = 10
+		m.ring_segments = 6
+		m.material = mat
+		gpu.draw_pass_1 = m
+
 	elif trail_id == "trail_rainbow":
 		# PAPER / CONFETTI STYLE: Thin multi-color tumbling confetti slips with gentle drag
 		gpu.amount = 20 if is_mobile else 36
@@ -264,6 +355,94 @@ static func configure_death_burst(gpu: GPUParticles3D, burst_id: String) -> void
 		mat.emission_energy_multiplier = 0.7
 		var m := QuadMesh.new()
 		m.size = Vector2(0.28, 0.18)
+		m.material = mat
+		gpu.draw_pass_1 = m
+
+	elif burst_id == "burst_hearts":
+		# Floating neon pink/crimson heartbreak shards drifting upward then fading!
+		gpu.amount = 24 if is_mobile else 40
+		gpu.lifetime = 0.68
+		pm.direction = Vector3(0.0, 1.0, 0.0)
+		pm.spread = 140.0
+		pm.initial_velocity_min = 4.2
+		pm.initial_velocity_max = 9.5
+		pm.gravity = Vector3(0.0, -3.5, 0.0)
+		pm.damping_min = 2.4
+		pm.damping_max = 3.8
+		pm.particle_flag_rotate_y = true
+		pm.angular_velocity_min = -260.0
+		pm.angular_velocity_max = 260.0
+		pm.scale_curve = _make_scale_curve([Vector2(0.0, 0.4), Vector2(0.2, 1.25), Vector2(0.8, 0.95), Vector2(1.0, 0.0)])
+		pm.color_ramp = _make_color_ramp(
+			PackedFloat32Array([0.0, 0.55, 1.0]),
+			PackedColorArray([Color(1.0, 0.32, 0.68, 1.0), Color(1.0, 0.14, 0.36, 0.9), Color(1.0, 0.72, 0.86, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.24, 0.56)
+		mat.emission_energy_multiplier = 1.9
+		var m := PrismMesh.new()
+		m.size = Vector3(0.28, 0.28, 0.14)
+		m.material = mat
+		gpu.draw_pass_1 = m
+
+	elif burst_id == "burst_smoke":
+		# Dramatic billowing radial-alpha dark violet phantom smoke cloud!
+		gpu.amount = 20 if is_mobile else 34
+		gpu.lifetime = 0.72
+		pm.direction = Vector3(0.0, 0.6, 0.0)
+		pm.spread = 180.0
+		pm.initial_velocity_min = 2.2
+		pm.initial_velocity_max = 5.6
+		pm.gravity = Vector3(0.0, 2.2, 0.0)
+		pm.damping_min = 3.2
+		pm.damping_max = 4.8
+		pm.scale_curve = _make_scale_curve([Vector2(0.0, 0.45), Vector2(0.4, 1.45), Vector2(1.0, 2.2)])
+		pm.color_ramp = _make_color_ramp(
+			PackedFloat32Array([0.0, 0.35, 1.0]),
+			PackedColorArray([Color(0.64, 0.24, 1.0, 0.92), Color(0.24, 0.08, 0.48, 0.6), Color(0.06, 0.02, 0.14, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_texture = _get_soft_puff_texture()
+		var m := QuadMesh.new()
+		m.size = Vector2(0.95, 0.95)
+		m.material = mat
+		gpu.draw_pass_1 = m
+
+	elif burst_id == "burst_nova":
+		# Blinding golden-cyan supernova star shards shooting radially at high velocity!
+		gpu.amount = 30 if is_mobile else 52
+		gpu.lifetime = 0.56
+		pm.particle_flag_align_y = true
+		pm.direction = Vector3(0.0, 1.0, 0.0)
+		pm.spread = 180.0
+		pm.initial_velocity_min = 8.5
+		pm.initial_velocity_max = 16.0
+		pm.gravity = Vector3(0.0, -4.0, 0.0)
+		pm.damping_min = 4.0
+		pm.damping_max = 6.0
+		pm.scale_curve = _make_scale_curve([Vector2(0.0, 1.45), Vector2(0.5, 0.95), Vector2(1.0, 0.0)])
+		pm.color_ramp = _make_color_ramp(
+			PackedFloat32Array([0.0, 0.4, 1.0]),
+			PackedColorArray([Color(1.0, 1.0, 0.92, 1.0), Color(0.26, 0.98, 1.0, 0.95), Color(1.0, 0.84, 0.22, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(0.45, 0.98, 1.0)
+		mat.emission_energy_multiplier = 2.8
+		var m := CylinderMesh.new()
+		m.top_radius = 0.01
+		m.bottom_radius = 0.11
+		m.height = 0.44
+		m.radial_segments = 4
 		m.material = mat
 		gpu.draw_pass_1 = m
 

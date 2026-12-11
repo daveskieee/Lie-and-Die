@@ -127,8 +127,11 @@ func _on_shop_activity() -> void:
 		maxi(0, GameManager.owned_skins.size() - 1)
 		+ maxi(0, GameManager.owned_trails.size() - 1)
 		+ maxi(0, GameManager.owned_hats.size() - 1)
+		+ maxi(0, GameManager.owned_backs.size() - 1)
 		+ maxi(0, GameManager.owned_bursts.size() - 1)
 		+ (1 if GameManager.safety_helmets > 0 else 0)
+		+ (1 if GameManager.coin_charms > 0 else 0)
+		+ (1 if GameManager.architect_tips > 0 else 0)
 	)
 	if bought > 0:
 		_set_progress("ach_shop_1", bought)

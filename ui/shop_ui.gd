@@ -5,6 +5,7 @@ signal closed
 const ParchmentTheme := preload("res://ui/parchment_theme.gd")
 
 var _active_tab: int = 0
+var _filter_mode: int = 0 # 0=All, 1=Unowned, 2=Owned
 var _preview_cache: Dictionary = {}
 
 @onready var panel: PanelContainer = $Center/ShopPanel
@@ -12,9 +13,14 @@ var _preview_cache: Dictionary = {}
 @onready var coins_label: Label = $Center/ShopPanel/Margin/VBox/HeaderRow/CoinsLabel
 @onready var skins_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/SkinsTab
 @onready var hats_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/HatsTab
+@onready var back_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/BackTab
 @onready var trails_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/TrailsTab
 @onready var bursts_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/BurstsTab
 @onready var gear_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/GearTab
+@onready var all_filter: Button = $Center/ShopPanel/Margin/VBox/FilterRow/AllFilter
+@onready var unowned_filter: Button = $Center/ShopPanel/Margin/VBox/FilterRow/UnownedFilter
+@onready var owned_filter: Button = $Center/ShopPanel/Margin/VBox/FilterRow/OwnedFilter
+@onready var loadout_label: Label = $Center/ShopPanel/Margin/VBox/FilterRow/LoadoutLabel
 @onready var grid: GridContainer = $Center/ShopPanel/Margin/VBox/Scroll/ItemGrid
 @onready var close_btn: Button = $Center/ShopPanel/Margin/VBox/CloseButton
 
@@ -27,9 +33,13 @@ func _ready() -> void:
 
 	skins_tab.pressed.connect(_select_tab.bind(0))
 	hats_tab.pressed.connect(_select_tab.bind(1))
-	trails_tab.pressed.connect(_select_tab.bind(2))
-	bursts_tab.pressed.connect(_select_tab.bind(3))
-	gear_tab.pressed.connect(_select_tab.bind(4))
+	back_tab.pressed.connect(_select_tab.bind(2))
+	trails_tab.pressed.connect(_select_tab.bind(3))
+	bursts_tab.pressed.connect(_select_tab.bind(4))
+	gear_tab.pressed.connect(_select_tab.bind(5))
+	all_filter.pressed.connect(_select_filter.bind(0))
+	unowned_filter.pressed.connect(_select_filter.bind(1))
+	owned_filter.pressed.connect(_select_filter.bind(2))
 	close_btn.pressed.connect(_on_close_pressed)
 
 	GameManager.coins_changed.connect(func(_c): refresh())
@@ -45,6 +55,11 @@ func open_shop() -> void:
 
 func _select_tab(idx: int) -> void:
 	_active_tab = idx
+	refresh()
+
+
+func _select_filter(mode: int) -> void:
+	_filter_mode = mode
 	refresh()
 
 
@@ -193,6 +208,14 @@ func _get_badge_preview(key_id: String, accent: Color, icon_kind: String) -> Ima
 		_fill_rect(img, 59, 57, 6, 6, Color(0.22, 0.98, 0.88))
 		_fill_rect(img, 32, 32, 48, 16, accent)
 		_fill_rect(img, 42, 22, 28, 12, accent.lightened(0.2))
+	elif icon_kind == "back":
+		# Mini Trix side silhouette with glowing cape/wings/pack on the left (back)
+		_fill_rect(img, 20, 34, 32, 34, accent)
+		_fill_rect(img, 24, 38, 22, 24, accent.lightened(0.22))
+		_fill_rect(img, 50, 28, 30, 22, Color(0.92, 0.94, 0.98))
+		_fill_rect(img, 60, 33, 18, 12, Color(0.12, 0.14, 0.20))
+		_fill_rect(img, 69, 36, 5, 6, Color(0.22, 0.98, 0.88))
+		_fill_rect(img, 52, 52, 24, 22, Color(0.88, 0.90, 0.96))
 	elif icon_kind == "burst":
 		for p in [[26, 26, 10], [74, 24, 11], [52, 42, 14], [24, 66, 9], [78, 64, 10], [44, 70, 8], [66, 48, 9]]:
 			_fill_rect(img, p[0], p[1], p[2], p[2], accent)
@@ -207,72 +230,173 @@ func _get_badge_preview(key_id: String, accent: Color, icon_kind: String) -> Ima
 	return tex
 
 
+func _tier_color(tier: String) -> Color:
+	match tier:
+		"FLEX":
+			return Color(1.0, 0.78, 0.20)
+		"EPIC":
+			return Color(0.76, 0.36, 1.0)
+		"RARE":
+			return Color(0.22, 0.88, 1.0)
+		"STARTER":
+			return Color(0.32, 0.94, 0.56)
+		"ACHIEVEMENT":
+			return Color(1.0, 0.90, 0.34)
+		"PERK":
+			return Color(0.36, 0.96, 0.64)
+		_:
+			return Color(0.68, 0.74, 0.82)
+
+
+func _passes_filter(owned: bool) -> bool:
+	if _filter_mode == 1:
+		return not owned
+	if _filter_mode == 2:
+		return owned
+	return true
+
+
 func refresh() -> void:
 	coins_label.text = "COINS: %d" % GameManager.coins
-	var tabs := [skins_tab, hats_tab, trails_tab, bursts_tab, gear_tab]
+	skins_tab.text = "SKINS (%d)" % GameManager.SHOP_SKINS.size()
+	hats_tab.text = "HATS (%d)" % GameManager.SHOP_HATS.size()
+	back_tab.text = "BACK (%d)" % GameManager.SHOP_BACKS.size()
+	trails_tab.text = "TRAILS (%d)" % GameManager.SHOP_TRAILS.size()
+	bursts_tab.text = "BURSTS (%d)" % GameManager.SHOP_BURSTS.size()
+	gear_tab.text = "GEAR (4)"
+
+	var tabs := [skins_tab, hats_tab, back_tab, trails_tab, bursts_tab, gear_tab]
 	for ti in range(tabs.size()):
 		if ti == _active_tab:
 			ParchmentTheme.style_wax_button(tabs[ti])
 		else:
 			ParchmentTheme.style_parchment_button(tabs[ti])
 
+	var filters := [all_filter, unowned_filter, owned_filter]
+	var show_filters := _active_tab != 5
+	for fi in range(filters.size()):
+		filters[fi].visible = show_filters
+		if fi == _filter_mode:
+			ParchmentTheme.style_wax_button(filters[fi])
+		else:
+			ParchmentTheme.style_parchment_button(filters[fi])
+
+	var total_cosmetics := (
+		GameManager.SHOP_SKINS.size() + GameManager.SHOP_HATS.size()
+		+ GameManager.SHOP_BACKS.size() + GameManager.SHOP_TRAILS.size()
+		+ GameManager.SHOP_BURSTS.size()
+	)
+	var total_owned := (
+		GameManager.owned_skins.size() + GameManager.owned_hats.size()
+		+ GameManager.owned_backs.size() + GameManager.owned_trails.size()
+		+ GameManager.owned_bursts.size()
+	)
+	loadout_label.text = "COLLECTION: %d / %d  |  SLOTS: 5 ACTIVE" % [total_owned, total_cosmetics]
+
 	for c in grid.get_children():
 		c.queue_free()
 
 	if _active_tab == 0:
 		for skin in GameManager.SHOP_SKINS:
+			var owned := GameManager.is_skin_owned(str(skin["id"]))
+			if not _passes_filter(owned):
+				continue
 			_add_item_card(
 				str(skin["name"]), str(skin["desc"]), int(skin["price"]),
-				_get_skin_preview(skin),
-				GameManager.is_skin_owned(str(skin["id"])),
+				str(skin.get("tier", "STARTER")),
+				_get_skin_preview(skin), owned,
 				GameManager.equipped_skin == str(skin["id"]),
 				func(): GameManager.buy_or_equip_skin(str(skin["id"]))
 			)
 	elif _active_tab == 1:
 		for hat in GameManager.SHOP_HATS:
+			var owned := GameManager.is_hat_owned(str(hat["id"]))
+			if not _passes_filter(owned):
+				continue
 			_add_item_card(
 				str(hat["name"]), str(hat["desc"]), int(hat["price"]),
-				_get_badge_preview(str(hat["id"]), hat["color"], "hat"),
-				GameManager.is_hat_owned(str(hat["id"])),
+				str(hat.get("tier", "STARTER")),
+				_get_badge_preview(str(hat["id"]), hat["color"], "hat"), owned,
 				GameManager.equipped_hat == str(hat["id"]),
 				func(): GameManager.buy_or_equip_hat(str(hat["id"]))
 			)
 	elif _active_tab == 2:
+		for bk in GameManager.SHOP_BACKS:
+			var owned := GameManager.is_back_owned(str(bk["id"]))
+			if not _passes_filter(owned):
+				continue
+			_add_item_card(
+				str(bk["name"]), str(bk["desc"]), int(bk["price"]),
+				str(bk.get("tier", "STARTER")),
+				_get_badge_preview(str(bk["id"]), bk["color"], "back"), owned,
+				GameManager.equipped_back == str(bk["id"]),
+				func(): GameManager.buy_or_equip_back(str(bk["id"]))
+			)
+	elif _active_tab == 3:
 		for tr in GameManager.SHOP_TRAILS:
+			var owned := GameManager.is_trail_owned(str(tr["id"]))
+			if not _passes_filter(owned):
+				continue
 			_add_item_card(
 				str(tr["name"]), str(tr["desc"]), int(tr["price"]),
-				_get_trail_preview(tr),
-				GameManager.is_trail_owned(str(tr["id"])),
+				str(tr.get("tier", "STARTER")),
+				_get_trail_preview(tr), owned,
 				GameManager.equipped_trail == str(tr["id"]),
 				func(): GameManager.buy_or_equip_trail(str(tr["id"]))
 			)
-	elif _active_tab == 3:
+	elif _active_tab == 4:
 		for br in GameManager.SHOP_BURSTS:
+			var owned := GameManager.is_burst_owned(str(br["id"]))
+			if not _passes_filter(owned):
+				continue
 			_add_item_card(
 				str(br["name"]), str(br["desc"]), int(br["price"]),
-				_get_badge_preview(str(br["id"]), br["color"], "burst"),
-				GameManager.is_burst_owned(str(br["id"])),
+				str(br.get("tier", "STARTER")),
+				_get_badge_preview(str(br["id"]), br["color"], "burst"), owned,
 				GameManager.equipped_burst == str(br["id"]),
 				func(): GameManager.buy_or_equip_burst(str(br["id"]))
 			)
 	else:
-		var stock := GameManager.safety_helmets
 		_add_item_card(
-			"Safety Helmet (x%d)" % stock,
+			"Safety Helmet (x%d)" % GameManager.safety_helmets,
 			"Single-run shield! Survives 1 spike or trap hit per stage automatically.",
-			GameManager.SAFETY_HELMET_PRICE,
+			GameManager.SAFETY_HELMET_PRICE, "PERK",
 			_get_badge_preview("safety_helmet", Color(0.28, 0.96, 0.52), "gear"),
 			false, false,
 			func(): GameManager.buy_safety_helmet()
 		)
+		_add_item_card(
+			"Helmet 5-Pack (x%d)" % GameManager.safety_helmets,
+			"Bulk discount! Stock up +5 Safety Helmets for brutal boss gauntlets.",
+			GameManager.HELMET_PACK_PRICE, "RARE",
+			_get_badge_preview("helmet_pack", Color(0.22, 0.88, 1.0), "gear"),
+			false, false,
+			func(): GameManager.buy_helmet_pack()
+		)
+		_add_item_card(
+			"Coin Magnet Charm (x%d)" % GameManager.coin_charms,
+			"Single-run charm! +50% bonus coins on your next stage clear.",
+			GameManager.COIN_CHARM_PRICE, "PERK",
+			_get_badge_preview("coin_charm", Color(1.0, 0.84, 0.18), "gear"),
+			false, false,
+			func(): GameManager.buy_coin_charm()
+		)
+		_add_item_card(
+			"Architect's Tip Jar (%d)" % GameManager.architect_tips,
+			"High-roller coin sink! Donate 500 coins to fund even meaner traps.",
+			GameManager.ARCHITECT_TIP_PRICE, "FLEX",
+			_get_badge_preview("tip_jar", Color(1.0, 0.36, 0.68), "gear"),
+			false, false,
+			func(): GameManager.buy_architect_tip()
+		)
 
 
 func _add_item_card(
-	item_name: String, desc: String, price: int,
+	item_name: String, desc: String, price: int, tier: String,
 	preview_tex: Texture2D, owned: bool, equipped: bool, on_action: Callable
 ) -> void:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(232, 238)
+	card.custom_minimum_size = Vector2(252, 256)
 	var border_col := ParchmentTheme.WAX_GREEN if equipped else (ParchmentTheme.WAX_GOLD if owned else ParchmentTheme.INK_BORDER)
 	card.add_theme_stylebox_override("panel", ParchmentTheme.make_parchment_panel(ParchmentTheme.PARCHMENT_CARD, border_col, 0, 2))
 
@@ -284,8 +408,25 @@ func _add_item_card(
 	card.add_child(m)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 5)
 	m.add_child(vb)
+
+	# Tier + Status badge row
+	var badge_row := HBoxContainer.new()
+	var tier_lbl := Label.new()
+	tier_lbl.text = "[%s]" % tier
+	tier_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tier_lbl.add_theme_font_size_override("font_size", 11)
+	tier_lbl.add_theme_color_override("font_color", _tier_color(tier))
+	badge_row.add_child(tier_lbl)
+
+	if equipped or owned:
+		var st_lbl := Label.new()
+		st_lbl.text = "EQUIPPED" if equipped else "OWNED"
+		st_lbl.add_theme_font_size_override("font_size", 11)
+		st_lbl.add_theme_color_override("font_color", ParchmentTheme.WAX_GREEN if equipped else ParchmentTheme.ACCENT_CYAN)
+		badge_row.add_child(st_lbl)
+	vb.add_child(badge_row)
 
 	# Crisp procedural character / trail preview artwork
 	var preview := TextureRect.new()

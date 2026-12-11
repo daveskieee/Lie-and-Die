@@ -65,7 +65,11 @@ var _orb_mat: StandardMaterial3D
 var _gpu_trail: GPUParticles3D
 var _gpu_death_burst: GPUParticles3D
 var _hat_root: Node3D
+var _back_root: Node3D
 var _propeller_node: Node3D
+var _clockwork_key_node: Node3D
+var _wing_left_node: Node3D
+var _wing_right_node: Node3D
 var _invuln_timer: float = 0.0
 var _land_dust: CPUParticles3D
 var _blob_shadow: MeshInstance3D
@@ -235,6 +239,12 @@ func _build_trix_model() -> void:
 		rig.add_child(eye)
 		_eye_meshes.append(eye)
 
+	# Back Gear Attachment Socket (Scarves, Capes, Swords, Jetpack, Wings, Wind-Up Key)
+	_back_root = Node3D.new()
+	_back_root.name = "BackRoot"
+	_back_root.position = Vector3(-0.38, -0.16, 0.0)
+	rig.add_child(_back_root)
+
 	# Spring antenna + glowing gold bobble beacon + Hat Attachment Socket
 	_hat_root = Node3D.new()
 	_hat_root.name = "HatRoot"
@@ -344,9 +354,11 @@ func _build_trix_model() -> void:
 
 func _apply_equipped_cosmetics() -> void:
 	var skin := GameManager.get_equipped_skin_data()
+	var skin_id := str(skin["id"])
 	if _body_mat != null:
 		_body_mat.albedo_color = skin["body"]
-		_body_mat.metallic = 0.65 if str(skin["id"]) == "trix_gold" else 0.08
+		_body_mat.metallic = 0.78 if (skin_id == "trix_gold" or skin_id == "trix_obsidian" or skin_id == "trix_diamond") else 0.08
+		_body_mat.roughness = 0.14 if (skin_id == "trix_obsidian" or skin_id == "trix_diamond") else 0.28
 	if _accent_mat != null:
 		_accent_mat.albedo_color = skin["accent"]
 	if _dark_mat != null:
@@ -354,16 +366,19 @@ func _apply_equipped_cosmetics() -> void:
 	if _eye_mat_alive != null:
 		_eye_mat_alive.albedo_color = skin["eye"]
 		_eye_mat_alive.emission = skin["eye"]
+	var trail_data := GameManager.get_equipped_trail_data()
+	var lantern_col: Color = trail_data["color"] if GameManager.equipped_trail != "trail_none" else skin["accent"]
 	if _orb_mat != null:
-		_orb_mat.albedo_color = skin["accent"]
-		_orb_mat.emission = skin["accent"]
+		_orb_mat.albedo_color = lantern_col
+		_orb_mat.emission = lantern_col
 	if _beacon_light != null and not is_dead:
-		_beacon_light.light_color = skin["eye"]
+		_beacon_light.light_color = lantern_col if GameManager.equipped_trail != "trail_none" else skin["eye"]
 
 	if _gpu_trail != null:
 		ParticleFxKit.configure_trail(_gpu_trail, GameManager.equipped_trail)
 
 	_rebuild_equipped_hat()
+	_rebuild_equipped_back()
 	if _gpu_death_burst != null:
 		ParticleFxKit.configure_death_burst(_gpu_death_burst, GameManager.equipped_burst)
 
@@ -507,6 +522,354 @@ func _rebuild_equipped_hat() -> void:
 			strip.position = Vector3(0.14, 0.02, 0.0)
 			strip.rotation_degrees.y = rot_z
 			_hat_root.add_child(strip)
+	elif hat_id == "hat_chef":
+		var wm := StandardMaterial3D.new()
+		wm.albedo_color = Color(0.98, 0.98, 1.0)
+		wm.roughness = 0.72
+		var band := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.30
+		bm.bottom_radius = 0.28
+		bm.height = 0.22
+		bm.radial_segments = 12
+		bm.material = wm
+		band.mesh = bm
+		band.position = Vector3(0.0, 0.11, 0.0)
+		_hat_root.add_child(band)
+		for p in [Vector3(0.0, 0.32, 0.0), Vector3(0.16, 0.29, 0.0), Vector3(-0.16, 0.29, 0.0), Vector3(0.0, 0.29, 0.16), Vector3(0.0, 0.29, -0.16)]:
+			var puff := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.20
+			sm.height = 0.36
+			sm.radial_segments = 10
+			sm.rings = 5
+			sm.material = wm
+			puff.mesh = sm
+			puff.position = p
+			_hat_root.add_child(puff)
+	elif hat_id == "hat_tophat":
+		var blk := StandardMaterial3D.new()
+		blk.albedo_color = Color(0.11, 0.11, 0.15)
+		blk.roughness = 0.45
+		var gld := StandardMaterial3D.new()
+		gld.albedo_color = Color(1.0, 0.80, 0.20)
+		gld.metallic = 0.7
+		var brim := MeshInstance3D.new()
+		var brm := CylinderMesh.new()
+		brm.top_radius = 0.44
+		brm.bottom_radius = 0.44
+		brm.height = 0.05
+		brm.radial_segments = 14
+		brm.material = blk
+		brim.mesh = brm
+		brim.position = Vector3(0.0, 0.03, 0.0)
+		_hat_root.add_child(brim)
+		var cyl := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.30
+		cm.bottom_radius = 0.26
+		cm.height = 0.48
+		cm.radial_segments = 14
+		cm.material = blk
+		cyl.mesh = cm
+		cyl.position = Vector3(0.0, 0.27, 0.0)
+		_hat_root.add_child(cyl)
+		var rib := MeshInstance3D.new()
+		var rbm := CylinderMesh.new()
+		rbm.top_radius = 0.285
+		rbm.bottom_radius = 0.275
+		rbm.height = 0.09
+		rbm.radial_segments = 14
+		rbm.material = gld
+		rib.mesh = rbm
+		rib.position = Vector3(0.0, 0.11, 0.0)
+		_hat_root.add_child(rib)
+	elif hat_id == "hat_viking":
+		var iron := StandardMaterial3D.new()
+		iron.albedo_color = Color(0.62, 0.68, 0.76)
+		iron.metallic = 0.78
+		iron.roughness = 0.28
+		var bone := StandardMaterial3D.new()
+		bone.albedo_color = Color(0.96, 0.92, 0.80)
+		bone.roughness = 0.55
+		var dome := MeshInstance3D.new()
+		var dm := SphereMesh.new()
+		dm.radius = 0.37
+		dm.height = 0.44
+		dm.is_hemisphere = true
+		dm.material = iron
+		dome.mesh = dm
+		dome.position = Vector3(0.0, 0.02, 0.0)
+		_hat_root.add_child(dome)
+		for hz in [-0.34, 0.34]:
+			var horn := MeshInstance3D.new()
+			var hm := CylinderMesh.new()
+			hm.top_radius = 0.015
+			hm.bottom_radius = 0.09
+			hm.height = 0.38
+			hm.radial_segments = 8
+			hm.material = bone
+			horn.mesh = hm
+			horn.position = Vector3(0.02, 0.22, hz * 1.15)
+			horn.rotation_degrees.x = 42.0 if hz > 0.0 else -42.0
+			_hat_root.add_child(horn)
+	elif hat_id == "hat_wizard":
+		var wiz := StandardMaterial3D.new()
+		wiz.albedo_color = Color(0.24, 0.16, 0.68)
+		wiz.roughness = 0.62
+		var star := StandardMaterial3D.new()
+		star.albedo_color = Color(1.0, 0.86, 0.22)
+		star.emission_enabled = true
+		star.emission = Color(1.0, 0.82, 0.18)
+		star.emission_energy_multiplier = 1.1
+		var brim := MeshInstance3D.new()
+		var brm := CylinderMesh.new()
+		brm.top_radius = 0.48
+		brm.bottom_radius = 0.50
+		brm.height = 0.05
+		brm.radial_segments = 14
+		brm.material = wiz
+		brim.mesh = brm
+		brim.position = Vector3(0.0, 0.03, 0.0)
+		_hat_root.add_child(brim)
+		var cone := MeshInstance3D.new()
+		var cnm := CylinderMesh.new()
+		cnm.top_radius = 0.02
+		cnm.bottom_radius = 0.30
+		cnm.height = 0.68
+		cnm.radial_segments = 12
+		cnm.material = wiz
+		cone.mesh = cnm
+		cone.position = Vector3(-0.04, 0.36, 0.0)
+		cone.rotation_degrees.z = 12.0
+		_hat_root.add_child(cone)
+		var band := MeshInstance3D.new()
+		var bndm := CylinderMesh.new()
+		bndm.top_radius = 0.29
+		bndm.bottom_radius = 0.31
+		bndm.height = 0.09
+		bndm.radial_segments = 12
+		bndm.material = star
+		band.mesh = bndm
+		band.position = Vector3(-0.01, 0.09, 0.0)
+		_hat_root.add_child(band)
+	elif hat_id == "hat_tv":
+		var shell := StandardMaterial3D.new()
+		shell.albedo_color = Color(0.26, 0.28, 0.34)
+		shell.roughness = 0.35
+		var scr := StandardMaterial3D.new()
+		scr.albedo_color = Color(0.22, 0.96, 0.78)
+		scr.emission_enabled = true
+		scr.emission = Color(0.22, 0.96, 0.78)
+		scr.emission_energy_multiplier = 1.6
+		var box := MeshInstance3D.new()
+		var bxm := BoxMesh.new()
+		bxm.size = Vector3(0.46, 0.38, 0.52)
+		bxm.material = shell
+		box.mesh = bxm
+		box.position = Vector3(0.0, 0.19, 0.0)
+		_hat_root.add_child(box)
+		var screen := MeshInstance3D.new()
+		var scm := BoxMesh.new()
+		scm.size = Vector3(0.04, 0.26, 0.38)
+		scm.material = scr
+		screen.mesh = scm
+		screen.position = Vector3(0.23, 0.19, 0.0)
+		_hat_root.add_child(screen)
+		for ez in [-0.12, 0.12]:
+			var rod := MeshInstance3D.new()
+			var rdm := CylinderMesh.new()
+			rdm.top_radius = 0.015
+			rdm.bottom_radius = 0.02
+			rdm.height = 0.32
+			rdm.material = shell
+			rod.mesh = rdm
+			rod.position = Vector3(0.0, 0.48, ez * 1.4)
+			rod.rotation_degrees.x = 28.0 if ez > 0.0 else -28.0
+			_hat_root.add_child(rod)
+
+
+func _rebuild_equipped_back() -> void:
+	if _back_root == null:
+		return
+	for c in _back_root.get_children():
+		c.queue_free()
+	_clockwork_key_node = null
+	_wing_left_node = null
+	_wing_right_node = null
+
+	var back_id := GameManager.equipped_back
+	if back_id == "back_none":
+		return
+
+	if back_id == "back_scarf":
+		var smat := StandardMaterial3D.new()
+		smat.albedo_color = Color(0.94, 0.24, 0.28)
+		smat.roughness = 0.85
+		var trim := StandardMaterial3D.new()
+		trim.albedo_color = Color(1.0, 0.84, 0.24)
+		var collar := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		cm.size = Vector3(0.56, 0.12, 0.56)
+		cm.material = smat
+		collar.mesh = cm
+		collar.position = Vector3(0.36, 0.26, 0.0)
+		_back_root.add_child(collar)
+		var tail := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(0.56, 0.10, 0.26)
+		tm.material = smat
+		tail.mesh = tm
+		tail.position = Vector3(-0.18, 0.14, 0.0)
+		tail.rotation_degrees.z = 22.0
+		_back_root.add_child(tail)
+		var tip := MeshInstance3D.new()
+		var tpm := BoxMesh.new()
+		tpm.size = Vector3(0.14, 0.11, 0.27)
+		tpm.material = trim
+		tip.mesh = tpm
+		tip.position = Vector3(-0.42, 0.04, 0.0)
+		tip.rotation_degrees.z = 22.0
+		_back_root.add_child(tip)
+	elif back_id == "back_cape":
+		var cmat := StandardMaterial3D.new()
+		cmat.albedo_color = Color(0.84, 0.12, 0.22)
+		cmat.roughness = 0.75
+		var gmat := StandardMaterial3D.new()
+		gmat.albedo_color = Color(1.0, 0.82, 0.20)
+		gmat.metallic = 0.7
+		var sheet := MeshInstance3D.new()
+		var shm := BoxMesh.new()
+		shm.size = Vector3(0.08, 0.78, 0.64)
+		shm.material = cmat
+		sheet.mesh = shm
+		sheet.position = Vector3(-0.18, -0.06, 0.0)
+		sheet.rotation_degrees.z = -18.0
+		_back_root.add_child(sheet)
+		var hem := MeshInstance3D.new()
+		var hm := BoxMesh.new()
+		hm.size = Vector3(0.09, 0.09, 0.65)
+		hm.material = gmat
+		hem.mesh = hm
+		hem.position = Vector3(-0.30, -0.40, 0.0)
+		hem.rotation_degrees.z = -18.0
+		_back_root.add_child(hem)
+	elif back_id == "back_sword":
+		var card := StandardMaterial3D.new()
+		card.albedo_color = Color(0.80, 0.64, 0.42)
+		card.roughness = 0.82
+		var grip := StandardMaterial3D.new()
+		grip.albedo_color = Color(0.28, 0.20, 0.14)
+		var pivot := Node3D.new()
+		pivot.rotation_degrees.x = 38.0
+		pivot.position = Vector3(-0.08, 0.08, 0.0)
+		_back_root.add_child(pivot)
+		var blade := MeshInstance3D.new()
+		var blm := BoxMesh.new()
+		blm.size = Vector3(0.07, 1.05, 0.22)
+		blm.material = card
+		blade.mesh = blm
+		blade.position = Vector3(0.0, 0.10, 0.0)
+		pivot.add_child(blade)
+		var guard := MeshInstance3D.new()
+		var gdm := BoxMesh.new()
+		gdm.size = Vector3(0.11, 0.10, 0.46)
+		gdm.material = grip
+		guard.mesh = gdm
+		guard.position = Vector3(0.0, 0.56, 0.0)
+		pivot.add_child(guard)
+		var hilt := MeshInstance3D.new()
+		var hlm := CylinderMesh.new()
+		hlm.top_radius = 0.045
+		hlm.bottom_radius = 0.045
+		hlm.height = 0.24
+		hlm.material = grip
+		hilt.mesh = hlm
+		hilt.position = Vector3(0.0, 0.72, 0.0)
+		pivot.add_child(hilt)
+	elif back_id == "back_clockwork":
+		var brass := StandardMaterial3D.new()
+		brass.albedo_color = Color(1.0, 0.78, 0.20)
+		brass.metallic = 0.85
+		brass.roughness = 0.22
+		_clockwork_key_node = Node3D.new()
+		_clockwork_key_node.position = Vector3(-0.18, 0.02, 0.0)
+		_back_root.add_child(_clockwork_key_node)
+		var shaft := MeshInstance3D.new()
+		var sfm := CylinderMesh.new()
+		sfm.top_radius = 0.055
+		sfm.bottom_radius = 0.055
+		sfm.height = 0.34
+		sfm.material = brass
+		shaft.mesh = sfm
+		shaft.rotation_degrees.z = 90.0
+		_clockwork_key_node.add_child(shaft)
+		for ly in [-0.18, 0.18]:
+			var loop := MeshInstance3D.new()
+			var lm := TorusMesh.new()
+			lm.inner_radius = 0.11
+			lm.outer_radius = 0.18
+			lm.rings = 12
+			lm.ring_segments = 6
+			lm.material = brass
+			loop.mesh = lm
+			loop.position = Vector3(-0.18, ly, 0.0)
+			loop.rotation_degrees.x = 90.0
+			_clockwork_key_node.add_child(loop)
+	elif back_id == "back_jetpack":
+		var brass := StandardMaterial3D.new()
+		brass.albedo_color = Color(0.86, 0.62, 0.22)
+		brass.metallic = 0.75
+		brass.roughness = 0.28
+		var glow := StandardMaterial3D.new()
+		glow.albedo_color = Color(0.22, 0.94, 1.0)
+		glow.emission_enabled = true
+		glow.emission = Color(0.22, 0.94, 1.0)
+		glow.emission_energy_multiplier = 2.4
+		for jz in [-0.18, 0.18]:
+			var tank := MeshInstance3D.new()
+			var tkm := CylinderMesh.new()
+			tkm.top_radius = 0.13
+			tkm.bottom_radius = 0.14
+			tkm.height = 0.56
+			tkm.radial_segments = 10
+			tkm.material = brass
+			tank.mesh = tkm
+			tank.position = Vector3(-0.10, 0.04, jz)
+			_back_root.add_child(tank)
+			var noz := MeshInstance3D.new()
+			var nzm := CylinderMesh.new()
+			nzm.top_radius = 0.09
+			nzm.bottom_radius = 0.12
+			nzm.height = 0.14
+			nzm.radial_segments = 10
+			nzm.material = glow
+			noz.mesh = nzm
+			noz.position = Vector3(-0.10, -0.30, jz)
+			_back_root.add_child(noz)
+	elif back_id == "back_wings":
+		var wmat := StandardMaterial3D.new()
+		wmat.albedo_color = Color(1.0, 0.96, 0.78)
+		wmat.emission_enabled = true
+		wmat.emission = Color(1.0, 0.88, 0.42)
+		wmat.emission_energy_multiplier = 1.4
+		for side in [-1.0, 1.0]:
+			var pivot := Node3D.new()
+			pivot.position = Vector3(-0.08, 0.10, side * 0.16)
+			_back_root.add_child(pivot)
+			for fi in range(3):
+				var feather := MeshInstance3D.new()
+				var fm := BoxMesh.new()
+				fm.size = Vector3(0.06, 0.52 - float(fi) * 0.10, 0.14)
+				fm.material = wmat
+				feather.mesh = fm
+				feather.position = Vector3(-0.16 - float(fi) * 0.10, 0.16 - float(fi) * 0.12, side * (0.20 + float(fi) * 0.12))
+				feather.rotation_degrees = Vector3(side * (24.0 + float(fi) * 10.0), 0.0, -24.0 - float(fi) * 12.0)
+				pivot.add_child(feather)
+			if side < 0.0:
+				_wing_left_node = pivot
+			else:
+				_wing_right_node = pivot
 
 
 func _physics_process(delta: float) -> void:
@@ -699,6 +1062,12 @@ func _update_procedural_animations(delta: float, input_x: float, on_floor: bool)
 
 	if _propeller_node != null:
 		_propeller_node.rotate_y(14.0 * delta)
+	if _clockwork_key_node != null:
+		_clockwork_key_node.rotate_x(3.6 * delta)
+	if _wing_left_node != null and _wing_right_node != null:
+		var flap := sin(_anim_time * (8.5 if not on_floor else 3.2)) * (16.0 if not on_floor else 6.0)
+		_wing_left_node.rotation_degrees.y = flap
+		_wing_right_node.rotation_degrees.y = -flap
 
 	var blinking := fmod(_anim_time, 3.8) > 3.68
 	var eye_h := 0.18 if blinking else (1.28 if not on_floor else 1.0)

@@ -205,71 +205,113 @@ const TAUNTS: Array[String] = [
 
 const SHOP_SKINS: Array[Dictionary] = [
 	{
-		"id": "trix_default", "name": "Crash-Test Classic", "price": 0,
+		"id": "trix_default", "name": "Crash-Test Classic", "price": 0, "tier": "FREE",
 		"desc": "Factory-fresh ceramic white & hazard gold.",
 		"body": Color(0.95, 0.96, 0.99), "accent": Color(1.0, 0.78, 0.16),
 		"dark": Color(0.13, 0.15, 0.21), "eye": Color(0.22, 0.98, 0.88)
 	},
 	{
-		"id": "trix_crimson", "name": "Rage Quit Red", "price": 25,
+		"id": "trix_crimson", "name": "Rage Quit Red", "price": 90, "tier": "STARTER",
 		"desc": "Painted crimson so the traps match your mood.",
 		"body": Color(0.90, 0.16, 0.22), "accent": Color(1.0, 0.84, 0.16),
 		"dark": Color(0.10, 0.08, 0.10), "eye": Color(1.0, 0.90, 0.22)
 	},
 	{
-		"id": "trix_cyber", "name": "Neon Overdrive", "price": 45,
+		"id": "trix_cyber", "name": "Neon Overdrive", "price": 180, "tier": "STARTER",
 		"desc": "Midnight navy shell with electric cyan visor.",
 		"body": Color(0.14, 0.18, 0.34), "accent": Color(0.96, 0.20, 0.68),
 		"dark": Color(0.06, 0.08, 0.16), "eye": Color(0.18, 0.96, 1.0)
 	},
 	{
-		"id": "trix_toxic", "name": "Acid Hazard", "price": 60,
+		"id": "trix_toxic", "name": "Acid Hazard", "price": 320, "tier": "RARE",
 		"desc": "Stealth charcoal frame with glowing lime core.",
 		"body": Color(0.18, 0.20, 0.22), "accent": Color(0.56, 1.0, 0.18),
 		"dark": Color(0.07, 0.09, 0.08), "eye": Color(0.50, 1.0, 0.22)
 	},
 	{
-		"id": "trix_gold", "name": "Solid Gold Ego", "price": 80,
+		"id": "trix_emerald", "name": "Jade Relic", "price": 550, "tier": "RARE",
+		"desc": "Ancient temple jade plating with brass inlays.",
+		"body": Color(0.10, 0.64, 0.44), "accent": Color(1.0, 0.82, 0.28),
+		"dark": Color(0.05, 0.18, 0.14), "eye": Color(0.45, 1.0, 0.72)
+	},
+	{
+		"id": "trix_shadow", "name": "Shadow Mimic", "price": 850, "tier": "EPIC",
+		"desc": "Become the dark echo that haunted the Abyss.",
+		"body": Color(0.16, 0.08, 0.26), "accent": Color(0.68, 0.24, 1.0),
+		"dark": Color(0.06, 0.03, 0.10), "eye": Color(1.0, 0.16, 0.24)
+	},
+	{
+		"id": "trix_gold", "name": "Solid Gold Ego", "price": 1400, "tier": "EPIC",
 		"desc": "24-karat flex. Still dies in one hit.",
 		"body": Color(1.0, 0.80, 0.20), "accent": Color(1.0, 0.96, 0.72),
 		"dark": Color(0.22, 0.16, 0.06), "eye": Color(1.0, 1.0, 1.0)
 	},
 	{
-		"id": "trix_shadow", "name": "Shadow Mimic", "price": 100,
-		"desc": "Become the dark echo that haunted Stage 3-2.",
-		"body": Color(0.16, 0.08, 0.26), "accent": Color(0.68, 0.24, 1.0),
-		"dark": Color(0.06, 0.03, 0.10), "eye": Color(1.0, 0.16, 0.24)
+		"id": "trix_obsidian", "name": "Obsidian Chrome", "price": 2400, "tier": "FLEX",
+		"desc": "Mirror-black volcanic alloy with plasma trim.",
+		"body": Color(0.08, 0.09, 0.13), "accent": Color(1.0, 0.26, 0.62),
+		"dark": Color(0.02, 0.02, 0.04), "eye": Color(1.0, 0.36, 0.72)
+	},
+	{
+		"id": "trix_diamond", "name": "Diamond Sovereign", "price": 4500, "tier": "FLEX",
+		"desc": "Crystalline billionaire chassis. Ultimate flex.",
+		"body": Color(0.76, 0.96, 1.0), "accent": Color(0.32, 0.88, 1.0),
+		"dark": Color(0.14, 0.24, 0.34), "eye": Color(1.0, 0.96, 0.52)
 	},
 ]
 
 const SHOP_TRAILS: Array[Dictionary] = [
-	{"id": "trail_none", "name": "No Aura", "price": 0, "desc": "Clean default movement.", "color": Color(0, 0, 0, 0)},
-	{"id": "trail_gold", "name": "Gold Sparkles", "price": 30, "desc": "Leave a trail of brass sparks behind every leap.", "color": Color(1.0, 0.82, 0.20)},
-	{"id": "trail_cyan", "name": "Neon Glitch", "price": 50, "desc": "Electric mint-cyan digital motes.", "color": Color(0.18, 0.96, 1.0)},
-	{"id": "trail_rainbow", "name": "Rainbow Dust", "price": 65, "desc": "Prismatic shifting stardust trail.", "color": Color(1.0, 0.45, 0.90)},
-	{"id": "trail_shadow", "name": "Shadow Smoke", "price": 75, "desc": "Dark violet wisp trails like the Echo Mimic.", "color": Color(0.56, 0.18, 0.95)},
-	{"id": "trail_prism", "name": "Champion Aura", "price": -1, "desc": "Achievement Reward: Clear 5 stages with 0 deaths.", "color": Color(1.0, 0.92, 0.36)},
+	{"id": "trail_none", "name": "No Aura", "price": 0, "tier": "FREE", "desc": "Clean default movement & skin lantern.", "color": Color(0.45, 0.48, 0.55)},
+	{"id": "trail_gold", "name": "Ember Sparks", "price": 120, "tier": "STARTER", "desc": "Velocity-aligned brass sparks & warm amber lantern.", "color": Color(1.0, 0.82, 0.20)},
+	{"id": "trail_cyan", "name": "Stitch Thread", "price": 240, "tier": "STARTER", "desc": "Elongated neon stitch dashes & cyan lantern.", "color": Color(0.18, 0.96, 1.0)},
+	{"id": "trail_sakura", "name": "Blossom Petals", "price": 460, "tier": "RARE", "desc": "Drifting pink paper petals & rose lantern.", "color": Color(1.0, 0.58, 0.78)},
+	{"id": "trail_rainbow", "name": "Paper Confetti", "price": 720, "tier": "RARE", "desc": "Tumbling multi-color confetti slips & party lantern.", "color": Color(1.0, 0.45, 0.90)},
+	{"id": "trail_shadow", "name": "Shadow Mist", "price": 1100, "tier": "EPIC", "desc": "Soft rising violet smoke puffs & void lantern.", "color": Color(0.56, 0.18, 0.95)},
+	{"id": "trail_stars", "name": "Starlight Orbs", "price": 1900, "tier": "EPIC", "desc": "Floating golden starlight orbs & celestial lantern.", "color": Color(1.0, 0.94, 0.55)},
+	{"id": "trail_plasma", "name": "Plasma Rings", "price": 3600, "tier": "FLEX", "desc": "Expanding neon torus rings & hyper-magenta lantern.", "color": Color(0.98, 0.22, 0.94)},
+	{"id": "trail_prism", "name": "Champion Aura", "price": -1, "tier": "ACHIEVEMENT", "desc": "Achievement Reward: Clear 5 stages with 0 deaths.", "color": Color(1.0, 0.92, 0.36)},
 ]
 
 const SHOP_HATS: Array[Dictionary] = [
-	{"id": "hat_none", "name": "No Hat", "price": 0, "desc": "Classic bare antenna look.", "color": Color(0.45, 0.48, 0.55)},
-	{"id": "hat_hardhat", "name": "Hard Hat", "price": 30, "desc": "OSHA-approved yellow construction helmet.", "color": Color(1.0, 0.80, 0.12)},
-	{"id": "hat_paperbag", "name": "Paper Bag", "price": 35, "desc": "Hide your shame after 20 deaths.", "color": Color(0.76, 0.56, 0.34)},
-	{"id": "hat_crown", "name": "Royal Crown", "price": 45, "desc": "24-karat crown for certified trap royalty.", "color": Color(1.0, 0.84, 0.18)},
-	{"id": "hat_propeller", "name": "Propeller Cap", "price": 50, "desc": "Spinning rainbow beanie (no extra lift).", "color": Color(0.22, 0.86, 1.0)},
-	{"id": "hat_horns", "name": "Devil Horns", "price": 65, "desc": "Match the Architect's mischievous energy.", "color": Color(0.96, 0.18, 0.24)},
-	{"id": "hat_halo", "name": "Golden Halo", "price": -1, "desc": "Achievement Reward: Clear 10 different stages.", "color": Color(1.0, 0.92, 0.32)},
-	{"id": "hat_bandaid", "name": "Battle Bandage", "price": -1, "desc": "Achievement Reward: Survive 50 total deaths.", "color": Color(0.96, 0.92, 0.84)},
+	{"id": "hat_none", "name": "No Hat", "price": 0, "tier": "FREE", "desc": "Classic bare antenna look.", "color": Color(0.45, 0.48, 0.55)},
+	{"id": "hat_hardhat", "name": "Hard Hat", "price": 75, "tier": "STARTER", "desc": "OSHA-approved yellow construction helmet.", "color": Color(1.0, 0.80, 0.12)},
+	{"id": "hat_paperbag", "name": "Paper Bag", "price": 110, "tier": "STARTER", "desc": "Hide your shame after 20 deaths.", "color": Color(0.76, 0.56, 0.34)},
+	{"id": "hat_chef", "name": "Master Chef Toque", "price": 220, "tier": "STARTER", "desc": "Cooking up fresh rage-quits daily.", "color": Color(0.98, 0.98, 1.0)},
+	{"id": "hat_propeller", "name": "Propeller Cap", "price": 340, "tier": "RARE", "desc": "Spinning rainbow beanie (no extra lift).", "color": Color(0.22, 0.86, 1.0)},
+	{"id": "hat_tophat", "name": "Architect Top Hat", "price": 520, "tier": "RARE", "desc": "Dapper silk topper with a brass ribbon.", "color": Color(0.18, 0.18, 0.24)},
+	{"id": "hat_horns", "name": "Devil Horns", "price": 680, "tier": "RARE", "desc": "Match the Architect's mischievous energy.", "color": Color(0.96, 0.18, 0.24)},
+	{"id": "hat_viking", "name": "Iron Viking Helm", "price": 950, "tier": "EPIC", "desc": "Forged iron dome with twin curved horns.", "color": Color(0.68, 0.74, 0.82)},
+	{"id": "hat_wizard", "name": "Arcane Wizard Hat", "price": 1350, "tier": "EPIC", "desc": "Pointed indigo wizard cap with gold star band.", "color": Color(0.38, 0.24, 0.92)},
+	{"id": "hat_tv", "name": "Retro CRT Head", "price": 2200, "tier": "FLEX", "desc": "Boxy vintage monitor crown with bunny ears.", "color": Color(0.32, 0.92, 0.76)},
+	{"id": "hat_crown", "name": "Royal Crown", "price": 3500, "tier": "FLEX", "desc": "24-karat crown for certified trap royalty.", "color": Color(1.0, 0.84, 0.18)},
+	{"id": "hat_halo", "name": "Golden Halo", "price": -1, "tier": "ACHIEVEMENT", "desc": "Achievement Reward: Clear 10 different stages.", "color": Color(1.0, 0.92, 0.32)},
+	{"id": "hat_bandaid", "name": "Battle Bandage", "price": -1, "tier": "ACHIEVEMENT", "desc": "Achievement Reward: Survive 50 total deaths.", "color": Color(0.96, 0.92, 0.84)},
+]
+
+const SHOP_BACKS: Array[Dictionary] = [
+	{"id": "back_none", "name": "No Back Gear", "price": 0, "tier": "FREE", "desc": "Clean silhouette with nothing on your back.", "color": Color(0.45, 0.48, 0.55)},
+	{"id": "back_scarf", "name": "Patchwork Scarf", "price": 140, "tier": "STARTER", "desc": "Warm crimson stitched scarf trailing behind Trix.", "color": Color(0.94, 0.26, 0.30)},
+	{"id": "back_cape", "name": "Hero Cape", "price": 380, "tier": "RARE", "desc": "Royal crimson & gold fluttering cape.", "color": Color(0.86, 0.14, 0.24)},
+	{"id": "back_sword", "name": "Cardboard Sword", "price": 620, "tier": "RARE", "desc": "Oversized craft broadsword strapped diagonally.", "color": Color(0.80, 0.62, 0.38)},
+	{"id": "back_clockwork", "name": "Wind-Up Key", "price": 980, "tier": "EPIC", "desc": "Spinning oversized brass clockwork key.", "color": Color(1.0, 0.78, 0.20)},
+	{"id": "back_jetpack", "name": "Twin Brass Jetpack", "price": 1800, "tier": "EPIC", "desc": "Dual foundry thrusters with glowing cyan nozzles.", "color": Color(0.22, 0.90, 1.0)},
+	{"id": "back_wings", "name": "Seraph Mech Wings", "price": 3200, "tier": "FLEX", "desc": "Articulated glowing golden-white wing blades.", "color": Color(1.0, 0.94, 0.60)},
 ]
 
 const SHOP_BURSTS: Array[Dictionary] = [
-	{"id": "burst_default", "name": "Classic Sparks", "price": 0, "desc": "Standard red crash-test burst.", "color": Color(1.0, 0.25, 0.20)},
-	{"id": "burst_confetti", "name": "Confetti Pop", "price": 35, "desc": "Party-time pastel confetti explosion!", "color": Color(1.0, 0.42, 0.78)},
-	{"id": "burst_pixel", "name": "Pixel Shatter", "price": 45, "desc": "Retro neon cyan voxel shatter.", "color": Color(0.18, 0.96, 1.0)},
-	{"id": "burst_coins", "name": "Coin Fountain", "price": 60, "desc": "Explode into dramatic brass coins!", "color": Color(1.0, 0.84, 0.18)},
+	{"id": "burst_default", "name": "Classic Sparks", "price": 0, "tier": "FREE", "desc": "Standard red crash-test shard burst.", "color": Color(1.0, 0.25, 0.20)},
+	{"id": "burst_confetti", "name": "Confetti Pop", "price": 180, "tier": "STARTER", "desc": "Party-time tumbling pastel confetti explosion!", "color": Color(1.0, 0.42, 0.78)},
+	{"id": "burst_hearts", "name": "Heartbreak Pop", "price": 380, "tier": "RARE", "desc": "Floating neon pink heartbreak shards!", "color": Color(1.0, 0.22, 0.56)},
+	{"id": "burst_pixel", "name": "Pixel Shatter", "price": 640, "tier": "RARE", "desc": "Retro neon cyan & magenta glitch shatter.", "color": Color(0.18, 0.96, 1.0)},
+	{"id": "burst_smoke", "name": "Phantom Poof", "price": 1050, "tier": "EPIC", "desc": "Vanish in a dramatic billowing shadow smoke cloud!", "color": Color(0.56, 0.20, 0.96)},
+	{"id": "burst_coins", "name": "Coin Fountain", "price": 1750, "tier": "EPIC", "desc": "Explode into a spinning fountain of brass coins!", "color": Color(1.0, 0.84, 0.18)},
+	{"id": "burst_nova", "name": "Supernova Shock", "price": 3200, "tier": "FLEX", "desc": "Blinding golden-cyan star shards & shockwave!", "color": Color(0.32, 0.96, 1.0)},
 ]
 
-const SAFETY_HELMET_PRICE := 20
+const SAFETY_HELMET_PRICE := 80
+const HELMET_PACK_PRICE := 350
+const COIN_CHARM_PRICE := 150
+const ARCHITECT_TIP_PRICE := 500
 
 var total_deaths: int = 0
 var level_deaths: int = 0
@@ -298,10 +340,15 @@ var owned_trails: Array[String] = ["trail_none"]
 var equipped_trail: String = "trail_none"
 var owned_hats: Array[String] = ["hat_none"]
 var equipped_hat: String = "hat_none"
+var owned_backs: Array[String] = ["back_none"]
+var equipped_back: String = "back_none"
 var owned_bursts: Array[String] = ["burst_default"]
 var equipped_burst: String = "burst_default"
 var safety_helmets: int = 0
 var helmet_active_this_run: bool = false
+var coin_charms: int = 0
+var charm_active_this_run: bool = false
+var architect_tips: int = 0
 
 # Settings
 var screen_shake_scale: float = 1.0
@@ -694,6 +741,7 @@ func start_level(level_num: int) -> void:
 	level_deaths = 0
 	current_run_time = 0.0
 	helmet_active_this_run = (safety_helmets > 0)
+	charm_active_this_run = (coin_charms > 0)
 	_spoken_traps_this_level.clear()
 	deaths_changed.emit(level_deaths, total_deaths)
 	helmet_changed.emit(helmet_active_this_run, safety_helmets)
@@ -767,6 +815,8 @@ func buy_or_equip_skin(skin_id: String) -> bool:
 		play_sfx("ui_click", 0.04, 0.9)
 		return true
 	var price: int = int(target["price"])
+	if price < 0:
+		return false
 	if coins < price:
 		play_sfx("trap_warn", 0.05, 0.7)
 		return false
@@ -796,6 +846,8 @@ func buy_or_equip_trail(trail_id: String) -> bool:
 		play_sfx("ui_click", 0.04, 0.9)
 		return true
 	var price: int = int(target["price"])
+	if price < 0:
+		return false
 	if coins < price:
 		play_sfx("trap_warn", 0.05, 0.7)
 		return false
@@ -837,6 +889,40 @@ func buy_or_equip_hat(hat_id: String) -> bool:
 	coins -= price
 	owned_hats.append(hat_id)
 	equipped_hat = hat_id
+	save_progress()
+	coins_changed.emit(coins)
+	cosmetics_changed.emit()
+	play_sfx("checkpoint", 0.04, 1.0)
+	return true
+
+
+func is_back_owned(back_id: String) -> bool:
+	return owned_backs.has(back_id)
+
+
+func buy_or_equip_back(back_id: String) -> bool:
+	if is_back_owned(back_id):
+		equipped_back = back_id
+		save_progress()
+		cosmetics_changed.emit()
+		play_sfx("ui_click", 0.04, 0.9)
+		return true
+	var item: Dictionary = {}
+	for b in SHOP_BACKS:
+		if str(b["id"]) == back_id:
+			item = b
+			break
+	if item.is_empty():
+		return false
+	var price := int(item["price"])
+	if price < 0:
+		return false
+	if coins < price:
+		play_sfx("trap_warn", 0.08, 0.8)
+		return false
+	coins -= price
+	owned_backs.append(back_id)
+	equipped_back = back_id
 	save_progress()
 	coins_changed.emit(coins)
 	cosmetics_changed.emit()
@@ -888,6 +974,45 @@ func buy_safety_helmet() -> bool:
 	coins_changed.emit(coins)
 	helmet_changed.emit(helmet_active_this_run, safety_helmets)
 	play_sfx("checkpoint", 0.04, 1.0)
+	return true
+
+
+func buy_helmet_pack() -> bool:
+	if coins < HELMET_PACK_PRICE:
+		play_sfx("trap_warn", 0.08, 0.8)
+		return false
+	coins -= HELMET_PACK_PRICE
+	safety_helmets += 5
+	save_progress()
+	coins_changed.emit(coins)
+	helmet_changed.emit(helmet_active_this_run, safety_helmets)
+	play_sfx("checkpoint", 0.04, 1.1)
+	return true
+
+
+func buy_coin_charm() -> bool:
+	if coins < COIN_CHARM_PRICE:
+		play_sfx("trap_warn", 0.08, 0.8)
+		return false
+	coins -= COIN_CHARM_PRICE
+	coin_charms += 1
+	save_progress()
+	coins_changed.emit(coins)
+	cosmetics_changed.emit()
+	play_sfx("checkpoint", 0.04, 1.05)
+	return true
+
+
+func buy_architect_tip() -> bool:
+	if coins < ARCHITECT_TIP_PRICE:
+		play_sfx("trap_warn", 0.08, 0.8)
+		return false
+	coins -= ARCHITECT_TIP_PRICE
+	architect_tips += ARCHITECT_TIP_PRICE
+	save_progress()
+	coins_changed.emit(coins)
+	cosmetics_changed.emit()
+	play_sfx("coin", 0.05, 1.2)
 	return true
 
 
@@ -964,8 +1089,12 @@ func complete_current_level() -> void:
 	top_times_per_level[current_level] = top_list
 	last_clear_medal = get_medal_for_time(current_level, last_clear_time)
 
-	# Stage clear coin reward (+15 base, +10 flawless bonus)
+	# Stage clear coin reward (+15 base, +10 flawless bonus, +50% if Coin Magnet Charm active)
 	var reward := 15 + (10 if level_deaths == 0 else 0)
+	if charm_active_this_run and coin_charms > 0:
+		charm_active_this_run = false
+		coin_charms = maxi(0, coin_charms - 1)
+		reward = int(round(float(reward) * 1.5))
 	coins += reward
 	save_progress()
 	coins_changed.emit(coins)
@@ -1072,6 +1201,9 @@ func unlock_cosmetic_reward(kind: String, item_id: String) -> void:
 	elif kind == "skin":
 		if not owned_skins.has(item_id):
 			owned_skins.append(item_id)
+	elif kind == "back":
+		if not owned_backs.has(item_id):
+			owned_backs.append(item_id)
 	save_progress()
 	cosmetics_changed.emit()
 
@@ -1089,9 +1221,13 @@ func save_progress() -> void:
 	cfg.set_value("shop", "equipped_trail", equipped_trail)
 	cfg.set_value("shop", "owned_hats", owned_hats)
 	cfg.set_value("shop", "equipped_hat", equipped_hat)
+	cfg.set_value("shop", "owned_backs", owned_backs)
+	cfg.set_value("shop", "equipped_back", equipped_back)
 	cfg.set_value("shop", "owned_bursts", owned_bursts)
 	cfg.set_value("shop", "equipped_burst", equipped_burst)
 	cfg.set_value("shop", "safety_helmets", safety_helmets)
+	cfg.set_value("shop", "coin_charms", coin_charms)
+	cfg.set_value("shop", "architect_tips", architect_tips)
 	cfg.set_value("profile", "player_name", player_name)
 	cfg.set_value("profile", "player_age", player_age)
 	cfg.set_value("profile", "profile_registered", profile_registered)
@@ -1188,6 +1324,15 @@ func load_progress() -> void:
 		owned_hats.append("hat_none")
 	equipped_hat = str(cfg.get_value("shop", "equipped_hat", "hat_none"))
 
+	owned_backs.clear()
+	var raw_backs = cfg.get_value("shop", "owned_backs", ["back_none"])
+	if raw_backs is Array:
+		for bk in raw_backs:
+			owned_backs.append(str(bk))
+	if not owned_backs.has("back_none"):
+		owned_backs.append("back_none")
+	equipped_back = str(cfg.get_value("shop", "equipped_back", "back_none"))
+
 	owned_bursts.clear()
 	var raw_bursts = cfg.get_value("shop", "owned_bursts", ["burst_default"])
 	if raw_bursts is Array:
@@ -1197,6 +1342,8 @@ func load_progress() -> void:
 		owned_bursts.append("burst_default")
 	equipped_burst = str(cfg.get_value("shop", "equipped_burst", "burst_default"))
 	safety_helmets = maxi(0, int(cfg.get_value("shop", "safety_helmets", 0)))
+	coin_charms = maxi(0, int(cfg.get_value("shop", "coin_charms", 0)))
+	architect_tips = maxi(0, int(cfg.get_value("shop", "architect_tips", 0)))
 
 	screen_shake_scale = clampf(float(cfg.get_value("settings", "screen_shake_scale", 1.0)), 0.0, 1.0)
 	master_volume = clampf(float(cfg.get_value("settings", "master_volume", 0.85)), 0.0, 1.0)
@@ -1236,10 +1383,15 @@ func reset_save() -> void:
 	equipped_trail = "trail_none"
 	owned_hats = ["hat_none"]
 	equipped_hat = "hat_none"
+	owned_backs = ["back_none"]
+	equipped_back = "back_none"
 	owned_bursts = ["burst_default"]
 	equipped_burst = "burst_default"
 	safety_helmets = 0
 	helmet_active_this_run = false
+	coin_charms = 0
+	charm_active_this_run = false
+	architect_tips = 0
 	profile_registered = false
 	save_progress()
 	deaths_changed.emit(level_deaths, total_deaths)
