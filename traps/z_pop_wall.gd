@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 		var dy := absf(_player.global_position.y - global_position.y)
 		if dx <= trigger_distance_x and dy <= wall_size.y:
 			_triggered = true
-			wall_col.disabled = false
+			wall_col.set_deferred("disabled", false)
 			shadow_mesh.scale = Vector3(1.25, 1.0, 1.25)
 			GameManager.play_sfx("trap_warn", 0.06, 0.9)
 			GameManager.notify_trap_mutated("z_pop_wall")

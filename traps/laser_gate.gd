@@ -100,13 +100,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _set_beam_state(lethal: bool, warning: bool) -> void:
+	var changed := (_is_lethal != lethal)
 	_is_lethal = lethal
 	if _beam_mesh != null:
 		_beam_mesh.visible = lethal
 	if _warn_mesh != null:
 		_warn_mesh.visible = warning
-	if _col != null:
-		_col.disabled = not lethal
+	if _col != null and (changed or _col.disabled == lethal):
+		_col.set_deferred("disabled", not lethal)
 
 
 func _on_body_entered(body: Node3D) -> void:

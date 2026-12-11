@@ -115,7 +115,7 @@ func _physics_process(delta: float) -> void:
 			if p["timer"] <= 0.0:
 				p["state"] = 2
 				var col: CollisionShape3D = p["col"]
-				col.disabled = true
+				col.set_deferred("disabled", true)
 		elif state == 2:
 			var bp: Vector3 = p["base_pos"]
 			body.position.x = bp.x

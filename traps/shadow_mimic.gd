@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 		if not _ghost_spawned:
 			_ghost_spawned = true
 			ghost_area.visible = true
-			ghost_col.disabled = false
+			ghost_col.set_deferred("disabled", false)
 			GameManager.play_sfx("trap_warn", 0.08, 0.85)
 			GameManager.notify_trap_mutated("shadow_mimic")
 		ghost_area.global_position = _history[0]["pos"]

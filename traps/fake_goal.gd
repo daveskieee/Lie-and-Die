@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 			spear_node.position.x += _spear_dir * spear_speed * delta
 			if absf(spear_node.position.x) > 28.0:
 				spear_node.visible = false
-				spear_col.disabled = true
+				spear_col.set_deferred("disabled", true)
 			if not _spear_unlocked:
 				_spear_unlock_timer -= delta
 				if _spear_unlock_timer <= 0.0:
@@ -89,8 +89,8 @@ func _physics_process(delta: float) -> void:
 			banner_node.position.y = move_toward(banner_node.position.y, 1.1, banner_drop_speed * delta)
 			if is_equal_approx(banner_node.position.y, 1.1):
 				_banner_landed = true
-				banner_col.disabled = true
-				banner_solid_col.disabled = false
+				banner_col.set_deferred("disabled", true)
+				banner_solid_col.set_deferred("disabled", false)
 				GameManager.play_sfx("slam", 0.04, 1.0)
 				GameManager.request_camera_shake(0.55, 0.32)
 				_unlock_linked_goal()
@@ -103,7 +103,7 @@ func _trigger() -> void:
 		_spear_dir = 1.0 if (_player != null and _player.global_position.x > global_position.x) else -1.0
 		spear_node.scale.x = -_spear_dir
 		spear_node.visible = true
-		spear_col.disabled = false
+		spear_col.set_deferred("disabled", false)
 		_spear_unlock_timer = 0.55
 		_spear_unlocked = false
 		var portal := arch_visual.get_node_or_null("PortalGlow") as Node3D
@@ -118,7 +118,7 @@ func _trigger() -> void:
 	else:
 		arch_visual.visible = false
 		banner_node.visible = true
-		banner_col.disabled = false
+		banner_col.set_deferred("disabled", false)
 		_banner_telegraph = 0.42
 		GameManager.play_sfx("trap_warn", 0.05, 1.0)
 		GameManager.fake_victory_banner_triggered.emit(true)
