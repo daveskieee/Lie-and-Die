@@ -124,7 +124,7 @@ func _update_labels() -> void:
 	fullscreen_button.text = "Fullscreen: ON" if GameManager.fullscreen else "Fullscreen: OFF"
 	voice_button.text = "Voice Taunts: ON" if GameManager.voice_taunts_enabled else "Voice Taunts: OFF"
 	if _contrast_btn != null:
-		_contrast_btn.text = "High-Contrast Traps: ON" if GameManager.high_contrast_hazards else "High-Contrast Traps: OFF"
+		_contrast_btn.text = "Hazard & Platform Contrast: ON" if GameManager.high_contrast_hazards else "Hazard & Platform Contrast: OFF"
 
 
 func _on_music_changed(_val: float) -> void:
