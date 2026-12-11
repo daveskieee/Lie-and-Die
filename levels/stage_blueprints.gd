@@ -14,6 +14,10 @@ const LAYOUTS: Array[String] = [
 	"behind_you",
 	"survival_arena",
 	"gauntlet_sprint",
+	"gravity_inversion",
+	"staircase_ascent",
+	"pit_hopper",
+	"double_cross",
 ]
 
 const WORLD_STAGE_TITLES: Dictionary = {
@@ -105,6 +109,26 @@ const LAYOUT_SIGNS: Dictionary = {
 		"Full speed ahead! Hesitation equals respawn.",
 		"Chain your jumps or become floor decoration.",
 	],
+	"gravity_inversion": [
+		"The floor is a lie. The ceiling is your new best friend.",
+		"Up is down! Don't fall into the sky!",
+		"Gravity forgot which way is down on this stage.",
+	],
+	"staircase_ascent": [
+		"Keep climbing diagonally — don't look down!",
+		"Every step up has a different surprise waiting.",
+		"A scenic mountain hike. With lethal shortcuts.",
+	],
+	"pit_hopper": [
+		"Tiny islands, giant abyss. Nail every landing!",
+		"No wide floors here — just precision hops.",
+		"Don't trust the gap width... it might stretch.",
+	],
+	"double_cross": [
+		"One key is real. The other path is pure betrayal.",
+		"Hit the glowing key to wake up the real exit!",
+		"High road or low road? Choose wisely.",
+	],
 }
 
 
@@ -113,13 +137,15 @@ static func get_blueprint(lvl: int) -> Dictionary:
 	var stage_in_world := ((lvl - 1) % 10) + 1 # 1..10
 	var is_boss := (stage_in_world == 10)
 
-	# Pick layout deterministically so consecutive stages NEVER share the same layout
-	var layout_idx := (stage_in_world - 1 + world_num * 3) % LAYOUTS.size()
+	# Pick layout deterministically across 12 distinct archetypes so every world & stage feels fresh
+	var layout_idx := (stage_in_world - 1 + world_num * 5) % LAYOUTS.size()
 	var layout: String = LAYOUTS[layout_idx]
 	if is_boss:
-		# Boss stages alternate dramatic set-pieces across worlds
-		var boss_layouts := ["gauntlet_sprint", "tower_climb", "boomerang", "survival_arena"]
+		var boss_layouts := ["gauntlet_sprint", "tower_climb", "boomerang", "survival_arena", "gravity_inversion", "staircase_ascent"]
 		layout = boss_layouts[world_num % boss_layouts.size()]
+
+	# Per-stage structural variant (0..3) so even two stages sharing an archetype have totally different geometry!
+	var variant := (lvl * 7 + world_num * 3) % 4
 
 	# Pick world-escalating rule-breaking mutator
 	var mutator := _pick_mutator(world_num, stage_in_world, layout)
@@ -154,6 +180,7 @@ static func get_blueprint(lvl: int) -> Dictionary:
 		"title": title,
 		"sign_hint": sign_hint,
 		"layout": layout,
+		"variant": variant,
 		"mutator": mutator,
 		"twist_badge": _get_twist_badge(layout, mutator),
 	}
@@ -206,4 +233,8 @@ static func _get_twist_badge(layout: String, mutator: String) -> String:
 		"survival_arena": return "SURVIVE 10s"
 		"invisible_bridge": return "INVISIBLE PATH"
 		"behind_you": return "DON'T LOOK LEFT"
+		"gravity_inversion": return "CEILING WALK"
+		"staircase_ascent": return "SKY STAIRCASE"
+		"pit_hopper": return "ABYSS HOPPER"
+		"double_cross": return "DOUBLE CROSS"
 		_: return "SPRINT GAUNTLET"
