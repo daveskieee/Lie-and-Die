@@ -286,6 +286,7 @@ func _ready() -> void:
 	_apply_diorama_presentation()
 	_link_fake_and_real_goals()
 	_spawn_secret_stash()
+	call_deferred("_sanitize_all_coin_positions")
 	GameManager.graphics_changed.connect(_apply_live_graphics)
 	_apply_live_graphics()
 
@@ -794,3 +795,76 @@ func _spawn_secret_stash() -> void:
 	# Tucked behind/above the starting ledge as a classic curiosity-rewarding false wall!
 	stash.position = Vector3(spawn_x - 3.6, spawn_y + 1.8, 0.0)
 	add_child(stash)
+
+
+func _collect_solid_floor_aabbs() -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	var geo := get_node_or_null("Geometry")
+	if geo == null:
+		return boxes
+	for child in geo.get_children():
+		if not (child is StaticBody3D):
+			continue
+		var sb := child as StaticBody3D
+		var found_mesh := false
+		for sub in sb.get_children():
+			if sub is MeshInstance3D and (sub as MeshInstance3D).mesh != null:
+				var mi := sub as MeshInstance3D
+				var local_aabb := mi.mesh.get_aabb()
+				var world_aabb := mi.global_transform * local_aabb
+				boxes.append(world_aabb)
+				found_mesh = true
+				break
+		if not found_mesh:
+			for sub in sb.get_children():
+				if sub is CollisionShape3D and (sub as CollisionShape3D).shape is BoxShape3D:
+					var cs := sub as CollisionShape3D
+					var sz: Vector3 = (cs.shape as BoxShape3D).size
+					var cpos := cs.global_position
+					boxes.append(AABB(cpos - sz * 0.5, sz))
+					break
+	return boxes
+
+
+func _sanitize_all_coin_positions() -> void:
+	if not is_inside_tree():
+		return
+	var solid_aabbs := _collect_solid_floor_aabbs()
+	if solid_aabbs.is_empty():
+		return
+
+	# 1. Sanitize every CoinTrailTrap arc so no coin or saw clips overhead/floor geometry
+	var traps_root := get_node_or_null("Traps")
+	if traps_root != null:
+		for t in traps_root.get_children():
+			if t.has_method("enforce_clear_air"):
+				t.call("enforce_clear_air", solid_aabbs)
+
+	# 2. Sanitize every standalone RealCoin in RealLoot and Traps
+	for container_name in ["RealLoot", "Traps"]:
+		var container := get_node_or_null(container_name)
+		if container == null:
+			continue
+		for node in container.get_children():
+			if not (node is Node3D):
+				continue
+			var sc: Script = node.get_script()
+			if sc == null or not sc.resource_path.ends_with("real_coin.gd"):
+				continue
+			var coin := node as Node3D
+			var gx := coin.global_position.x
+			var gy := coin.global_position.y
+			var mx := 0.48
+			var my := 0.56
+			for _pass in range(2):
+				for box in solid_aabbs:
+					if box.position.z > 0.6 or box.end.z < -0.6:
+						continue
+					if gx >= box.position.x - mx and gx <= box.end.x + mx:
+						if gy >= box.position.y - my and gy <= box.end.y + my:
+							var mid_y := (box.position.y + box.end.y) * 0.5
+							if gy >= mid_y:
+								gy = box.end.y + my + 0.08
+							else:
+								gy = box.position.y - my - 0.08
+			coin.global_position = Vector3(gx, gy, 0.0)

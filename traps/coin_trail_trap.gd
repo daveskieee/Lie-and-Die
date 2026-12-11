@@ -9,6 +9,7 @@ const CraftMaterials := preload("res://visuals/craft_materials.gd")
 var _items: Array[Dictionary] = []
 var _triggered: bool = false
 var _first_coin_paid: bool = false
+var _cached_solid_aabbs: Array[AABB] = []
 var _coin_mat: StandardMaterial3D
 var _saw_mat: StandardMaterial3D
 var _saw_hub_mat: StandardMaterial3D
@@ -99,9 +100,58 @@ func _build_arc() -> void:
 			"area": area,
 			"coin": coin_pivot,
 			"saw": saw_pivot,
+			"base_pos": Vector3(x, y, 0.0),
 			"collected": false,
 			"is_saw": false
 		})
+
+
+func enforce_clear_air(solid_aabbs: Array[AABB]) -> void:
+	_cached_solid_aabbs = solid_aabbs
+	if solid_aabbs.is_empty():
+		return
+	var margin_x := 0.52
+	var margin_y := 0.64
+	var sign_y := -1.0 if inverted else 1.0
+
+	# First clamp arc peak height if an overhead/underneath platform sits directly above/below the arc
+	var safe_peak := arc_height
+	for box in solid_aabbs:
+		if box.position.z > 0.6 or box.end.z < -0.6:
+			continue
+		if box.end.x < global_position.x - arc_width * 0.5 - margin_x or box.position.x > global_position.x + arc_width * 0.5 + margin_x:
+			continue
+		if not inverted and box.position.y > global_position.y + 0.1:
+			var avail := box.position.y - global_position.y - 0.78
+			if avail < safe_peak:
+				safe_peak = maxf(0.45, avail)
+		elif inverted and box.end.y < global_position.y - 0.1:
+			var avail := global_position.y - box.end.y - 0.78
+			if avail < safe_peak:
+				safe_peak = maxf(0.45, avail)
+
+	for i in range(_items.size()):
+		var t := float(i) / maxf(1.0, float(_items.size() - 1))
+		var bx := (t - 0.5) * arc_width
+		var by := sin(t * PI) * safe_peak * sign_y
+		var gx := global_position.x + bx
+		var gy := global_position.y + by
+
+		# Push out of any overlapping solid floor/ceiling AABB at Z = 0
+		for _pass in range(2):
+			for box in solid_aabbs:
+				if box.position.z > 0.6 or box.end.z < -0.6:
+					continue
+				if gx >= box.position.x - margin_x and gx <= box.end.x + margin_x:
+					if gy >= box.position.y - margin_y and gy <= box.end.y + margin_y:
+						var mid_y := (box.position.y + box.end.y) * 0.5
+						if gy >= mid_y:
+							gy = box.end.y + margin_y + 0.08
+						else:
+							gy = box.position.y - margin_y - 0.08
+
+		var area: Area3D = _items[i]["area"]
+		area.position = Vector3(bx, gy - global_position.y, 0.0)
 
 
 func _process(delta: float) -> void:
@@ -156,3 +206,5 @@ func reset_trap() -> void:
 		item["coin"].visible = true
 		item["saw"].visible = false
 		item["saw"].scale = Vector3.ONE
+	if not _cached_solid_aabbs.is_empty():
+		enforce_clear_air(_cached_solid_aabbs)

@@ -24,9 +24,28 @@ func setup_note(p_note_id: String, p_text: String) -> void:
 	note_id = p_note_id
 	sign_text = p_text
 	if _label != null:
-		_label.text = sign_text
+		_apply_label_layout()
 	if GameManager.is_note_discovered(note_id):
 		_discovered = true
+
+
+func _apply_label_layout() -> void:
+	if _label == null:
+		return
+	_label.text = sign_text
+	_label.pixel_size = 0.005
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.width = 468.0
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.line_spacing = 2.0
+	var slen := sign_text.length()
+	if slen > 44:
+		_label.font_size = 24
+	elif slen > 28:
+		_label.font_size = 28
+	else:
+		_label.font_size = 32
 
 
 func _build_visuals() -> void:
@@ -64,17 +83,17 @@ func _build_visuals() -> void:
 	_board_pivot.position = Vector3(0.0, 2.15, -0.74)
 	add_child(_board_pivot)
 
-	# Sleek hazard-yellow framed warning billboard
+	# Sleek hazard-yellow framed warning billboard with generous inner padding
 	var frame := MeshInstance3D.new()
 	var fm := BoxMesh.new()
-	fm.size = Vector3(2.65, 1.24, 0.14)
+	fm.size = Vector3(2.90, 1.38, 0.14)
 	fm.material = hazard_yellow
 	frame.mesh = fm
 	_board_pivot.add_child(frame)
 
 	var screen := MeshInstance3D.new()
 	var sm := BoxMesh.new()
-	sm.size = Vector3(2.42, 1.02, 0.06)
+	sm.size = Vector3(2.66, 1.14, 0.06)
 	sm.material = metal_dark
 	screen.mesh = sm
 	screen.position = Vector3(0.0, 0.0, 0.08)
@@ -87,16 +106,15 @@ func _build_visuals() -> void:
 	om.height = 0.28
 	om.material = _beacon_mat
 	_beacon_orb.mesh = om
-	_beacon_orb.position = Vector3(0.0, 0.72, 0.0)
+	_beacon_orb.position = Vector3(0.0, 0.78, 0.0)
 	_board_pivot.add_child(_beacon_orb)
 
 	_label = Label3D.new()
-	_label.text = sign_text
-	_label.font_size = 38
 	_label.modulate = Color(1.0, 0.86, 0.24, 1.0)
-	_label.outline_size = 6
+	_label.outline_size = 5
 	_label.outline_modulate = Color(0.05, 0.06, 0.10, 1.0)
 	_label.position = Vector3(0.0, 0.0, 0.14)
+	_apply_label_layout()
 	_board_pivot.add_child(_label)
 
 
