@@ -30,6 +30,10 @@ var gravity_inverted: bool = false
 var has_moved_since_spawn: bool = false
 var conveyor_velocity_x: float = 0.0
 var ice_friction_mode: bool = false
+var invert_controls: bool = false
+var gravity_scale: float = 1.0
+var speed_scale: float = 1.0
+var jump_scale: float = 1.0
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
@@ -407,11 +411,13 @@ func _physics_process(delta: float) -> void:
 
 	# Horizontal movement
 	var input_x := Input.get_axis("move_left", "move_right")
+	if invert_controls:
+		input_x = -input_x
 	if absf(input_x) > 0.05:
 		has_moved_since_spawn = true
 		_facing_dir = signf(input_x)
 
-	var target_vx := input_x * MOVE_SPEED
+	var target_vx := input_x * MOVE_SPEED * speed_scale
 	var g_accel := 22.0 if ice_friction_mode else GROUND_ACCEL
 	var g_decel := 10.5 if ice_friction_mode else GROUND_DECEL
 	var accel := (g_accel if absf(input_x) > 0.05 else g_decel) if on_floor else (AIR_ACCEL if absf(input_x) > 0.05 else AIR_DECEL)
@@ -423,7 +429,7 @@ func _physics_process(delta: float) -> void:
 
 	# Apply gravity
 	if not on_floor:
-		velocity.y -= GRAVITY * grav_sign * delta
+		velocity.y -= GRAVITY * gravity_scale * grav_sign * delta
 		if not gravity_inverted:
 			velocity.y = maxf(velocity.y, -MAX_FALL_SPEED)
 		else:
@@ -434,7 +440,7 @@ func _physics_process(delta: float) -> void:
 	# Execute jump (coyote / buffered / double jump)
 	if _jump_buffer_timer > 0.0:
 		if _coyote_timer > 0.0:
-			velocity.y = JUMP_VELOCITY * grav_sign
+			velocity.y = JUMP_VELOCITY * jump_scale * grav_sign
 			_coyote_timer = 0.0
 			_jump_buffer_timer = 0.0
 			_squash_scale = Vector3(0.70, 1.38, 0.70)
@@ -443,7 +449,7 @@ func _physics_process(delta: float) -> void:
 			GameManager.play_sfx("jump", 0.08, 0.9)
 			jumped.emit(global_position)
 		elif _can_double_jump:
-			velocity.y = DOUBLE_JUMP_VELOCITY * grav_sign
+			velocity.y = DOUBLE_JUMP_VELOCITY * jump_scale * grav_sign
 			_can_double_jump = false
 			_jump_buffer_timer = 0.0
 			_squash_scale = Vector3(0.72, 1.34, 0.72)

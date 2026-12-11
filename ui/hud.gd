@@ -112,6 +112,11 @@ func setup_level(level_num: int) -> void:
 	_refresh_death_labels()
 
 
+func set_stage_twist(stage_title: String, twist_badge: String) -> void:
+	var info := GameManager.get_level_info(_current_level_num)
+	level_label.text = "%s %s  [%s]" % [info["code"], stage_title, twist_badge]
+
+
 func _refresh_death_labels() -> void:
 	coins_label.text = "Coins: %d" % GameManager.coins
 	deaths_label.text = "Deaths: %d" % GameManager.level_deaths
