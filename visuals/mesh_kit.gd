@@ -1036,3 +1036,132 @@ static func _build_royal_pillar(
 	banner.position = Vector3(0.0, 5.5, 0.68)
 	prop.add_child(banner)
 	swayers.append({"node": banner, "phase": float(idx) * 0.9})
+
+
+## Builds continuous vertical shaft architecture (side ribs, depth bands, staggered pillars,
+## turning rings/gears, and swaying hanging chains/banners) spanning [min_y..max_y] at Z = -4..-10.
+static func build_vertical_shaft_diorama(
+	parent: Node3D,
+	pal: Dictionary,
+	world_theme: int,
+	min_x: float,
+	max_x: float,
+	min_y: float,
+	max_y: float,
+	rotators: Array[Dictionary],
+	hangers: Array[Dictionary]
+) -> void:
+	if parent.get_node_or_null("VerticalShaftDiorama") != null:
+		return
+
+	var root := Node3D.new()
+	root.name = "VerticalShaftDiorama"
+	parent.add_child(root)
+
+	var y_bottom := min_y - 8.0
+	var y_top := max_y + 10.0
+	var total_h := maxf(18.0, y_top - y_bottom)
+	var mid_y := (y_bottom + y_top) * 0.5
+	var center_x := (min_x + max_x) * 0.5
+	var span_w := maxf(24.0, (max_x - min_x) + 12.0)
+
+	var mat_rib := CraftMaterials.make_metal_material(
+		(pal["bg1_color"] as Color).darkened(0.25), Color.BLACK, 0.0, Vector3(0.7, 0.7, 0.7), 0.65, 0.42
+	)
+	var mat_band := CraftMaterials.make_cardboard_material((pal["bg1_color"] as Color).darkened(0.10))
+	var mat_glow := StandardMaterial3D.new()
+	mat_glow.albedo_color = pal["rim_color"]
+	mat_glow.emission_enabled = true
+	mat_glow.emission = pal["rim_color"]
+	mat_glow.emission_energy_multiplier = 2.0
+	var mat_banner := CraftMaterials.make_felt_material(pal["bg2_color"], pal["bg2_color"], float(pal.get("bg2_emissive", 0.0)))
+
+	# 1. Continuous side framing columns at Z = -4.8 & deep back pillars at Z = -9.2
+	for side in [-1.0, 1.0]:
+		var col := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		cm.size = Vector3(2.2, total_h, 1.6)
+		cm.material = mat_rib
+		col.mesh = cm
+		col.position = Vector3(center_x + side * (span_w * 0.48), mid_y, -4.8)
+		col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(col)
+
+		var deep_col := MeshInstance3D.new()
+		var dcm := BoxMesh.new()
+		dcm.size = Vector3(3.2, total_h, 2.0)
+		dcm.material = mat_band
+		deep_col.mesh = dcm
+		deep_col.position = Vector3(center_x + side * (span_w * 0.30), mid_y, -9.2)
+		deep_col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(deep_col)
+
+	# 2. Horizontal altitude depth bands, glowing beacons, turning gears/rings, & hanging chains every 5.0u
+	var y := y_bottom + 2.5
+	var tier := 0
+	var is_mobile := OS.has_feature("mobile")
+	var step_y := 6.2 if is_mobile else 4.8
+	while y <= y_top - 2.0:
+		tier += 1
+		# Horizontal cross-rib beam at Z = -6.4
+		var beam := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(span_w * 0.96, 0.55, 0.85)
+		bm.material = mat_rib
+		beam.mesh = bm
+		beam.position = Vector3(center_x, y, -6.4)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(beam)
+
+		# Glowing altitude accent strip along the beam
+		var strip := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(span_w * 0.55, 0.14, 0.92)
+		sm.material = mat_glow
+		strip.mesh = sm
+		strip.position = Vector3(center_x, y, -6.35)
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(strip)
+
+		# Slowly turning background ring / gear at Z = -7.8
+		if tier % 2 == 0:
+			var ring_node := Node3D.new()
+			ring_node.position = Vector3(center_x + (3.8 if tier % 4 == 0 else -3.8), y + 1.8, -7.8)
+			var torus := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 1.6
+			tm.outer_radius = 2.05
+			tm.rings = 12
+			tm.ring_segments = 6
+			tm.material = mat_glow if world_theme in [3, 4, 8, 9] else mat_rib
+			torus.mesh = tm
+			torus.rotation_degrees.x = 90.0
+			torus.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ring_node.add_child(torus)
+
+			var cross := MeshInstance3D.new()
+			var crm := BoxMesh.new()
+			crm.size = Vector3(3.4, 0.28, 0.22)
+			crm.material = mat_band
+			cross.mesh = crm
+			cross.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ring_node.add_child(cross)
+
+			root.add_child(ring_node)
+			rotators.append({"node": ring_node, "speed": 0.42 if tier % 4 == 0 else -0.42})
+
+		# Swaying hanging chain / craft banner at Z = -4.4
+		var piv := Node3D.new()
+		piv.position = Vector3(center_x + (-5.2 if tier % 2 == 0 else 5.2), y, -4.4)
+		var hang := MeshInstance3D.new()
+		var hm := BoxMesh.new()
+		hm.size = Vector3(0.75 if tier % 2 == 0 else 0.16, 2.8, 0.12)
+		hm.material = mat_banner if tier % 2 == 0 else mat_rib
+		hang.mesh = hm
+		hang.position = Vector3(0.0, -1.4, 0.0)
+		hang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piv.add_child(hang)
+		root.add_child(piv)
+		hangers.append({"node": piv, "freq": 1.2 + float(tier % 3) * 0.2, "phase": float(tier) * 0.85, "amp": 4.8})
+
+		y += step_y

@@ -21,6 +21,8 @@ var _bg_gears: Array[Dictionary] = []
 var _hanging_props: Array[Dictionary] = []
 var _sway_cutouts: Array[Dictionary] = []
 var _parallax_clouds: Array[Dictionary] = []
+var _parallax_root: Node3D
+var _parallax_base_y: float = 0.0
 
 const NOTE_POSITIONS: Dictionary = {
 	1: Vector3(14.5, 1.4, 0.0),
@@ -363,6 +365,10 @@ func _process(delta: float) -> void:
 		node.position.x += float(cl["speed"]) * delta
 		if node.position.x > float(cl["max_x"]):
 			node.position.x = float(cl["min_x"])
+	if _parallax_root != null and camera != null:
+		# Gentle vertical parallax tracking so high climbs & deep drops always show rich horizon depth!
+		var target_py := _parallax_base_y + (camera.global_position.y - 3.2) * 0.42
+		_parallax_root.position.y = lerpf(_parallax_root.position.y, target_py, minf(1.0, 6.0 * delta))
 
 
 func _on_player_respawned() -> void:
@@ -457,10 +463,30 @@ func _upgrade_environment_and_lights(pal: Dictionary) -> void:
 		add_child(rim)
 
 
+func _get_stage_bounds() -> Dictionary:
+	var min_x := -6.0
+	var max_x := camera.max_x if camera != null else 95.0
+	var min_y := 0.0
+	var max_y := 6.0
+	var geo := get_node_or_null("Geometry")
+	if geo != null:
+		for child in geo.get_children():
+			if child is Node3D:
+				var p := (child as Node3D).position
+				min_x = minf(min_x, p.x - 6.0)
+				max_x = maxf(max_x, p.x + 6.0)
+				min_y = minf(min_y, p.y - 2.0)
+				max_y = maxf(max_y, p.y + 4.0)
+	return {"min_x": min_x, "max_x": max_x, "min_y": min_y, "max_y": max_y}
+
+
 func _build_diorama_backdrop(pal: Dictionary) -> void:
 	var world_theme := _get_world_theme()
-	var span_x := camera.max_x if camera != null else 95.0
-	MeshKit.build_parallax_world(self, pal, world_theme, span_x, _parallax_clouds)
+	var b := _get_stage_bounds()
+	MeshKit.build_parallax_world(self, pal, world_theme, float(b["max_x"]), _parallax_clouds)
+	_parallax_root = get_node_or_null("ParallaxHorizon") as Node3D
+	if _parallax_root != null:
+		_parallax_base_y = _parallax_root.position.y
 
 
 func _get_world_shader_style(world_theme: int) -> int:
@@ -548,20 +574,30 @@ func _spawn_living_workshop_props(pal: Dictionary) -> void:
 	add_child(living_root)
 
 	var world_theme := _get_world_theme()
-	var span_x := camera.max_x if camera != null else 95.0
+	var b := _get_stage_bounds()
+	var span_x := float(b["max_x"])
+	var min_y := float(b["min_y"])
+	var max_y := float(b["max_y"])
 	MeshKit.spawn_biome_props(living_root, pal, world_theme, span_x, _bg_gears, _sway_cutouts)
+	if (max_y - min_y) > 9.0:
+		# Tall climb or deep freefall shaft stage: spawn full-height shaft architecture!
+		MeshKit.build_vertical_shaft_diorama(
+			living_root, pal, world_theme,
+			float(b["min_x"]), span_x, min_y, max_y,
+			_bg_gears, _hanging_props
+		)
 	if level_number <= 10:
 		DioramaKit.build_handcrafted_diorama(living_root, level_number, pal, _bg_gears, _hanging_props, _sway_cutouts)
 
-	# Drifting atmospheric dust / snow / ember / neon particles across the stage
+	# Drifting atmospheric dust / snow / ember / neon particles spanning FULL stage height & width
 	var dust := CPUParticles3D.new()
 	dust.name = "AtmosphericDust"
-	dust.position = Vector3(span_x * 0.48, 4.5, -2.2)
-	dust.amount = 32 if OS.has_feature("mobile") else 80
+	dust.position = Vector3((float(b["min_x"]) + span_x) * 0.5, (min_y + max_y) * 0.5, -2.2)
+	dust.amount = 34 if OS.has_feature("mobile") else 90
 	dust.lifetime = 8.0
 	dust.preprocess = 3.0
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(maxf(50.0, span_x * 0.55), 9.0, 3.2)
+	dust.emission_box_extents = Vector3(maxf(50.0, (span_x - float(b["min_x"])) * 0.55), maxf(9.0, (max_y - min_y) * 0.65), 3.2)
 	var is_snow := (world_theme == 7)
 	var is_ember := (world_theme == 6)
 	dust.gravity = Vector3(0.0, -0.55 if is_snow else (0.42 if is_ember else 0.10), 0.0)
