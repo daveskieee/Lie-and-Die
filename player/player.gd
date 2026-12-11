@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody3D
 
 const MeshKit := preload("res://visuals/mesh_kit.gd")
+const ParticleFxKit := preload("res://visuals/particle_fx_kit.gd")
 const SHADER_BLOB_SHADOW := preload("res://visuals/shaders/blob_shadow.gdshader")
 
 signal jumped(pos: Vector3)
@@ -61,8 +62,8 @@ var _body_mat: StandardMaterial3D
 var _accent_mat: StandardMaterial3D
 var _dark_mat: StandardMaterial3D
 var _orb_mat: StandardMaterial3D
-var _trail_particles: CPUParticles3D
-var _trail_mat: StandardMaterial3D
+var _gpu_trail: GPUParticles3D
+var _gpu_death_burst: GPUParticles3D
 var _hat_root: Node3D
 var _propeller_node: Node3D
 var _invuln_timer: float = 0.0
@@ -87,6 +88,8 @@ func _ready() -> void:
 	global_position.z = 0.0
 	_base_visual_y = visual_pivot.position.y
 	_build_trix_model()
+	if death_particles != null:
+		death_particles.emitting = false
 	GameManager.cosmetics_changed.connect(_apply_equipped_cosmetics)
 	_apply_equipped_cosmetics()
 
@@ -273,25 +276,21 @@ func _build_trix_model() -> void:
 	_beacon_light.position = Vector3(0.0, 0.36, 0.15)
 	_antenna_pivot.add_child(_beacon_light)
 
-	# Equipped aura/trail particles
-	_trail_particles = CPUParticles3D.new()
-	_trail_particles.name = "TrailParticles"
-	_trail_particles.position = Vector3(0.0, 0.55, 0.0)
-	_trail_particles.emitting = false
-	_trail_particles.amount = 14 if OS.has_feature("mobile") else 24
-	_trail_particles.lifetime = 0.45
-	_trail_particles.gravity = Vector3(0.0, -1.5, 0.0)
-	_trail_particles.initial_velocity_min = 0.5
-	_trail_particles.initial_velocity_max = 1.8
-	_trail_particles.spread = 180.0
-	var tm_box := BoxMesh.new()
-	tm_box.size = Vector3(0.14, 0.14, 0.14)
-	_trail_mat = StandardMaterial3D.new()
-	_trail_mat.emission_enabled = true
-	_trail_mat.emission_energy_multiplier = 1.8
-	tm_box.material = _trail_mat
-	_trail_particles.mesh = tm_box
-	add_child(_trail_particles)
+	# Equipped aura/trail GPUParticles3D (world-space so trails flow behind Trix)
+	_gpu_trail = GPUParticles3D.new()
+	_gpu_trail.name = "GpuTrailParticles"
+	_gpu_trail.position = Vector3(0.0, 0.55, 0.0)
+	_gpu_trail.local_coords = false
+	_gpu_trail.emitting = false
+	add_child(_gpu_trail)
+
+	# Equipped death burst GPUParticles3D (world-space so burst lingers at death point during fast respawn)
+	_gpu_death_burst = GPUParticles3D.new()
+	_gpu_death_burst.name = "GpuDeathBurst"
+	_gpu_death_burst.position = Vector3(0.0, 0.75, 0.0)
+	_gpu_death_burst.local_coords = false
+	_gpu_death_burst.emitting = false
+	add_child(_gpu_death_burst)
 
 	# Landing / jump dust puff particles
 	_land_dust = CPUParticles3D.new()
@@ -361,19 +360,12 @@ func _apply_equipped_cosmetics() -> void:
 	if _beacon_light != null and not is_dead:
 		_beacon_light.light_color = skin["eye"]
 
-	var trail := GameManager.get_equipped_trail_data()
-	if _trail_particles != null and _trail_mat != null:
-		var tid := str(trail["id"])
-		var has_trail := tid != "trail_none"
-		_trail_particles.emitting = has_trail
-		if has_trail:
-			var tc: Color = trail["color"]
-			_trail_mat.albedo_color = tc
-			_trail_mat.emission = tc
-			_trail_particles.gravity = Vector3(0.0, 1.8, 0.0) if tid == "trail_shadow" else Vector3(0.0, -1.5, 0.0)
+	if _gpu_trail != null:
+		ParticleFxKit.configure_trail(_gpu_trail, GameManager.equipped_trail)
 
 	_rebuild_equipped_hat()
-	_apply_equipped_death_burst()
+	if _gpu_death_burst != null:
+		ParticleFxKit.configure_death_burst(_gpu_death_burst, GameManager.equipped_burst)
 
 
 func _rebuild_equipped_hat() -> void:
@@ -515,55 +507,6 @@ func _rebuild_equipped_hat() -> void:
 			strip.position = Vector3(0.14, 0.02, 0.0)
 			strip.rotation_degrees.y = rot_z
 			_hat_root.add_child(strip)
-
-
-func _apply_equipped_death_burst() -> void:
-	if death_particles == null:
-		return
-	var bid := GameManager.equipped_burst
-	var mat := StandardMaterial3D.new()
-	mat.emission_enabled = true
-	if bid == "burst_confetti":
-		mat.albedo_color = Color(1.0, 0.42, 0.80)
-		mat.emission = Color(1.0, 0.52, 0.85)
-		mat.emission_energy_multiplier = 1.6
-		var m := BoxMesh.new()
-		m.size = Vector3(0.24, 0.06, 0.16)
-		m.material = mat
-		death_particles.mesh = m
-		death_particles.amount = 34
-	elif bid == "burst_pixel":
-		mat.albedo_color = Color(0.18, 0.96, 1.0)
-		mat.emission = Color(0.18, 0.96, 1.0)
-		mat.emission_energy_multiplier = 2.0
-		var m := BoxMesh.new()
-		m.size = Vector3(0.18, 0.18, 0.18)
-		m.material = mat
-		death_particles.mesh = m
-		death_particles.amount = 28
-	elif bid == "burst_coins":
-		mat.albedo_color = Color(1.0, 0.84, 0.18)
-		mat.metallic = 0.85
-		mat.roughness = 0.2
-		mat.emission = Color(1.0, 0.78, 0.14)
-		mat.emission_energy_multiplier = 1.2
-		var m := CylinderMesh.new()
-		m.top_radius = 0.16
-		m.bottom_radius = 0.16
-		m.height = 0.05
-		m.radial_segments = 8
-		m.material = mat
-		death_particles.mesh = m
-		death_particles.amount = 28
-	else:
-		mat.albedo_color = Color(1.0, 0.25, 0.20)
-		mat.emission = Color(1.0, 0.30, 0.15)
-		mat.emission_energy_multiplier = 1.6
-		var m := BoxMesh.new()
-		m.size = Vector3(0.22, 0.22, 0.22)
-		m.material = mat
-		death_particles.mesh = m
-		death_particles.amount = 22
 
 
 func _physics_process(delta: float) -> void:
@@ -757,11 +700,6 @@ func _update_procedural_animations(delta: float, input_x: float, on_floor: bool)
 	if _propeller_node != null:
 		_propeller_node.rotate_y(14.0 * delta)
 
-	if GameManager.equipped_trail == "trail_rainbow" and _trail_mat != null:
-		var rc := Color.from_hsv(fmod(_anim_time * 0.45, 1.0), 0.85, 1.0)
-		_trail_mat.albedo_color = rc
-		_trail_mat.emission = rc
-
 	var blinking := fmod(_anim_time, 3.8) > 3.68
 	var eye_h := 0.18 if blinking else (1.28 if not on_floor else 1.0)
 	for eye in _eye_meshes:
@@ -815,8 +753,11 @@ func die() -> void:
 	for eye in _eye_meshes:
 		eye.material_override = _eye_mat_dead
 
-	death_particles.restart()
-	death_particles.emitting = true
+	if _gpu_death_burst != null:
+		_gpu_death_burst.restart()
+		_gpu_death_burst.emitting = true
+	if _gpu_trail != null:
+		_gpu_trail.emitting = false
 	if _beacon_light != null:
 		_beacon_light.light_color = Color(1.0, 0.22, 0.25)
 		_beacon_light.light_energy = 3.0
@@ -859,6 +800,8 @@ func respawn() -> void:
 		_beacon_light.light_color = skin["eye"]
 		_beacon_light.light_energy = 1.1
 
+	if _gpu_trail != null and GameManager.equipped_trail != "trail_none":
+		_gpu_trail.emitting = true
 	respawn_particles.restart()
 	respawn_particles.emitting = true
 	respawned.emit()
