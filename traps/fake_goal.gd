@@ -13,6 +13,7 @@ signal real_exit_unlocked
 var _triggered: bool = false
 var _banner_landed: bool = false
 var _banner_telegraph: float = 0.0
+var _spear_dir: float = -1.0
 var _player: Player
 
 @onready var spear_node: Area3D = $SpearHazard
@@ -67,9 +68,9 @@ func _physics_process(delta: float) -> void:
 			_trigger()
 	else:
 		if goal_mode == 0:
-			# Spear shoots left toward the approaching player!
-			spear_node.position.x -= spear_speed * delta
-			if spear_node.position.x < -28.0:
+			# Spear shoots directly toward whichever side the player approached from!
+			spear_node.position.x += _spear_dir * spear_speed * delta
+			if absf(spear_node.position.x) > 28.0:
 				spear_node.visible = false
 				spear_col.disabled = true
 		elif goal_mode == 1 and not _banner_landed:
@@ -92,6 +93,8 @@ func _trigger() -> void:
 	_triggered = true
 	GameManager.notify_trap_mutated("fake_goal")
 	if goal_mode == 0:
+		_spear_dir = 1.0 if (_player != null and _player.global_position.x > global_position.x) else -1.0
+		spear_node.scale.x = -_spear_dir
 		spear_node.visible = true
 		spear_col.disabled = false
 		GameManager.play_sfx("trap_mutate", 0.05, 0.95)
@@ -132,6 +135,7 @@ func reset_trap() -> void:
 
 	spear_node.visible = false
 	spear_node.position = Vector3(0.0, 1.1, 0.0)
+	spear_node.scale.x = 1.0
 	spear_col.set_deferred("disabled", true)
 
 	banner_node.visible = false
