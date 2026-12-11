@@ -14,6 +14,8 @@ var _triggered: bool = false
 var _banner_landed: bool = false
 var _banner_telegraph: float = 0.0
 var _spear_dir: float = -1.0
+var _spear_unlock_timer: float = 0.0
+var _spear_unlocked: bool = false
 var _player: Player
 
 @onready var spear_node: Area3D = $SpearHazard
@@ -73,6 +75,11 @@ func _physics_process(delta: float) -> void:
 			if absf(spear_node.position.x) > 28.0:
 				spear_node.visible = false
 				spear_col.disabled = true
+			if not _spear_unlocked:
+				_spear_unlock_timer -= delta
+				if _spear_unlock_timer <= 0.0:
+					_spear_unlocked = true
+					_unlock_linked_goal()
 		elif goal_mode == 1 and not _banner_landed:
 			if _banner_telegraph > 0.0:
 				_banner_telegraph -= delta
@@ -97,6 +104,15 @@ func _trigger() -> void:
 		spear_node.scale.x = -_spear_dir
 		spear_node.visible = true
 		spear_col.disabled = false
+		_spear_unlock_timer = 0.55
+		_spear_unlocked = false
+		var portal := arch_visual.get_node_or_null("PortalGlow") as Node3D
+		if portal != null:
+			portal.visible = false
+		var lbl := arch_visual.get_node_or_null("GoalLabel") as Label3D
+		if lbl != null:
+			lbl.text = "NOPE!"
+			lbl.modulate = Color(1.0, 0.25, 0.25, 1.0)
 		GameManager.play_sfx("trap_mutate", 0.05, 0.95)
 		GameManager.request_camera_shake(0.25, 0.16)
 	else:
@@ -131,7 +147,16 @@ func reset_trap() -> void:
 	_triggered = false
 	_banner_landed = false
 	_banner_telegraph = 0.0
+	_spear_unlock_timer = 0.0
+	_spear_unlocked = false
 	arch_visual.visible = true
+	var portal := arch_visual.get_node_or_null("PortalGlow") as Node3D
+	if portal != null:
+		portal.visible = true
+	var lbl := arch_visual.get_node_or_null("GoalLabel") as Label3D
+	if lbl != null:
+		lbl.text = "EXIT"
+		lbl.modulate = Color(0.3, 1.0, 0.55, 1.0)
 
 	spear_node.visible = false
 	spear_node.position = Vector3(0.0, 1.1, 0.0)
@@ -144,7 +169,7 @@ func reset_trap() -> void:
 	banner_solid_col.set_deferred("disabled", true)
 
 	GameManager.fake_victory_banner_triggered.emit(false)
-	if goal_mode == 1 and not linked_real_goal_path.is_empty():
+	if not linked_real_goal_path.is_empty():
 		var real_goal := get_node_or_null(linked_real_goal_path)
 		if real_goal != null and real_goal.has_method("set_goal_revealed"):
 			real_goal.set_goal_revealed(false)

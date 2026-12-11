@@ -204,14 +204,10 @@ func _build_troll_box(geo: Node3D, traps: Node3D, rng: RandomNumberGenerator, mu
 	cc.position = Vector3(29.0, 3.6, 0.0)
 	traps.add_child(cc)
 
-	# Fake goal on lower GoalLedge left, Real goal on UpperBalcony OR GoalLedge right
-	var fg := SCENE_FAKE_GOAL.instantiate()
-	fg.goal_mode = 0
-	fg.position = Vector3(26.2, 0.0, 0.0)
-	traps.add_child(fg)
-
+	# Fake goal on lower GoalLedge left — Real goal stays HIDDEN until you dodge the fake goal!
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
+	rg.starts_hidden = true
 	if rng.randi() % 2 == 0:
 		rg.position = Vector3(19.8, 4.2, 0.0)
 		if mut == "runaway_goal":
@@ -221,6 +217,12 @@ func _build_troll_box(geo: Node3D, traps: Node3D, rng: RandomNumberGenerator, mu
 		if mut == "runaway_goal":
 			rg.runaway_positions = [Vector3(19.8, 4.2, 0.0), Vector3(31.5, 0.0, 0.0)]
 	traps.add_child(rg)
+
+	var fg := SCENE_FAKE_GOAL.instantiate()
+	fg.goal_mode = 0
+	fg.linked_real_goal_path = NodePath("../RealGoal")
+	fg.position = Vector3(26.2, 0.0, 0.0)
+	traps.add_child(fg)
 	_spawn_coin_arc(traps, 16.0, 5.5, 3)
 	return 32.0
 
@@ -296,15 +298,18 @@ func _build_tower_climb(geo: Node3D, traps: Node3D, cam: GameCamera, rng: Random
 	var sx2 := 4.5 if on_right else 16.5
 	_add_platform(geo, "SummitArena", sx1, sx2, summit_y)
 
+	var has_fake := (rng.randi() % 2 == 0)
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
+	rg.starts_hidden = has_fake
 	rg.position = Vector3((sx1 + sx2) * 0.5 + 1.8, summit_y, 0.0)
 	if mut == "runaway_goal":
 		rg.runaway_positions = [Vector3(sx1 + 2.2, summit_y, 0.0), Vector3(sx2 - 2.2, summit_y, 0.0)]
 	traps.add_child(rg)
-	if rng.randi() % 2 == 0:
+	if has_fake:
 		var fg := SCENE_FAKE_GOAL.instantiate()
 		fg.goal_mode = 0
+		fg.linked_real_goal_path = NodePath("../RealGoal")
 		fg.position = Vector3(sx1 + 2.0, summit_y, 0.0)
 		traps.add_child(fg)
 
@@ -347,19 +352,21 @@ func _build_freefall_shaft(geo: Node3D, traps: Node3D, cam: GameCamera, _rng: Ra
 		_spawn_coin_arc(traps, 5.25, cur_y + 1.8, 2)
 		cur_y -= 4.2
 
-	# Bottom Catch Arena
+	# Bottom Catch Arena — FakeGoal stands in open center (x=6.5); RealGoal stays HIDDEN until dodged!
 	_add_platform(geo, "ShaftBottom", -6.0, 18.0, cur_y)
-	var fg := SCENE_FAKE_GOAL.instantiate()
-	fg.goal_mode = 0
-	fg.position = Vector3(1.5, cur_y, 0.0)
-	traps.add_child(fg)
-
 	var rg := SCENE_REAL_GOAL.instantiate()
 	rg.name = "RealGoal"
+	rg.starts_hidden = true
 	rg.position = Vector3(14.5, cur_y, 0.0)
 	if mut == "runaway_goal":
 		rg.runaway_positions = [Vector3(-3.0, cur_y, 0.0), Vector3(14.5, cur_y, 0.0)]
 	traps.add_child(rg)
+
+	var fg := SCENE_FAKE_GOAL.instantiate()
+	fg.goal_mode = 0
+	fg.linked_real_goal_path = NodePath("../RealGoal")
+	fg.position = Vector3(6.5, cur_y, 0.0)
+	traps.add_child(fg)
 	return 18.0
 
 

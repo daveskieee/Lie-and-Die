@@ -165,8 +165,36 @@ func _ready() -> void:
 		hud.setup_level(level_number)
 
 	_apply_diorama_presentation()
+	_link_fake_and_real_goals()
 	GameManager.graphics_changed.connect(_apply_live_graphics)
 	_apply_live_graphics()
+
+
+func _link_fake_and_real_goals() -> void:
+	# On handcrafted Levels 1-10, hide RealGoal until the player triggers & dodges any FakeGoal!
+	if level_number > 10:
+		return
+	var traps_root := get_node_or_null("Traps")
+	if traps_root == null:
+		return
+	var real_goal: Node3D = null
+	var fake_goals: Array[Node3D] = []
+	for t in traps_root.get_children():
+		if not (t is Node3D):
+			continue
+		var sc: Script = t.get_script()
+		var spath := sc.resource_path if sc != null else ""
+		if spath.ends_with("real_goal.gd"):
+			real_goal = t as Node3D
+		elif spath.ends_with("fake_goal.gd"):
+			fake_goals.append(t as Node3D)
+	if real_goal != null and not fake_goals.is_empty():
+		real_goal.set("starts_hidden", true)
+		if real_goal.has_method("set_goal_revealed"):
+			real_goal.call("set_goal_revealed", false)
+		for fg in fake_goals:
+			if (fg.get("linked_real_goal_path") as NodePath).is_empty():
+				fg.set("linked_real_goal_path", fg.get_path_to(real_goal))
 
 
 func _apply_live_graphics() -> void:
