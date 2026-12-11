@@ -147,6 +147,120 @@ const CRAFT_PALETTES: Dictionary = {
 	},
 }
 
+## Dedicated 10-World Palettes for Stages 11–100 so every single world (W1–W10) has its own unique look!
+const WORLD_PALETTES: Dictionary = {
+	# W1 Sunlit Meadow
+	1: {
+		"plat_kind": "cardboard", "plat_color": Color(0.58, 0.40, 0.24),
+		"top_kind": "felt", "top_color": Color(0.26, 0.74, 0.30), "top_emissive": 0.0,
+		"trim_color": Color(0.18, 0.13, 0.09), "rivet_color": Color(0.88, 0.70, 0.28),
+		"bg1_kind": "cardboard", "bg1_color": Color(0.50, 0.36, 0.22),
+		"bg2_kind": "felt", "bg2_color": Color(0.22, 0.62, 0.28), "bg2_emissive": 0.0,
+		"fg_color": Color(0.14, 0.28, 0.14),
+		"backdrop_kind": "fabric", "backdrop_color": Color(0.36, 0.60, 0.84),
+		"fog_color": Color(0.68, 0.86, 0.98), "rim_color": Color(0.98, 0.90, 0.54),
+	},
+	# W2 Iron Factory
+	2: {
+		"plat_kind": "metal", "plat_color": Color(0.30, 0.34, 0.42),
+		"top_kind": "metal", "top_color": Color(0.94, 0.72, 0.14), "top_emissive": 0.08,
+		"trim_color": Color(0.14, 0.16, 0.20), "rivet_color": Color(0.90, 0.72, 0.24),
+		"bg1_kind": "cardboard", "bg1_color": Color(0.34, 0.30, 0.28),
+		"bg2_kind": "metal", "bg2_color": Color(0.46, 0.50, 0.58), "bg2_emissive": 0.0,
+		"fg_color": Color(0.10, 0.12, 0.16),
+		"backdrop_kind": "cardboard", "backdrop_color": Color(0.22, 0.26, 0.34),
+		"fog_color": Color(0.34, 0.38, 0.48), "rim_color": Color(1.0, 0.68, 0.24),
+	},
+	# W3 Crystal Cavern
+	3: {
+		"plat_kind": "fabric", "plat_color": Color(0.24, 0.18, 0.42),
+		"top_kind": "crystal", "top_color": Color(0.34, 0.88, 1.0), "top_emissive": 0.48,
+		"trim_color": Color(0.12, 0.08, 0.24), "rivet_color": Color(0.62, 0.90, 1.0),
+		"bg1_kind": "felt", "bg1_color": Color(0.20, 0.12, 0.36),
+		"bg2_kind": "crystal", "bg2_color": Color(0.72, 0.34, 1.0), "bg2_emissive": 0.65,
+		"fg_color": Color(0.08, 0.05, 0.18),
+		"backdrop_kind": "felt", "backdrop_color": Color(0.14, 0.08, 0.30),
+		"fog_color": Color(0.24, 0.14, 0.46), "rim_color": Color(0.32, 0.94, 1.0),
+	},
+	# W4 Obsidian Abyss
+	4: {
+		"plat_kind": "fabric", "plat_color": Color(0.11, 0.10, 0.18),
+		"top_kind": "felt", "top_color": Color(0.68, 0.24, 0.98), "top_emissive": 0.45,
+		"trim_color": Color(0.05, 0.04, 0.08), "rivet_color": Color(0.80, 0.46, 1.0),
+		"bg1_kind": "cardboard", "bg1_color": Color(0.10, 0.08, 0.16),
+		"bg2_kind": "crystal", "bg2_color": Color(0.54, 0.18, 0.86), "bg2_emissive": 0.55,
+		"fg_color": Color(0.04, 0.03, 0.08),
+		"backdrop_kind": "fabric", "backdrop_color": Color(0.06, 0.04, 0.14),
+		"fog_color": Color(0.12, 0.06, 0.22), "rim_color": Color(0.76, 0.34, 1.0),
+	},
+	# W5 Ancient Temple
+	5: {
+		"plat_kind": "cardboard", "plat_color": Color(0.68, 0.58, 0.40),
+		"top_kind": "felt", "top_color": Color(0.32, 0.64, 0.30), "top_emissive": 0.0,
+		"trim_color": Color(0.28, 0.22, 0.14), "rivet_color": Color(0.90, 0.74, 0.34),
+		"bg1_kind": "cardboard", "bg1_color": Color(0.58, 0.48, 0.34),
+		"bg2_kind": "felt", "bg2_color": Color(0.30, 0.54, 0.28), "bg2_emissive": 0.0,
+		"fg_color": Color(0.20, 0.18, 0.12),
+		"backdrop_kind": "fabric", "backdrop_color": Color(0.54, 0.52, 0.38),
+		"fog_color": Color(0.74, 0.68, 0.48), "rim_color": Color(0.36, 0.92, 0.64),
+	},
+	# W6 Magma Core
+	6: {
+		"plat_kind": "cardboard", "plat_color": Color(0.20, 0.14, 0.14),
+		"top_kind": "felt", "top_color": Color(1.0, 0.36, 0.08), "top_emissive": 0.65,
+		"trim_color": Color(0.09, 0.05, 0.05), "rivet_color": Color(1.0, 0.56, 0.16),
+		"bg1_kind": "cardboard", "bg1_color": Color(0.18, 0.11, 0.11),
+		"bg2_kind": "crystal", "bg2_color": Color(0.96, 0.30, 0.08), "bg2_emissive": 0.65,
+		"fg_color": Color(0.10, 0.04, 0.04),
+		"backdrop_kind": "cardboard", "backdrop_color": Color(0.26, 0.08, 0.05),
+		"fog_color": Color(0.52, 0.14, 0.05), "rim_color": Color(1.0, 0.46, 0.12),
+	},
+	# W7 Frostbite Peak (Snow & Glacial Ice!)
+	7: {
+		"plat_kind": "crystal", "plat_color": Color(0.36, 0.58, 0.78),
+		"top_kind": "felt", "top_color": Color(0.92, 0.97, 1.0), "top_emissive": 0.14,
+		"trim_color": Color(0.20, 0.38, 0.56), "rivet_color": Color(0.62, 0.92, 1.0),
+		"bg1_kind": "cardboard", "bg1_color": Color(0.32, 0.44, 0.58),
+		"bg2_kind": "crystal", "bg2_color": Color(0.46, 0.86, 0.98), "bg2_emissive": 0.35,
+		"fg_color": Color(0.14, 0.26, 0.40),
+		"backdrop_kind": "fabric", "backdrop_color": Color(0.28, 0.50, 0.74),
+		"fog_color": Color(0.64, 0.88, 1.0), "rim_color": Color(0.28, 1.0, 0.82),
+	},
+	# W8 Cyber Grid (Neon Synthwave Matrix!)
+	8: {
+		"plat_kind": "metal", "plat_color": Color(0.10, 0.08, 0.20),
+		"top_kind": "crystal", "top_color": Color(0.10, 0.96, 1.0), "top_emissive": 0.72,
+		"trim_color": Color(0.04, 0.03, 0.10), "rivet_color": Color(1.0, 0.18, 0.72),
+		"bg1_kind": "metal", "bg1_color": Color(0.10, 0.08, 0.22),
+		"bg2_kind": "crystal", "bg2_color": Color(1.0, 0.16, 0.68), "bg2_emissive": 0.80,
+		"fg_color": Color(0.05, 0.03, 0.12),
+		"backdrop_kind": "fabric", "backdrop_color": Color(0.08, 0.04, 0.22),
+		"fog_color": Color(0.20, 0.06, 0.38), "rim_color": Color(1.0, 0.22, 0.76),
+	},
+	# W9 Sky Citadel (White Marble & Sun-Gold Clouds!)
+	9: {
+		"plat_kind": "fabric", "plat_color": Color(0.88, 0.90, 0.96),
+		"top_kind": "metal", "top_color": Color(0.98, 0.82, 0.28), "top_emissive": 0.18,
+		"trim_color": Color(0.56, 0.62, 0.76), "rivet_color": Color(1.0, 0.84, 0.32),
+		"bg1_kind": "fabric", "bg1_color": Color(0.84, 0.86, 0.94),
+		"bg2_kind": "metal", "bg2_color": Color(0.98, 0.82, 0.30), "bg2_emissive": 0.20,
+		"fg_color": Color(0.42, 0.50, 0.68),
+		"backdrop_kind": "fabric", "backdrop_color": Color(0.44, 0.64, 0.92),
+		"fog_color": Color(0.92, 0.88, 1.0), "rim_color": Color(1.0, 0.92, 0.58),
+	},
+	# W10 Architect's Throne (Obsidian, Gold & Crimson!)
+	10: {
+		"plat_kind": "fabric", "plat_color": Color(0.18, 0.08, 0.14),
+		"top_kind": "metal", "top_color": Color(1.0, 0.80, 0.22), "top_emissive": 0.32,
+		"trim_color": Color(0.10, 0.04, 0.08), "rivet_color": Color(1.0, 0.84, 0.30),
+		"bg1_kind": "fabric", "bg1_color": Color(0.20, 0.09, 0.14),
+		"bg2_kind": "felt", "bg2_color": Color(0.86, 0.14, 0.22), "bg2_emissive": 0.25,
+		"fg_color": Color(0.09, 0.03, 0.06),
+		"backdrop_kind": "fabric", "backdrop_color": Color(0.18, 0.04, 0.09),
+		"fog_color": Color(0.40, 0.08, 0.16), "rim_color": Color(1.0, 0.32, 0.24),
+	},
+}
+
 
 func _ready() -> void:
 	GameManager.current_level = level_number
@@ -268,9 +382,28 @@ func _make_palette_mat(kind: String, color: Color, emissive_energy: float = 0.0)
 			return CraftMaterials.make_fabric_material(color)
 
 
+func _get_world_theme() -> int:
+	if level_number > 10:
+		return clampi(((level_number - 1) / 10) + 1, 1, 10)
+	match level_number:
+		1, 2: return 1
+		3, 4: return 2
+		5: return 3
+		6: return 4
+		7: return 5
+		8: return 6
+		_: return 10
+
+
+func _get_active_palette() -> Dictionary:
+	if level_number > 10:
+		var w := clampi(((level_number - 1) / 10) + 1, 1, 10)
+		return WORLD_PALETTES.get(w, WORLD_PALETTES[1])
+	return CRAFT_PALETTES.get(level_number, CRAFT_PALETTES[1])
+
+
 func _apply_diorama_presentation() -> void:
-	var pal_key := level_number if level_number <= 10 else (((level_number - 1) / 10) + 1)
-	var pal: Dictionary = CRAFT_PALETTES.get(pal_key, CRAFT_PALETTES[1])
+	var pal := _get_active_palette()
 
 	_upgrade_environment_and_lights(pal)
 	_build_diorama_backdrop(pal)
@@ -324,19 +457,19 @@ func _upgrade_environment_and_lights(pal: Dictionary) -> void:
 
 
 func _build_diorama_backdrop(pal: Dictionary) -> void:
-	var pal_key := level_number if level_number <= 10 else (((level_number - 1) / 10) + 1)
+	var world_theme := _get_world_theme()
 	var span_x := camera.max_x if camera != null else 95.0
-	MeshKit.build_parallax_world(self, pal, pal_key, span_x, _parallax_clouds)
+	MeshKit.build_parallax_world(self, pal, world_theme, span_x, _parallax_clouds)
 
 
-func _get_world_shader_style(pal_key: int) -> int:
-	if pal_key in [3, 4]:
+func _get_world_shader_style(world_theme: int) -> int:
+	if world_theme == 2:
 		return 1 # Industrial bolted metal
-	if pal_key in [5, 6, 7]:
-		return 2 # Faceted crystal / frost
-	if pal_key == 8:
-		return 3 # Cyber / magma glowing grid
-	return 0 # Stylized masonry / earth
+	if world_theme in [3, 4, 7]:
+		return 2 # Faceted crystal / obsidian / glacier ice
+	if world_theme == 8:
+		return 3 # Cyber glowing neon grid
+	return 0 # Stylized masonry / earth / marble
 
 
 func _upgrade_platforms(pal: Dictionary) -> void:
@@ -344,8 +477,8 @@ func _upgrade_platforms(pal: Dictionary) -> void:
 	if geo == null:
 		return
 
-	var pal_key := level_number if level_number <= 10 else (((level_number - 1) / 10) + 1)
-	var world_style := _get_world_shader_style(pal_key)
+	var world_theme := _get_world_theme()
+	var world_style := _get_world_shader_style(world_theme)
 	var mat_biome := MeshKit.make_biome_platform_material(pal, world_style)
 	var mat_trim := CraftMaterials.make_stitch_trim_material(pal["trim_color"])
 	var mat_accent := CraftMaterials.make_metal_material(pal["rivet_color"], pal["rim_color"], 0.15, Vector3(0.8, 0.8, 0.8), 0.72, 0.34)
@@ -369,7 +502,7 @@ func _upgrade_platforms(pal: Dictionary) -> void:
 				top_trim.material_override = mat_biome
 
 			# Crisp beveled underside structural support (rock/truss/icicles)
-			MeshKit.add_platform_underside(plat, sz, mat_under, mat_accent, pal_key)
+			MeshKit.add_platform_underside(plat, sz, mat_under, mat_accent, world_theme)
 
 			# Subtle dark bevel lip along front edge for depth readability
 			var front_strip := MeshInstance3D.new()
@@ -409,26 +542,26 @@ func _spawn_living_workshop_props(pal: Dictionary) -> void:
 	living_root.name = "LivingWorkshop"
 	add_child(living_root)
 
-	var pal_key := level_number if level_number <= 10 else (((level_number - 1) / 10) + 1)
+	var world_theme := _get_world_theme()
 	var span_x := camera.max_x if camera != null else 95.0
-	MeshKit.spawn_biome_props(living_root, pal, pal_key, span_x, _bg_gears, _sway_cutouts)
+	MeshKit.spawn_biome_props(living_root, pal, world_theme, span_x, _bg_gears, _sway_cutouts)
 
-	# Drifting atmospheric dust / snow / ember particles across the stage
+	# Drifting atmospheric dust / snow / ember / neon particles across the stage
 	var dust := CPUParticles3D.new()
 	dust.name = "AtmosphericDust"
 	dust.position = Vector3(span_x * 0.48, 4.5, -2.2)
-	dust.amount = 24 if OS.has_feature("mobile") else 65
+	dust.amount = 32 if OS.has_feature("mobile") else 80
 	dust.lifetime = 8.0
 	dust.preprocess = 3.0
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(maxf(50.0, span_x * 0.55), 8.5, 3.2)
-	var is_snow := (pal_key == 7 and level_number > 10)
-	var is_ember := (pal_key == 8 or (level_number > 10 and pal_key == 6))
-	dust.gravity = Vector3(0.0, -0.45 if is_snow else (0.35 if is_ember else 0.08), 0.0)
-	dust.direction = Vector3(-0.2 if is_snow else 0.15, -1.0 if is_snow else 1.0, 0.0)
+	dust.emission_box_extents = Vector3(maxf(50.0, span_x * 0.55), 9.0, 3.2)
+	var is_snow := (world_theme == 7)
+	var is_ember := (world_theme == 6)
+	dust.gravity = Vector3(0.0, -0.55 if is_snow else (0.42 if is_ember else 0.10), 0.0)
+	dust.direction = Vector3(-0.22 if is_snow else 0.15, -1.0 if is_snow else 1.0, 0.0)
 	dust.spread = 55.0
-	dust.initial_velocity_min = 0.15
-	dust.initial_velocity_max = 0.55 if (is_ember or is_snow) else 0.28
+	dust.initial_velocity_min = 0.18
+	dust.initial_velocity_max = 0.65 if (is_ember or is_snow) else 0.32
 
 	var pm := SphereMesh.new()
 	pm.radius = 0.06

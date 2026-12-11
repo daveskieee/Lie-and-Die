@@ -1,8 +1,8 @@
 extends RefCounted
 
-## Stylized 3D Mesh & Biome Prop Kit for Lie & Die.
-## Builds chamfered/beveled geometry, multi-layer parallax silhouettes, and
-## biome-specific architectural & nature props with custom shaders.
+## Stylized 3D Mesh & 10-World Living Environment Kit for Lie & Die.
+## Builds solid chamfered/beveled geometry, continuous multi-layer parallax horizons,
+## celestial sky centerpieces, drifting cloud/aurora decks, and 10 distinct biome prop kits.
 
 const SHADER_BIOME_PLATFORM := preload("res://visuals/shaders/biome_platform.gdshader")
 const SHADER_ANIMATED_LAVA := preload("res://visuals/shaders/animated_lava.gdshader")
@@ -34,7 +34,7 @@ static func make_lava_material() -> ShaderMaterial:
 	return mat
 
 
-static func make_horizon_material(base_col: Color, horizon_col: Color, mist: float = 0.45) -> ShaderMaterial:
+static func make_horizon_material(base_col: Color, horizon_col: Color, mist: float = 0.32) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER_PARALLAX_HORIZON
 	mat.set_shader_parameter("base_color", base_col)
@@ -43,14 +43,13 @@ static func make_horizon_material(base_col: Color, horizon_col: Color, mist: flo
 	return mat
 
 
-## Builds a chamfered 3D prism/box mesh (beveled top & bottom edges) using SurfaceTool.
+## Builds a solid chamfered 3D prism/box mesh in Godot clockwise front-face winding.
 static func make_beveled_box_mesh(size: Vector3, bevel: float = 0.14) -> ArrayMesh:
 	var hx := size.x * 0.5
 	var hy := size.y * 0.5
 	var hz := size.z * 0.5
 	var b := minf(bevel, minf(hx * 0.35, minf(hy * 0.4, hz * 0.35)))
 
-	# 4 horizontal cross-section rings from bottom (-hy) to top (+hy)
 	var rings := [
 		{"y": -hy, "rx": hx - b, "rz": hz - b},
 		{"y": -hy + b, "rx": hx, "rz": hz},
@@ -61,7 +60,6 @@ static func make_beveled_box_mesh(size: Vector3, bevel: float = 0.14) -> ArrayMe
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# Helper to add a quad (a, b, c, d) in Godot clockwise front-face winding
 	var add_quad := func(a: Vector3, b_pt: Vector3, c: Vector3, d: Vector3) -> void:
 		st.add_vertex(a)
 		st.add_vertex(c)
@@ -70,7 +68,6 @@ static func make_beveled_box_mesh(size: Vector3, bevel: float = 0.14) -> ArrayMe
 		st.add_vertex(d)
 		st.add_vertex(c)
 
-	# Side bands between rings
 	for r in range(rings.size() - 1):
 		var r0: Dictionary = rings[r]
 		var r1: Dictionary = rings[r + 1]
@@ -97,35 +94,22 @@ static func make_beveled_box_mesh(size: Vector3, bevel: float = 0.14) -> ArrayMe
 			var nxt := (side + 1) % 4
 			add_quad.call(p0[side], p0[nxt], p1[nxt], p1[side])
 
-	# Top cap (+hy)
 	var rt: Dictionary = rings[3]
 	var yt: float = rt["y"]
 	var xt: float = rt["rx"]
 	var zt: float = rt["rz"]
-	add_quad.call(
-		Vector3(-xt, yt, zt),
-		Vector3(xt, yt, zt),
-		Vector3(xt, yt, -zt),
-		Vector3(-xt, yt, -zt)
-	)
+	add_quad.call(Vector3(-xt, yt, zt), Vector3(xt, yt, zt), Vector3(xt, yt, -zt), Vector3(-xt, yt, -zt))
 
-	# Bottom cap (-hy)
 	var rb: Dictionary = rings[0]
 	var yb: float = rb["y"]
 	var xb: float = rb["rx"]
 	var zb: float = rb["rz"]
-	add_quad.call(
-		Vector3(-xb, yb, -zb),
-		Vector3(xb, yb, -zb),
-		Vector3(xb, yb, zb),
-		Vector3(-xb, yb, zb)
-	)
+	add_quad.call(Vector3(-xb, yb, -zb), Vector3(xb, yb, -zb), Vector3(xb, yb, zb), Vector3(-xb, yb, zb))
 
 	st.generate_normals()
 	return st.commit()
 
 
-## Builds a faceted rock/cliff underside wedge so floating platforms feel grounded & sculpted.
 static func add_platform_underside(
 	plat: StaticBody3D,
 	sz: Vector3,
@@ -140,11 +124,11 @@ static func add_platform_underside(
 	under_root.name = "SculptedUnderside"
 	plat.add_child(under_root)
 
-	if world_theme in [3, 4, 8]:
-		# Industrial / Cyber steel girder trusses & glowing underside conduits
+	if world_theme in [2, 8]:
+		# Industrial / Cyber steel girder trusses
 		var girder := MeshInstance3D.new()
 		var gm := BoxMesh.new()
-		gm.size = Vector3(sz.x - 0.5, 0.32, sz.z * 0.58)
+		gm.size = Vector3(sz.x - 0.5, 0.30, sz.z * 0.58)
 		gm.material = mat_accent
 		girder.mesh = gm
 		girder.position = Vector3(0.0, -sz.y * 0.5 - 0.16, 0.0)
@@ -158,14 +142,14 @@ static func add_platform_underside(
 			var pm := CylinderMesh.new()
 			pm.top_radius = 0.20
 			pm.bottom_radius = 0.14
-			pm.height = 1.6
+			pm.height = 1.5
 			pm.radial_segments = 6
 			pm.material = mat_accent
 			post.mesh = pm
 			post.position = Vector3(bx, -sz.y * 0.5 - 0.85, 0.0)
 			under_root.add_child(post)
-	elif world_theme in [5, 6, 7]:
-		# Crystal / Ice stalactite spikes hanging beneath the platform
+	elif world_theme in [3, 4, 7]:
+		# Crystal / Obsidian / Frostbite hanging icicle/stalactite spikes
 		var count := maxi(2, int(sz.x / 2.6))
 		var step := (sz.x - 1.0) / float(maxi(1, count - 1))
 		for i in range(count):
@@ -173,16 +157,16 @@ static func add_platform_underside(
 			var sh := 0.9 + fmod(absf(sx * 0.73), 1.3)
 			var spike := MeshInstance3D.new()
 			var sm := CylinderMesh.new()
-			sm.top_radius = 0.42
+			sm.top_radius = 0.40
 			sm.bottom_radius = 0.04
 			sm.height = sh
 			sm.radial_segments = 5
 			sm.material = mat_side if i % 2 == 0 else mat_accent
 			spike.mesh = sm
-			spike.position = Vector3(sx, -sz.y * 0.5 - sh * 0.45, (float(i % 2) - 0.5) * 0.4)
+			spike.position = Vector3(sx, -sz.y * 0.5 - sh * 0.46, (float(i % 2) - 0.5) * 0.4)
 			under_root.add_child(spike)
 	else:
-		# Tapered sculpted earth/stone bedrock base cleanly tucked beneath platform
+		# Sculpted tapered earth/stone/marble bedrock tucked cleanly beneath platform
 		var rock := MeshInstance3D.new()
 		var rm := CylinderMesh.new()
 		rm.top_radius = 0.5
@@ -196,7 +180,7 @@ static func add_platform_underside(
 		under_root.add_child(rock)
 
 
-## Builds multi-layer parallax mountain/city/crystal horizon silhouettes + clouds (replaces flat wall!).
+## Builds dense, living multi-layer parallax horizons + celestial sky centerpieces + clouds/aurora/drones!
 static func build_parallax_world(
 	parent: Node3D,
 	pal: Dictionary,
@@ -212,118 +196,271 @@ static func build_parallax_world(
 	parent.add_child(root)
 
 	var horizon_col: Color = pal["fog_color"]
-	var far_col: Color = (pal["backdrop_color"] as Color).lerp(horizon_col, 0.25)
-	var mid_col: Color = (pal["bg1_color"] as Color).darkened(0.18)
+	var far_col: Color = (pal["backdrop_color"] as Color).lerp(horizon_col, 0.18)
+	var mid_col: Color = (pal["bg1_color"] as Color).darkened(0.14)
+	var mat_far := make_horizon_material(far_col, horizon_col, 0.36)
+	var mat_mid := make_horizon_material(mid_col, horizon_col, 0.22)
 
-	var mat_far := make_horizon_material(far_col, horizon_col, 0.55)
-	var mat_mid := make_horizon_material(mid_col, horizon_col, 0.32)
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = pal["rim_color"]
+	glow_mat.emission_enabled = true
+	glow_mat.emission = pal["rim_color"]
+	glow_mat.emission_energy_multiplier = 2.4
 
 	var is_mobile := OS.has_feature("mobile")
-	var span_end := maxf(110.0, max_x + 35.0)
+	var span_end := maxf(120.0, max_x + 42.0)
 
-	# Layer 1: Far horizon silhouettes at Z = -22.0
-	var x := -28.0
+	# 0. Celestial Sky Centerpieces (Sun / Eclipse / Aurora / Synthwave Grid Sun / Halo Ring)
+	_build_sky_centerpieces(root, pal, world_theme, span_end, animated_clouds)
+
+	# 1. Dense Continuous Far Horizon Range at Z = -24..-20 (overlapping silhouettes -> NO dead gaps!)
+	var x := -34.0
 	var idx := 0
+	var far_step := 9.5 if is_mobile else 7.0
 	while x < span_end:
 		idx += 1
-		var w := 11.0 + float((idx * 5) % 9)
-		var h := 12.0 + float((idx * 7) % 14)
+		var w := 12.0 + float((idx * 5) % 8)
+		var h := 14.0 + float((idx * 7) % 15)
 		var sil := MeshInstance3D.new()
-		if world_theme in [3, 4, 8]:
-			# Industrial / Cyber skyline towers
+		if world_theme in [2, 8]:
+			# Industrial / Cyber mega-skyscrapers with glowing rooftop beacons
 			var bm := BoxMesh.new()
-			bm.size = Vector3(w * 0.55, h, 2.2)
+			bm.size = Vector3(w * 0.55, h, 2.6)
 			bm.material = mat_far
 			sil.mesh = bm
-			sil.position = Vector3(x, h * 0.35 - 6.0, -22.0 - float(idx % 3) * 2.5)
-		elif world_theme in [5, 6, 7]:
-			# Jagged crystal / ice peaks
+			sil.position = Vector3(x, h * 0.36 - 6.5, -22.0 - float(idx % 3) * 2.2)
+			if idx % 2 == 0:
+				var strip := MeshInstance3D.new()
+				var sm := BoxMesh.new()
+				sm.size = Vector3(w * 0.42, 0.35, 0.3)
+				sm.material = glow_mat
+				strip.mesh = sm
+				strip.position = Vector3(0.0, h * 0.42, 1.35)
+				sil.add_child(strip)
+		elif world_theme in [3, 4, 6, 7]:
+			# Towering crystal / obsidian / volcanic / glacier spires
 			var cm := CylinderMesh.new()
-			cm.top_radius = 0.2
-			cm.bottom_radius = w * 0.45
+			cm.top_radius = 0.25
+			cm.bottom_radius = w * 0.48
 			cm.height = h
 			cm.radial_segments = 5
 			cm.material = mat_far
 			sil.mesh = cm
-			sil.position = Vector3(x, h * 0.32 - 6.0, -22.0 - float(idx % 3) * 2.0)
-			sil.rotation_degrees.z = float((idx % 3) - 1) * 7.0
+			sil.position = Vector3(x, h * 0.34 - 6.5, -22.0 - float(idx % 3) * 2.0)
+			sil.rotation_degrees.z = float((idx % 3) - 1) * 8.0
+		elif world_theme == 9:
+			# Floating Sky Citadel islands in the distance!
+			var island := CylinderMesh.new()
+			island.top_radius = w * 0.48
+			island.bottom_radius = 0.35
+			island.height = 5.5 + float(idx % 3) * 1.8
+			island.radial_segments = 7
+			island.material = mat_far
+			sil.mesh = island
+			sil.position = Vector3(x, 4.0 + float((idx * 3) % 7) * 1.6, -21.0 - float(idx % 3) * 2.5)
 		else:
-			# Layered mountain peaks / temple ridges
+			# Overlapping mountain peaks / stepped temple silhouettes / royal towers
 			var pm := PrismMesh.new()
-			pm.size = Vector3(w * 1.45, h, 3.0)
+			pm.size = Vector3(w * 1.65, h, 3.2)
 			pm.material = mat_far
 			sil.mesh = pm
-			sil.position = Vector3(x, h * 0.30 - 6.5, -22.0 - float(idx % 3) * 2.5)
+			sil.position = Vector3(x, h * 0.32 - 6.8, -22.0 - float(idx % 3) * 2.2)
 		sil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(sil)
-		x += 12.5 if is_mobile else 9.5
+		x += far_step
 
-	# Layer 2: Mid-distance ridges / arches / towers at Z = -13.5
-	var mx := -20.0
+	# 2. Dense Mid-Distance Living Landmarks at Z = -13.5..-11.5
+	var mx := -24.0
 	var midx := 0
+	var mid_step := 10.5 if is_mobile else 7.8
 	while mx < span_end:
 		midx += 1
-		var mh := 7.0 + float((midx * 3) % 8)
+		var mh := 8.5 + float((midx * 3) % 9)
 		var m_node := MeshInstance3D.new()
-		if world_theme in [3, 4, 8, 9, 10]:
+		if world_theme in [2, 8, 10]:
 			var bm := BoxMesh.new()
-			bm.size = Vector3(3.4 + float(midx % 3) * 1.2, mh, 1.8)
+			bm.size = Vector3(3.6 + float(midx % 3) * 1.4, mh, 2.0)
 			bm.material = mat_mid
 			m_node.mesh = bm
-			m_node.position = Vector3(mx, mh * 0.32 - 5.5, -13.5 - float(midx % 2) * 1.8)
+			m_node.position = Vector3(mx, mh * 0.34 - 5.8, -13.5 - float(midx % 2) * 1.8)
+			# Glowing neon / furnace windows on mid-ground buildings
+			for wy in range(2):
+				var win := MeshInstance3D.new()
+				var wm := BoxMesh.new()
+				wm.size = Vector3(1.8, 0.28, 0.2)
+				wm.material = glow_mat
+				win.mesh = wm
+				win.position = Vector3(0.0, mh * 0.15 + float(wy) * 1.6, 1.05)
+				m_node.add_child(win)
+		elif world_theme == 6:
+			# Glowing lava waterfalls cascading down mid-distance volcanic cliffs!
+			var bm := BoxMesh.new()
+			bm.size = Vector3(4.8, mh, 2.0)
+			bm.material = mat_mid
+			m_node.mesh = bm
+			m_node.position = Vector3(mx, mh * 0.34 - 5.8, -13.5)
+			if midx % 2 == 0:
+				var fall := MeshInstance3D.new()
+				var fm := BoxMesh.new()
+				fm.size = Vector3(0.95, mh * 0.92, 0.22)
+				fm.material = make_lava_material()
+				fall.mesh = fm
+				fall.position = Vector3(0.0, 0.0, 1.06)
+				m_node.add_child(fall)
 		else:
 			var pm := PrismMesh.new()
-			pm.size = Vector3(9.0 + float(midx % 4) * 2.0, mh, 2.2)
+			pm.size = Vector3(10.5 + float(midx % 4) * 2.2, mh, 2.4)
 			pm.material = mat_mid
 			m_node.mesh = pm
-			m_node.position = Vector3(mx, mh * 0.28 - 5.5, -13.5 - float(midx % 2) * 1.6)
+			m_node.position = Vector3(mx, mh * 0.30 - 5.8, -13.5 - float(midx % 2) * 1.6)
 		m_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(m_node)
-		mx += 14.0 if is_mobile else 10.5
+		mx += mid_step
 
-	# Layer 3: Drifting stylized low-poly clouds or glowing sky ribbons at Z = -15..-10
+	# 3. Drifting Multi-Height Clouds / Mist Ribbons / Cyber Drones at Z = -16..-9
 	var cloud_mat := StandardMaterial3D.new()
-	var is_dark_world := world_theme in [4, 5, 6, 8, 10]
-	var cloud_col: Color = (pal["rim_color"] as Color).lerp(Color.WHITE, 0.35) if is_dark_world else Color(0.98, 0.98, 1.0)
+	var is_dark_world := world_theme in [3, 4, 6, 8, 10]
+	var cloud_col: Color = (pal["rim_color"] as Color).lerp(Color.WHITE, 0.25) if is_dark_world else Color(0.98, 0.99, 1.0)
 	cloud_mat.albedo_color = cloud_col
-	cloud_mat.roughness = 0.92
+	cloud_mat.roughness = 0.90
 	if is_dark_world:
 		cloud_mat.emission_enabled = true
 		cloud_mat.emission = pal["rim_color"]
-		cloud_mat.emission_energy_multiplier = 0.45
+		cloud_mat.emission_energy_multiplier = 0.65
 
-	var cloud_count := 6 if is_mobile else 10
+	var cloud_count := 10 if is_mobile else 16
 	for c in range(cloud_count):
 		var cloud := Node3D.new()
-		var cx := -10.0 + float(c) * (span_end / float(cloud_count))
-		var cy := 8.5 + float((c * 3) % 5) * 1.5
-		var cz := -11.0 - float(c % 3) * 3.0
+		var cx := -14.0 + float(c) * (span_end / float(cloud_count))
+		var cy := 5.5 + float((c * 3) % 6) * 1.9
+		var cz := -9.5 - float(c % 4) * 2.4
 		cloud.position = Vector3(cx, cy, cz)
 
-		for puff in range(3):
-			var pm := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 1.15 if puff == 1 else 0.82
-			sm.height = sm.radius * 1.25
-			sm.radial_segments = 10
-			sm.rings = 5
-			sm.material = cloud_mat
-			pm.mesh = sm
-			pm.scale = Vector3(1.5, 0.72, 0.85)
-			pm.position = Vector3((float(puff) - 1.0) * 1.35, 0.22 if puff == 1 else 0.0, 0.0)
-			pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			cloud.add_child(pm)
+		if world_theme == 8:
+			# Drifting glowing Cyber Grid data-drones / holographic bars
+			var bar := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(2.8 + float(c % 3) * 1.2, 0.24, 0.24)
+			bm.material = glow_mat
+			bar.mesh = bm
+			cloud.add_child(bar)
+		else:
+			for puff in range(3):
+				var pm := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = 1.35 if puff == 1 else 0.92
+				sm.height = sm.radius * 1.2
+				sm.radial_segments = 10
+				sm.rings = 5
+				sm.material = cloud_mat
+				pm.mesh = sm
+				pm.scale = Vector3(1.65, 0.68, 0.85)
+				pm.position = Vector3((float(puff) - 1.0) * 1.5, 0.25 if puff == 1 else 0.0, 0.0)
+				pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				cloud.add_child(pm)
 
 		root.add_child(cloud)
 		animated_clouds.append({
 			"node": cloud,
-			"speed": 0.45 + float(c % 4) * 0.22,
-			"min_x": -22.0,
-			"max_x": span_end + 15.0
+			"speed": 0.65 + float(c % 4) * 0.28,
+			"min_x": -24.0,
+			"max_x": span_end + 18.0
 		})
 
 
-## Builds rich biome-specific 3D background props at Z = -5.2..-6.8 (replaces generic pinwheels!).
+static func _build_sky_centerpieces(
+	root: Node3D,
+	pal: Dictionary,
+	world_theme: int,
+	span_end: float,
+	animated_clouds: Array[Dictionary]
+) -> void:
+	var sun_mat := StandardMaterial3D.new()
+	var sun_col: Color = pal["rim_color"]
+	if world_theme == 1:
+		sun_col = Color(1.0, 0.92, 0.56)
+	elif world_theme == 5:
+		sun_col = Color(1.0, 0.78, 0.36)
+	elif world_theme == 6:
+		sun_col = Color(1.0, 0.34, 0.08)
+	elif world_theme == 7:
+		sun_col = Color(0.28, 1.0, 0.78)
+	elif world_theme == 8:
+		sun_col = Color(1.0, 0.18, 0.68)
+	elif world_theme == 9:
+		sun_col = Color(1.0, 0.94, 0.68)
+	elif world_theme == 10:
+		sun_col = Color(1.0, 0.22, 0.28)
+	sun_mat.albedo_color = sun_col
+	sun_mat.emission_enabled = true
+	sun_mat.emission = sun_col
+	sun_mat.emission_energy_multiplier = 2.2
+
+	if world_theme == 7:
+		# World 7 Frostbite Peak: Shimmering Aurora Borealis sky ribbons!
+		var aurora_mat := StandardMaterial3D.new()
+		aurora_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		aurora_mat.albedo_color = Color(0.25, 1.0, 0.76, 0.38)
+		aurora_mat.emission_enabled = true
+		aurora_mat.emission = Color(0.20, 0.95, 0.82)
+		aurora_mat.emission_energy_multiplier = 1.6
+		for a in range(4):
+			var rib := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(26.0, 2.2, 0.3)
+			bm.material = aurora_mat
+			rib.mesh = bm
+			rib.position = Vector3(12.0 + float(a) * 32.0, 12.5 + float(a % 2) * 2.2, -19.0)
+			rib.rotation_degrees.z = -8.0 if a % 2 == 0 else 7.0
+			root.add_child(rib)
+			animated_clouds.append({"node": rib, "speed": 0.35, "min_x": -25.0, "max_x": span_end + 25.0})
+	else:
+		# Place 2-3 dramatic celestial discs / halos / eclipses along the stage sky so it's always visible!
+		var count := maxi(2, int(span_end / 55.0))
+		for i in range(count):
+			var orb_root := Node3D.new()
+			orb_root.position = Vector3(16.0 + float(i) * 52.0, 11.5, -26.0)
+			var disc := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 4.2
+			sm.height = 8.4
+			sm.radial_segments = 16
+			sm.rings = 8
+			sm.material = sun_mat
+			disc.mesh = sm
+			disc.scale = Vector3(1.0, 1.0, 0.2)
+			orb_root.add_child(disc)
+
+			if world_theme in [4, 10]:
+				# Dark Eclipse core!
+				var dark := MeshInstance3D.new()
+				var dm := SphereMesh.new()
+				dm.radius = 3.65
+				dm.height = 7.3
+				var dmat := StandardMaterial3D.new()
+				dmat.albedo_color = Color(0.02, 0.01, 0.04)
+				dm.material = dmat
+				dark.mesh = dm
+				dark.scale = Vector3(1.0, 1.0, 0.25)
+				dark.position = Vector3(0.0, 0.0, 0.35)
+				orb_root.add_child(dark)
+			elif world_theme in [8, 9]:
+				# Giant glowing Halo Ring around the celestial body!
+				var halo := MeshInstance3D.new()
+				var hm := TorusMesh.new()
+				hm.inner_radius = 5.0
+				hm.outer_radius = 5.45
+				hm.rings = 18
+				hm.ring_segments = 6
+				hm.material = sun_mat
+				halo.mesh = hm
+				halo.rotation_degrees = Vector3(72.0, 0.0, 14.0)
+				orb_root.add_child(halo)
+
+			root.add_child(orb_root)
+
+
+## Builds 10 GENUINELY DISTINCT Biome Prop Kits at Z = -5.0..-6.8 (dense, alive, zero recycling!)
 static func spawn_biome_props(
 	parent: Node3D,
 	pal: Dictionary,
@@ -337,8 +474,8 @@ static func spawn_biome_props(
 	parent.add_child(root)
 
 	var is_mobile := OS.has_feature("mobile")
-	var step := 15.0 if is_mobile else 11.5
-	var x := -4.0
+	var step := 11.5 if is_mobile else 8.5
+	var x := -8.0
 	var idx := 0
 
 	var mat_primary := CraftMaterials.make_cardboard_material(pal["bg1_color"])
@@ -348,46 +485,50 @@ static func spawn_biome_props(
 	mat_glow.albedo_color = pal["rim_color"]
 	mat_glow.emission_enabled = true
 	mat_glow.emission = pal["rim_color"]
-	mat_glow.emission_energy_multiplier = 2.0
+	mat_glow.emission_energy_multiplier = 2.2
 
-	while x <= maxf(85.0, max_x + 8.0):
+	while x <= maxf(95.0, max_x + 12.0):
 		idx += 1
 		var prop := Node3D.new()
-		prop.position = Vector3(x, -1.8, -5.4 - float(idx % 2) * 1.1)
+		prop.position = Vector3(x, -1.8, -5.2 - float(idx % 3) * 0.9)
 
-		if world_theme in [1, 2]:
-			# Stylized multi-tiered pine tree OR rotating windmill
-			if idx % 3 == 0:
-				_build_windmill(prop, mat_primary, mat_accent, mat_metal, rotators, idx)
-			else:
-				_build_stylized_tree(prop, mat_primary, mat_accent, swayers, idx)
-		elif world_theme in [3, 4]:
-			# Industrial smokestack / rotating cogwheel / glowing pipe tower
-			if idx % 2 == 0:
-				_build_factory_gear_tower(prop, mat_primary, mat_metal, mat_glow, rotators, idx)
-			else:
-				_build_pipe_pillar(prop, mat_primary, mat_accent, mat_glow)
-		elif world_theme in [5, 6]:
-			# Glowing multi-shard crystal cluster
-			_build_crystal_cluster(prop, mat_accent, mat_glow, idx)
-		elif world_theme == 7:
-			# Broken temple column & mossy archway
-			_build_temple_column(prop, mat_primary, mat_accent, idx)
-		elif world_theme == 8:
-			# Volcanic obsidian spire with glowing lava core
-			_build_volcanic_spire(prop, mat_primary, mat_glow, idx)
-		elif world_theme in [9, 10]:
-			# Royal fortress tower with swaying banner & brazier
-			_build_royal_pillar(prop, mat_primary, mat_accent, mat_metal, mat_glow, swayers, idx)
-		else:
-			_build_stylized_tree(prop, mat_primary, mat_accent, swayers, idx)
+		match world_theme:
+			1: # Sunlit Meadow: Pine trees & rotating windmills
+				if idx % 3 == 0:
+					_build_windmill(prop, mat_primary, mat_accent, mat_metal, rotators, idx)
+				else:
+					_build_stylized_tree(prop, mat_primary, mat_accent, swayers, idx, false)
+			2: # Iron Factory: Giant rotating cogwheels & riveted steam pipes
+				if idx % 2 == 0:
+					_build_factory_gear_tower(prop, mat_primary, mat_metal, mat_glow, rotators, idx)
+				else:
+					_build_pipe_pillar(prop, mat_primary, mat_accent, mat_glow)
+			3: # Crystal Cavern: Multi-shard glowing crystal clusters & floating runic obelisks
+				_build_crystal_cluster(prop, mat_accent, mat_glow, idx)
+			4: # Obsidian Abyss: Jagged dark monoliths with floating eerie rings
+				_build_obsidian_monolith(prop, mat_primary, mat_glow, rotators, idx)
+			5: # Ancient Temple: Weathered stone columns & mossy temple archways
+				_build_temple_column(prop, mat_primary, mat_accent, idx)
+			6: # Magma Core: Obsidian volcanic spires with pulsing magma veins
+				_build_volcanic_spire(prop, mat_primary, mat_glow, idx)
+			7: # Frostbite Peak: Snow-capped pines & jagged cyan ice glaciers!
+				if idx % 2 == 0:
+					_build_stylized_tree(prop, mat_primary, mat_accent, swayers, idx, true)
+				else:
+					_build_crystal_cluster(prop, mat_accent, mat_glow, idx)
+			8: # Cyber Grid: Neon wireframe pylons & spinning holographic diamonds!
+				_build_cyber_beacon(prop, mat_primary, mat_accent, mat_glow, rotators, idx)
+			9: # Sky Citadel: White marble sanctuary arches & floating golden halo rings!
+				_build_sky_citadel_arch(prop, mat_primary, mat_metal, mat_glow, rotators, idx)
+			_: # World 10 Architect's Throne: Royal obsidian & gold crown pillars + swaying crimson banners
+				_build_royal_pillar(prop, mat_primary, mat_accent, mat_metal, mat_glow, swayers, idx)
 
 		root.add_child(prop)
 		x += step
 
 
-static func _build_stylized_tree(prop: Node3D, mat_trunk: Material, mat_leaf: Material, swayers: Array[Dictionary], idx: int) -> void:
-	var h_scale := 0.85 + float(idx % 3) * 0.25
+static func _build_stylized_tree(prop: Node3D, mat_trunk: Material, mat_leaf: Material, swayers: Array[Dictionary], idx: int, snow_capped: bool) -> void:
+	var h_scale := 0.90 + float(idx % 3) * 0.28
 	var trunk := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
 	tm.top_radius = 0.22
@@ -403,6 +544,10 @@ static func _build_stylized_tree(prop: Node3D, mat_trunk: Material, mat_leaf: Ma
 	foliage.position = Vector3(0.0, 2.7 * h_scale, 0.0)
 	prop.add_child(foliage)
 
+	var snow_mat := StandardMaterial3D.new()
+	snow_mat.albedo_color = Color(0.94, 0.98, 1.0)
+	snow_mat.roughness = 0.65
+
 	for tier in range(3):
 		var cone := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -410,7 +555,7 @@ static func _build_stylized_tree(prop: Node3D, mat_trunk: Material, mat_leaf: Ma
 		cm.bottom_radius = (1.65 - float(tier) * 0.36) * h_scale
 		cm.height = (1.7 - float(tier) * 0.2) * h_scale
 		cm.radial_segments = 7
-		cm.material = mat_leaf
+		cm.material = snow_mat if (snow_capped and tier == 2) else mat_leaf
 		cone.mesh = cm
 		cone.position = Vector3(0.0, float(tier) * 1.05 * h_scale, 0.0)
 		foliage.add_child(cone)
@@ -462,14 +607,14 @@ static func _build_windmill(prop: Node3D, mat_body: Material, mat_sail: Material
 static func _build_factory_gear_tower(prop: Node3D, mat_body: Material, mat_metal: Material, mat_glow: Material, rotators: Array[Dictionary], idx: int) -> void:
 	var col := MeshInstance3D.new()
 	var cm := BoxMesh.new()
-	cm.size = Vector3(1.5, 7.5, 1.2)
+	cm.size = Vector3(1.5, 7.8, 1.2)
 	cm.material = mat_body
 	col.mesh = cm
-	col.position = Vector3(0.0, 3.75, 0.0)
+	col.position = Vector3(0.0, 3.9, 0.0)
 	prop.add_child(col)
 
 	var gear := Node3D.new()
-	gear.position = Vector3(0.0, 5.6, 0.75)
+	gear.position = Vector3(0.0, 5.8, 0.75)
 	prop.add_child(gear)
 
 	var ring := MeshInstance3D.new()
@@ -510,14 +655,14 @@ static func _build_pipe_pillar(prop: Node3D, mat_body: Material, mat_accent: Mat
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.55
 	pm.bottom_radius = 0.55
-	pm.height = 8.2
+	pm.height = 8.4
 	pm.radial_segments = 10
 	pm.material = mat_body
 	pipe.mesh = pm
-	pipe.position = Vector3(0.0, 4.1, 0.0)
+	pipe.position = Vector3(0.0, 4.2, 0.0)
 	prop.add_child(pipe)
 
-	for ry in [2.2, 5.4, 7.6]:
+	for ry in [2.2, 5.4, 7.8]:
 		var collar := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.74
@@ -532,23 +677,47 @@ static func _build_pipe_pillar(prop: Node3D, mat_body: Material, mat_accent: Mat
 
 static func _build_crystal_cluster(prop: Node3D, mat_crystal: Material, mat_glow: Material, idx: int) -> void:
 	var angles := [-24.0, 0.0, 22.0]
-	var heights := [3.6, 5.4 + float(idx % 3) * 0.9, 3.1]
+	var heights := [4.0, 6.2 + float(idx % 3) * 1.0, 3.6]
 	for i in range(3):
 		var shard := MeshInstance3D.new()
 		var sm := CylinderMesh.new()
 		sm.top_radius = 0.06
-		sm.bottom_radius = 0.55 if i == 1 else 0.38
+		sm.bottom_radius = 0.58 if i == 1 else 0.40
 		sm.height = heights[i]
 		sm.radial_segments = 6
 		sm.material = mat_glow if i == 1 else mat_crystal
 		shard.mesh = sm
-		shard.position = Vector3((float(i) - 1.0) * 0.75, heights[i] * 0.45, 0.0)
+		shard.position = Vector3((float(i) - 1.0) * 0.78, heights[i] * 0.45, 0.0)
 		shard.rotation_degrees.z = angles[i]
 		prop.add_child(shard)
 
 
+static func _build_obsidian_monolith(prop: Node3D, mat_rock: Material, mat_glow: Material, rotators: Array[Dictionary], idx: int) -> void:
+	var h := 6.6 + float(idx % 3) * 1.4
+	var ob := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.15, h, 0.95)
+	bm.material = mat_rock
+	ob.mesh = bm
+	ob.position = Vector3(0.0, h * 0.5, 0.0)
+	prop.add_child(ob)
+
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.95
+	tm.outer_radius = 1.15
+	tm.rings = 12
+	tm.ring_segments = 6
+	tm.material = mat_glow
+	ring.mesh = tm
+	ring.position = Vector3(0.0, h + 0.9, 0.0)
+	ring.rotation_degrees.x = 68.0
+	prop.add_child(ring)
+	rotators.append({"node": ring, "speed": 0.9 if idx % 2 == 0 else -0.9})
+
+
 static func _build_temple_column(prop: Node3D, mat_stone: Material, mat_moss: Material, idx: int) -> void:
-	var h := 5.2 + float(idx % 3) * 1.5
+	var h := 5.6 + float(idx % 3) * 1.6
 	var col := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.58
@@ -562,7 +731,7 @@ static func _build_temple_column(prop: Node3D, mat_stone: Material, mat_moss: Ma
 
 	var cap := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(1.85, 0.48, 1.55)
+	bm.size = Vector3(1.95, 0.50, 1.55)
 	bm.material = mat_moss if idx % 2 == 0 else mat_stone
 	cap.mesh = bm
 	cap.position = Vector3(0.0, h + 0.15, 0.0)
@@ -570,11 +739,11 @@ static func _build_temple_column(prop: Node3D, mat_stone: Material, mat_moss: Ma
 
 
 static func _build_volcanic_spire(prop: Node3D, mat_rock: Material, mat_glow: Material, idx: int) -> void:
-	var h := 5.8 + float(idx % 3) * 1.6
+	var h := 6.2 + float(idx % 3) * 1.6
 	var spire := MeshInstance3D.new()
 	var sm := CylinderMesh.new()
 	sm.top_radius = 0.18
-	sm.bottom_radius = 1.35
+	sm.bottom_radius = 1.4
 	sm.height = h
 	sm.radial_segments = 6
 	sm.material = mat_rock
@@ -584,11 +753,73 @@ static func _build_volcanic_spire(prop: Node3D, mat_rock: Material, mat_glow: Ma
 
 	var vein := MeshInstance3D.new()
 	var vm := BoxMesh.new()
-	vm.size = Vector3(0.22, h * 0.68, 0.9)
+	vm.size = Vector3(0.26, h * 0.72, 0.9)
 	vm.material = mat_glow
 	vein.mesh = vm
-	vein.position = Vector3(0.0, h * 0.40, 0.32)
+	vein.position = Vector3(0.0, h * 0.42, 0.34)
 	prop.add_child(vein)
+
+
+static func _build_cyber_beacon(prop: Node3D, mat_dark: Material, mat_neon: Material, mat_glow: Material, rotators: Array[Dictionary], idx: int) -> void:
+	var pylon := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.95, 6.8, 0.95)
+	bm.material = mat_dark
+	pylon.mesh = bm
+	pylon.position = Vector3(0.0, 3.4, 0.0)
+	prop.add_child(pylon)
+
+	var strip := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.20, 6.2, 1.05)
+	sm.material = mat_neon
+	strip.mesh = sm
+	strip.position = Vector3(0.0, 3.4, 0.0)
+	prop.add_child(strip)
+
+	var holo := MeshInstance3D.new()
+	var dm := PrismMesh.new()
+	dm.size = Vector3(1.1, 1.4, 1.1)
+	dm.material = mat_glow
+	holo.mesh = dm
+	holo.position = Vector3(0.0, 7.9, 0.0)
+	prop.add_child(holo)
+	rotators.append({"node": holo, "speed": 1.4 if idx % 2 == 0 else -1.4})
+
+
+static func _build_sky_citadel_arch(prop: Node3D, mat_marble: Material, mat_gold: Material, mat_glow: Material, rotators: Array[Dictionary], idx: int) -> void:
+	for sx in [-1.1, 1.1]:
+		var col := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.30
+		cm.bottom_radius = 0.36
+		cm.height = 6.4
+		cm.radial_segments = 10
+		cm.material = mat_marble
+		col.mesh = cm
+		col.position = Vector3(sx, 3.2, 0.0)
+		prop.add_child(col)
+
+	var beam := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(3.1, 0.55, 0.85)
+	bm.material = mat_gold
+	beam.mesh = bm
+	beam.position = Vector3(0.0, 6.5, 0.0)
+	prop.add_child(beam)
+
+	var halo := MeshInstance3D.new()
+	var hm := TorusMesh.new()
+	hm.inner_radius = 0.75
+	hm.outer_radius = 0.92
+	hm.rings = 14
+	hm.ring_segments = 6
+	hm.material = mat_glow
+	halo.mesh = hm
+	halo.position = Vector3(0.0, 7.8, 0.0)
+	halo.rotation_degrees.x = 75.0
+	prop.add_child(halo)
+	rotators.append({"node": halo, "speed": 0.8 if idx % 2 == 0 else -0.8})
 
 
 static func _build_royal_pillar(
@@ -602,10 +833,10 @@ static func _build_royal_pillar(
 ) -> void:
 	var pillar := MeshInstance3D.new()
 	var pm := BoxMesh.new()
-	pm.size = Vector3(1.4, 8.2, 1.2)
+	pm.size = Vector3(1.4, 8.4, 1.2)
 	pm.material = mat_stone
 	pillar.mesh = pm
-	pillar.position = Vector3(0.0, 4.1, 0.0)
+	pillar.position = Vector3(0.0, 4.2, 0.0)
 	prop.add_child(pillar)
 
 	var crown := MeshInstance3D.new()
@@ -613,7 +844,7 @@ static func _build_royal_pillar(
 	cm.size = Vector3(1.85, 0.55, 1.5)
 	cm.material = mat_gold
 	crown.mesh = cm
-	crown.position = Vector3(0.0, 8.2, 0.0)
+	crown.position = Vector3(0.0, 8.4, 0.0)
 	prop.add_child(crown)
 
 	var flame := MeshInstance3D.new()
@@ -622,14 +853,14 @@ static func _build_royal_pillar(
 	fm.height = 0.84
 	fm.material = mat_glow
 	flame.mesh = fm
-	flame.position = Vector3(0.0, 8.9, 0.0)
+	flame.position = Vector3(0.0, 9.1, 0.0)
 	prop.add_child(flame)
 
 	var banner := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.92, 3.4, 0.10)
+	bm.size = Vector3(0.92, 3.6, 0.10)
 	bm.material = mat_banner
 	banner.mesh = bm
-	banner.position = Vector3(0.0, 5.4, 0.68)
+	banner.position = Vector3(0.0, 5.5, 0.68)
 	prop.add_child(banner)
 	swayers.append({"node": banner, "phase": float(idx) * 0.9})
