@@ -74,28 +74,28 @@ const TRAP_QUIPS: Dictionary = {
 const STORY_CHAPTERS: Array[Dictionary] = [
 	{
 		"unlock_level": 1,
-		"title": "Chapter I — The Stitched Courier",
-		"body": "Sewn from scrap burlap and handed a brass paper lantern, you awaken on the workbench of the Architect's Workshop. Every wooden sign smiles with polite instructions—and every single one is a carefully engineered lie."
+		"title": "Chapter I — Enter Trix, Crash-Test Trickster",
+		"body": "Built for durability and armed with a glowing spring-antenna beacon, Trix awakens inside the Architect's Workshop. Every yellow hazard sign offers friendly advice—and every single one is a carefully engineered lie."
 	},
 	{
 		"unlock_level": 3,
 		"title": "Chapter II — Gears of Misdirection",
-		"body": "Beyond the felt meadows and cardboard hills lies the clockwork heart of the workshop. Here, brass belts reverse mid-leap and painted walls lunge out of the diorama backdrop to greet uninvited couriers."
+		"body": "Beyond the felt meadows and cardboard hills lies the Steel Factory and Neon Foundry. Here, brass conveyor belts reverse mid-leap and riveted walls lunge out of Z = -5 to ambush unsuspecting runners."
 	},
 	{
 		"unlock_level": 5,
-		"title": "Chapter III — Upside-Down Ink",
-		"body": "The Architect grew bored of ordinary gravity. In the Crystal Cave and Deep Abyss, velvet ceilings become floors and your own stitched shadow refuses to stay behind."
+		"title": "Chapter III — Upside-Down Echoes",
+		"body": "The Architect grew bored of ordinary gravity. In the Crystal Cave and Deep Abyss, ceilings become floors while your own dark Shadow Mimic trails 1.2 seconds behind every footstep."
 	},
 	{
 		"unlock_level": 7,
 		"title": "Chapter IV — False Sanctuaries",
-		"body": "Even the golden checkpoint flags have been rigged with springs and steel teeth. Above the rising magma of the Lava Core, the only true safety is skepticism."
+		"body": "Even golden checkpoint flags have been rigged with spring-loaded spikes. Above the rising magma of the Lava Core, the only real safety is sharp timing and healthy skepticism."
 	},
 	{
 		"unlock_level": 9,
 		"title": "Chapter V — The Architect's Throne",
-		"body": "Every mechanism in the workshop converges in the Royal Fortress and Throne Room. Even the grand 'VICTORY!' banner hangs by a frayed thread—waiting to drop on anyone who celebrates too soon."
+		"body": "Every mutating contraption converges in the Royal Fortress and Throne Room—and beyond Stage 10, 90 escalating World trials await. Even the grand 'VICTORY!' banner hangs by a frayed thread."
 	},
 ]
 
@@ -752,6 +752,14 @@ func discover_note(note_id: String) -> void:
 
 func is_note_discovered(note_id: String) -> bool:
 	return discovered_notes.has(note_id)
+
+
+func get_valid_discovered_notes_count() -> int:
+	var count := 0
+	for n in ARCHITECT_NOTES:
+		if discovered_notes.has(str(n["id"])):
+			count += 1
+	return clampi(count, 0, ARCHITECT_NOTES.size())
 
 
 func get_best_deaths(level_num: int) -> int:

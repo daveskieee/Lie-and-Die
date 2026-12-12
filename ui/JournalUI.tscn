@@ -31,7 +31,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="BookPanel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(760, 560)
+custom_minimum_size = Vector2(780, 570)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Center/BookPanel"]
@@ -75,8 +75,17 @@ text = "Death Stamps / Stats"
 [node name="Scroll" type="ScrollContainer" parent="Center/BookPanel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="ContentBox" type="VBoxContainer" parent="Center/BookPanel/Margin/VBox/Scroll"]
+[node name="ScrollPad" type="MarginContainer" parent="Center/BookPanel/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 4
+
+[node name="ContentBox" type="VBoxContainer" parent="Center/BookPanel/Margin/VBox/Scroll/ScrollPad"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
