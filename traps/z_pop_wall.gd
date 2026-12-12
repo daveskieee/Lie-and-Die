@@ -1,6 +1,7 @@
 extends Node3D
 
 const CraftMaterials := preload("res://visuals/craft_materials.gd")
+const MeshKit := preload("res://visuals/mesh_kit.gd")
 
 @export var wall_size: Vector3 = Vector3(1.2, 2.6, 2.0)
 @export var start_z: float = -5.0
@@ -37,12 +38,15 @@ func _apply_size() -> void:
 	pshape.size = wall_size + Vector3(0.3, 0.1, 0.3)
 	push_col.shape = pshape
 
-	var wmesh := BoxMesh.new()
-	wmesh.size = wall_size
-	wmesh.material = CraftMaterials.make_metal_material(
+	var mat_body := CraftMaterials.make_metal_material(
 		Color(0.94, 0.20, 0.44), Color(0.90, 0.14, 0.40), 0.55, Vector3(0.8, 0.8, 0.8), 0.72, 0.36
 	)
-	wall_mesh.mesh = wmesh
+	var mat_trim := CraftMaterials.make_stitch_trim_material(Color(0.18, 0.10, 0.16))
+	var mat_rivet := CraftMaterials.make_metal_material(
+		Color(1.0, 0.82, 0.22), Color(1.0, 0.76, 0.14), 0.25, Vector3(0.8, 0.8, 0.8), 0.85, 0.22
+	)
+	wall_mesh.visible = false
+	MeshKit.build_modular_wall_assembly(wall_body, wall_size, mat_body, mat_trim, mat_rivet)
 
 	var smesh := BoxMesh.new()
 	smesh.size = Vector3(wall_size.x, 0.12, 2.2)

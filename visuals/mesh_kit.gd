@@ -1165,3 +1165,99 @@ static func build_vertical_shaft_diorama(
 		hangers.append({"node": piv, "freq": 1.2 + float(tier % 3) * 0.2, "phase": float(tier) * 0.85, "amp": 4.8})
 
 		y += step_y
+
+
+## Builds a handcrafted multi-part LBP 2.5D diorama wall assembly (plinth + rivets,
+## segmented panelled middle body with non-stretched proportions, and cornice cap).
+## Purely visual; never alters the parent StaticBody3D's exact CollisionShape3D.
+static func build_modular_wall_assembly(
+	parent: Node3D,
+	sz: Vector3,
+	mat_body: Material,
+	mat_trim: Material,
+	mat_accent: Material
+) -> Node3D:
+	var old := parent.get_node_or_null("ModularWall")
+	if old != null:
+		old.queue_free()
+
+	var wall := Node3D.new()
+	wall.name = "ModularWall"
+	parent.add_child(wall)
+
+	var base_h := minf(0.34, sz.y * 0.22)
+	var cap_h := minf(0.28, sz.y * 0.18)
+	var mid_h := maxf(0.20, sz.y - base_h - cap_h)
+	var bottom_y := -sz.y * 0.5
+	var top_y := sz.y * 0.5
+
+	# 1. Anchored base footing / plinth + brass corner rivets
+	var plinth := MeshInstance3D.new()
+	plinth.mesh = make_beveled_box_mesh(Vector3(sz.x + 0.14, base_h, sz.z + 0.12), 0.06)
+	plinth.material_override = mat_trim
+	plinth.position = Vector3(0.0, bottom_y + base_h * 0.5, 0.0)
+	wall.add_child(plinth)
+
+	for rx in [-sz.x * 0.36, sz.x * 0.36]:
+		var bolt := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.06
+		bm.bottom_radius = 0.06
+		bm.height = 0.08
+		bm.radial_segments = 8
+		bm.material = mat_accent
+		bolt.mesh = bm
+		bolt.rotation_degrees.x = 90.0
+		bolt.position = Vector3(rx, bottom_y + base_h * 0.5, sz.z * 0.5 + 0.06)
+		wall.add_child(bolt)
+
+	# 2. Segmented / panelled middle body (consistent ~1.5-unit segments so UVs never stretch!)
+	var seg_count := clampi(int(round(mid_h / 1.55)), 1, 10)
+	var seg_h := mid_h / float(seg_count)
+	var start_mid_y := bottom_y + base_h
+
+	for si in range(seg_count):
+		var cy := start_mid_y + (float(si) + 0.5) * seg_h
+		var panel := MeshInstance3D.new()
+		panel.mesh = make_beveled_box_mesh(Vector3(sz.x, maxf(0.14, seg_h - 0.06), sz.z), 0.06)
+		panel.material_override = mat_body
+		panel.position = Vector3(0.0, cy, 0.0)
+		wall.add_child(panel)
+
+		# Horizontal seam/trim divider between segments
+		if si < seg_count - 1:
+			var seam_y := start_mid_y + float(si + 1) * seg_h
+			var seam := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(sz.x + 0.06, 0.08, sz.z + 0.06)
+			sm.material = mat_trim
+			seam.mesh = sm
+			seam.position = Vector3(0.0, seam_y, 0.0)
+			wall.add_child(seam)
+
+	# Vertical front silhouette framing stiles for crisp Z = 0 edge readability
+	if sz.x >= 0.7:
+		for sx in [-sz.x * 0.5 + 0.06, sz.x * 0.5 - 0.06]:
+			var stile := MeshInstance3D.new()
+			var stm := BoxMesh.new()
+			stm.size = Vector3(0.09, mid_h, 0.08)
+			stm.material = mat_trim
+			stile.mesh = stm
+			stile.position = Vector3(sx, start_mid_y + mid_h * 0.5, sz.z * 0.5 + 0.02)
+			wall.add_child(stile)
+
+	# 3. Distinct finished top cap / cornice trim + brass accent lip
+	var cap := MeshInstance3D.new()
+	cap.mesh = make_beveled_box_mesh(Vector3(sz.x + 0.18, cap_h, sz.z + 0.16), 0.07)
+	cap.material_override = mat_trim
+	cap.position = Vector3(0.0, top_y - cap_h * 0.5, 0.0)
+	wall.add_child(cap)
+
+	var lip := MeshInstance3D.new()
+	var lm := BoxMesh.new()
+	lm.size = Vector3(sz.x + 0.10, 0.07, 0.08)
+	lm.material = mat_accent
+	lip.mesh = lm
+	lip.position = Vector3(0.0, top_y - cap_h - 0.02, sz.z * 0.5 + 0.05)
+	wall.add_child(lip)
+	return wall

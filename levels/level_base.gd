@@ -553,26 +553,33 @@ func _upgrade_platforms(pal: Dictionary) -> void:
 
 		if main_mesh != null and main_mesh.mesh is BoxMesh:
 			var sz := (main_mesh.mesh as BoxMesh).size
-			main_mesh.mesh = MeshKit.make_beveled_box_mesh(sz, 0.14)
-			main_mesh.material_override = mat_biome
+			var is_vertical_wall := (sz.y >= 2.0 and sz.y >= sz.x * 0.75)
+			if is_vertical_wall:
+				main_mesh.visible = false
+				if top_trim != null:
+					top_trim.visible = false
+				MeshKit.build_modular_wall_assembly(plat, sz, mat_biome, mat_trim, mat_accent)
+			else:
+				main_mesh.mesh = MeshKit.make_beveled_box_mesh(sz, 0.14)
+				main_mesh.material_override = mat_biome
 
-			if top_trim != null and top_trim.mesh is BoxMesh:
-				var tsz := (top_trim.mesh as BoxMesh).size
-				top_trim.mesh = MeshKit.make_beveled_box_mesh(tsz, 0.08)
-				top_trim.material_override = mat_biome
+				if top_trim != null and top_trim.mesh is BoxMesh:
+					var tsz := (top_trim.mesh as BoxMesh).size
+					top_trim.mesh = MeshKit.make_beveled_box_mesh(tsz, 0.08)
+					top_trim.material_override = mat_biome
 
-			# Crisp beveled underside structural support (rock/truss/icicles)
-			MeshKit.add_platform_underside(plat, sz, mat_under, mat_accent, world_theme)
+				# Crisp beveled underside structural support (rock/truss/icicles)
+				MeshKit.add_platform_underside(plat, sz, mat_under, mat_accent, world_theme)
 
-			# Subtle dark bevel lip along front edge for depth readability
-			var front_strip := MeshInstance3D.new()
-			front_strip.name = "StitchedEdgeTrim"
-			var strip_box := BoxMesh.new()
-			strip_box.size = Vector3(sz.x + 0.04, 0.10, 0.08)
-			strip_box.material = mat_trim
-			front_strip.mesh = strip_box
-			front_strip.position = Vector3(0.0, sz.y * 0.5 - 0.19, sz.z * 0.5 + 0.03)
-			plat.add_child(front_strip)
+				# Subtle dark bevel lip along front edge for depth readability
+				var front_strip := MeshInstance3D.new()
+				front_strip.name = "StitchedEdgeTrim"
+				var strip_box := BoxMesh.new()
+				strip_box.size = Vector3(sz.x + 0.04, 0.10, 0.08)
+				strip_box.material = mat_trim
+				front_strip.mesh = strip_box
+				front_strip.position = Vector3(0.0, sz.y * 0.5 - 0.19, sz.z * 0.5 + 0.03)
+				plat.add_child(front_strip)
 		else:
 			if main_mesh != null:
 				main_mesh.material_override = mat_biome
