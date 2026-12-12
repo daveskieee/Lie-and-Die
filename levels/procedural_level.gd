@@ -704,7 +704,9 @@ func _build_gravity_inversion(geo: Node3D, traps: Node3D, _rng: RandomNumberGene
 		else:
 			var inv_c := SCENE_COIN_TRAIL.instantiate()
 			inv_c.inverted = true
-			inv_c.position = Vector3(cur_x + gw * 0.5, 6.6, 0.0)
+			inv_c.set("pattern", 1) # HORIZONTAL_LINE along flat ceiling
+			inv_c.set("spacing", 1.3)
+			inv_c.position = Vector3(cur_x + gw * 0.5, 7.6, 0.0)
 			traps.add_child(inv_c)
 
 		cur_x += gw + 1.2
@@ -1069,7 +1071,11 @@ func _spawn_on_plat_hazard(traps: Node3D, x: float, y: float, seed_idx: int, rng
 			traps.add_child(sp)
 		3:
 			var ct := SCENE_COIN_TRAIL.instantiate()
-			ct.position = Vector3(x, y + 1.5, 0.0)
+			var pat: int = 1 if (rng.randi() % 2 == 0) else 3 # HORIZONTAL_LINE or DIAMOND_CLUSTER on flat ground
+			ct.set("pattern", pat)
+			ct.set("trigger_mode", rng.randi() % 2)
+			ct.set("spacing", 1.25)
+			ct.position = Vector3(x, y + (1.15 if pat == 1 else 2.15), 0.0)
 			traps.add_child(ct)
 		4:
 			var fcp := SCENE_FAKE_CP.instantiate()
@@ -1111,11 +1117,11 @@ func _add_invisible_slab(x1: float, x2: float, y_top: float) -> void:
 	add_child(glass)
 
 
-func _spawn_coin_arc(parent: Node3D, center_x: float, base_y: float, count: int) -> void:
+func _spawn_coin_arc(parent: Node3D, center_x: float, base_y: float, count: int, curved: bool = false) -> void:
 	for i in range(count):
 		var c := RealCoinScene.instantiate()
 		var off := (float(i) - float(count - 1) * 0.5) * 1.35
-		var arc_y := cos((float(i) / maxf(1.0, float(count - 1)) - 0.5) * PI) * 0.75
+		var arc_y := cos((float(i) / maxf(1.0, float(count - 1)) - 0.5) * PI) * 0.75 if curved else 0.0
 		c.position = Vector3(center_x + off, base_y + arc_y, 0.0)
 		parent.add_child(c)
 

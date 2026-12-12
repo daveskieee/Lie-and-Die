@@ -773,7 +773,7 @@ func _spawn_real_loot() -> void:
 
 	plat_infos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
 
-	# 1. Spawn safe curved collectible jump arcs over real gaps between consecutive platforms (up to 2 per stage)
+	# 1. Spawn safe curved collectible jump arcs ONLY over true open jump gaps (no bridge/conveyor spanning gap)
 	var gap_arcs_spawned := 0
 	for pi in range(plat_infos.size() - 1):
 		if gap_arcs_spawned >= 2:
@@ -784,10 +784,12 @@ func _spawn_real_loot() -> void:
 		var gap_end: float = float(p2["left"])
 		var gap_w := gap_end - gap_start
 		var dy := absf(float(p2["top_y"]) - float(p1["top_y"]))
-		if gap_w >= 2.2 and gap_w <= 8.5 and dy <= 3.6:
+		if gap_w >= 2.4 and gap_w <= 8.5 and dy <= 3.6:
 			var mid_x := (gap_start + gap_end) * 0.5
 			var base_y := maxf(float(p1["top_y"]), float(p2["top_y"])) + 0.85
-			if _is_spot_clear_of_traps(mid_x, base_y, 2.4, 2.2) and not _has_overhead_platform(mid_x, base_y, 3.0):
+			if _is_gap_bridged(gap_start, gap_end, base_y):
+				continue
+			if _is_spot_clear_of_traps(mid_x, base_y, gap_w * 0.5 + 0.8, 2.6) and not _has_overhead_platform(mid_x, base_y, 3.0):
 				var peak_h := clampf(gap_w * 0.28, 1.15, 2.05)
 				for k in range(5):
 					var t := float(k) / 4.0
@@ -1028,6 +1030,54 @@ func _point_overlaps_any(gx: float, gy: float, boxes: Array[AABB], mx: float, my
 	return false
 
 
+func _is_gap_bridged(gap_start: float, gap_end: float, ref_y: float) -> bool:
+	var traps_root := get_node_or_null("Traps")
+	if traps_root == null:
+		return false
+	for t in traps_root.get_children():
+		if not (t is Node3D):
+			continue
+		var sc: Script = t.get_script()
+		var sf := sc.resource_path.get_file() if sc != null else ""
+		if sf in ["shy_bridge.gd", "reverse_conveyor.gd", "moving_platform.gd", "crumble_platform.gd", "elastic_gap.gd"]:
+			var tx := (t as Node3D).global_position.x
+			var ty := (t as Node3D).global_position.y
+			if tx >= gap_start - 2.0 and tx <= gap_end + 2.0 and absf(ty - ref_y) < 3.5:
+				return true
+	return false
+
+
+func _collect_near_z0_prop_mesh_aabbs() -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	for cname in ["LivingWorkshop", "Scenery", "Traps"]:
+		var root_c := get_node_or_null(cname)
+		if root_c == null:
+			continue
+		for mi_node in root_c.find_children("*", "MeshInstance3D", true, false):
+			var mi := mi_node as MeshInstance3D
+			if not mi.visible or mi.mesh == null or mi.is_queued_for_deletion():
+				continue
+			# Skip RealCoin / CoinTrailTrap / ArchitectNote / Shadow meshes
+			var anc: Node = mi.get_parent()
+			var skip := false
+			while anc != null and anc != root_c:
+				var sc: Script = anc.get_script()
+				if sc != null:
+					var sf := sc.resource_path.get_file()
+					if sf in ["real_coin.gd", "coin_trail_trap.gd", "architect_note.gd", "secret_stash.gd", "gravity_zone.gd"]:
+						skip = true
+						break
+				anc = anc.get_parent()
+			if skip:
+				continue
+			if absf(mi.global_position.z) >= 1.2:
+				continue
+			var wa := mi.global_transform * mi.mesh.get_aabb()
+			if wa.position.z <= 0.8 and wa.end.z >= -0.8:
+				boxes.append(wa)
+	return boxes
+
+
 func _sanitize_all_coin_positions() -> void:
 	if not is_inside_tree():
 		return
@@ -1043,8 +1093,10 @@ func _sanitize_all_coin_positions() -> void:
 				t.call("enforce_clear_air", solid_aabbs)
 
 	var hazard_aabbs := _collect_hazard_and_block_aabbs()
+	var prop_mesh_aabbs := _collect_near_z0_prop_mesh_aabbs()
+	var kept_coin_positions: Array[Vector2] = []
 
-	# 2. Sanitize every standalone RealCoin against solid geometry, solid trap blocks, & active lethal hazards
+	# 2. Sanitize every standalone RealCoin against solid geometry, trap blocks, hazards, Z-near-0 meshes, & other coins
 	for container_name in ["RealLoot", "Traps"]:
 		var container := get_node_or_null(container_name)
 		if container == null:
@@ -1065,8 +1117,10 @@ func _sanitize_all_coin_positions() -> void:
 					if hbox.position.z > 0.6 or hbox.end.z < -0.6:
 						continue
 					if gx >= hbox.position.x - mx and gx <= hbox.end.x + mx and gy >= hbox.position.y - my and gy <= hbox.end.y + my:
-						# Lift into fair risk-reward jump space (~0.62 units clear above the trap/spike)
 						gy = hbox.end.y + my + 0.14
+				for pbox in prop_mesh_aabbs:
+					if gx >= pbox.position.x - mx and gx <= pbox.end.x + mx and gy >= pbox.position.y - my and gy <= pbox.end.y + my:
+						gy = pbox.end.y + my + 0.14
 				for box in solid_aabbs:
 					if box.position.z > 0.6 or box.end.z < -0.6:
 						continue
@@ -1077,8 +1131,15 @@ func _sanitize_all_coin_positions() -> void:
 								gy = box.end.y + my + 0.08
 							else:
 								gy = box.position.y - my - 0.08
-			# If a coin is wedged in a tight pinch between a lethal hazard and an overhead ceiling, remove it cleanly
-			if _point_overlaps_any(gx, gy, solid_aabbs, 0.36, 0.36) or _point_overlaps_any(gx, gy, hazard_aabbs, 0.36, 0.36):
+
+			var too_close := false
+			var p2 := Vector2(gx, gy)
+			for kp in kept_coin_positions:
+				if p2.distance_to(kp) < 0.72:
+					too_close = true
+					break
+			if too_close or _point_overlaps_any(gx, gy, solid_aabbs, 0.36, 0.36) or _point_overlaps_any(gx, gy, hazard_aabbs, 0.36, 0.36) or _point_overlaps_any(gx, gy, prop_mesh_aabbs, 0.36, 0.36):
 				coin.queue_free()
 			else:
 				coin.global_position = Vector3(gx, gy, 0.0)
+				kept_coin_positions.append(p2)
