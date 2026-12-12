@@ -287,6 +287,7 @@ func _ready() -> void:
 	_apply_diorama_presentation()
 	_link_fake_and_real_goals()
 	_spawn_secret_stash()
+	call_deferred("_deduplicate_overlapping_blocks")
 	call_deferred("_sanitize_all_coin_positions")
 	GameManager.graphics_changed.connect(_apply_live_graphics)
 	_apply_live_graphics()
@@ -817,7 +818,7 @@ func _spawn_real_loot() -> void:
 					c.position = Vector3(px + 1.6 + float(k) * 1.25, top_y + 1.10, 0.0)
 					loot_root.add_child(c)
 			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 4.8, 5.2)
-			if not is_nan(pb_x) and prize_blocks_spawned < 2 and absf(pb_x - last_prize_x) >= 16.0:
+			if not is_nan(pb_x) and prize_blocks_spawned < 2 and absf(pb_x - last_prize_x) >= 16.0 and _is_spot_clear_of_traps(pb_x, top_y + 3.5, 4.5, 3.0):
 				var pb := RealPrizeBlockScene.instantiate()
 				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
@@ -845,7 +846,7 @@ func _spawn_real_loot() -> void:
 					loot_root.add_child(c)
 		elif prize_blocks_spawned < 2:
 			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 5.2, 5.2)
-			if not is_nan(pb_x) and absf(pb_x - last_prize_x) >= 16.0:
+			if not is_nan(pb_x) and absf(pb_x - last_prize_x) >= 16.0 and _is_spot_clear_of_traps(pb_x, top_y + 3.5, 4.5, 3.0):
 				var pb := RealPrizeBlockScene.instantiate()
 				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
@@ -853,6 +854,50 @@ func _spawn_real_loot() -> void:
 				last_prize_x = pb_x
 
 	_declutter_background_columns()
+
+
+func _deduplicate_overlapping_blocks() -> void:
+	if not is_inside_tree():
+		return
+	var kept_blocks: Array[Node3D] = []
+	var kept_traps: Array[Node3D] = []
+	# Check Traps first so handcrafted scene traps always take priority over procedural loot!
+	for cname in ["Traps", "RealLoot"]:
+		var cont := get_node_or_null(cname)
+		if cont == null:
+			continue
+		for child in cont.get_children():
+			if not (child is Node3D) or child.is_queued_for_deletion():
+				continue
+			var n3 := child as Node3D
+			var sc: Script = n3.get_script()
+			var sfile := sc.resource_path.get_file() if sc != null else ""
+			if sfile == "real_coin.gd":
+				continue
+			var pos2 := Vector2(n3.global_position.x, n3.global_position.y)
+			var is_q_block := (sfile == "copycat_block.gd" or sfile == "real_prize_block.gd" or sfile == "jump_toggle_block.gd")
+			if is_q_block:
+				var overlap := false
+				for kb in kept_blocks:
+					if pos2.distance_to(Vector2(kb.global_position.x, kb.global_position.y)) < 1.65:
+						overlap = true
+						break
+				if overlap:
+					n3.queue_free()
+					continue
+				kept_blocks.append(n3)
+			else:
+				var dup := false
+				for kt in kept_traps:
+					var ksc: Script = kt.get_script()
+					var kfile := ksc.resource_path.get_file() if ksc != null else ""
+					if kfile == sfile and pos2.distance_to(Vector2(kt.global_position.x, kt.global_position.y)) < 0.65:
+						dup = true
+						break
+				if dup:
+					n3.queue_free()
+					continue
+				kept_traps.append(n3)
 
 
 func _declutter_background_columns() -> void:
