@@ -15,6 +15,9 @@ func _ready() -> void:
 	layer = 25
 	banner.visible = false
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.custom_minimum_size = Vector2(380.0, 0.0)
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	banner.add_theme_stylebox_override("panel", ParchmentTheme.make_parchment_panel(Color(0.08, 0.10, 0.15, 0.96), ParchmentTheme.WAX_GOLD, 8, 2))
 
 

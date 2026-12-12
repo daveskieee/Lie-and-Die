@@ -118,19 +118,21 @@ theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 12
 
 [node name="TauntLabel" type="Label" parent="TauntPanel/Margin"]
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.86, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 text = "You really trusted that sign?"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="NoteToast" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -410.0
+offset_left = -398.0
 offset_top = 68.0
 offset_right = -18.0
 offset_bottom = 114.0
@@ -144,12 +146,14 @@ theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 8
 
 [node name="NoteToastLabel" type="Label" parent="NoteToast/Margin"]
+custom_minimum_size = Vector2(344, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.28, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Field Guide Updated: Helpful Coin Arc"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="FakeVictoryOverlay" type="PanelContainer" parent="."]
 visible = false

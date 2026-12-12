@@ -790,9 +790,11 @@ func _spawn_real_loot() -> void:
 					loot_root.add_child(c)
 				gap_arcs_spawned += 1
 
-	# 2. Grounded horizontal coin lines & real '?' prize blocks on flat walkable surfaces
+	# 2. Grounded horizontal coin lines & well-spaced '?' prize blocks on flat walkable surfaces
 	var traps_root := get_node_or_null("Traps")
 	var spawned_varied_trap := false
+	var prize_blocks_spawned := 0
+	var last_prize_x := -999.0
 	for plat_idx in range(plat_infos.size()):
 		var pi_d: Dictionary = plat_infos[plat_idx]
 		var px: float = float(pi_d["x"])
@@ -802,22 +804,28 @@ func _spawn_real_loot() -> void:
 			continue
 
 		if plat_idx == 0:
-			# Friendly grounded horizontal welcome line near start
+			# Friendly grounded 3-coin horizontal welcome line only if all 3 spots are cleanly clear
+			var line_ok := true
 			for k in range(3):
 				var cx: float = px + 1.6 + float(k) * 1.25
-				if cx > px - pw * 0.5 + 1.0 and cx < px + pw * 0.5 - 1.0:
-					if _is_spot_clear_of_traps(cx, top_y, 2.0, 2.4) and not _has_overhead_platform(cx, top_y, 2.2):
-						var c := RealCoinScene.instantiate()
-						c.position = Vector3(cx, top_y + 1.10, 0.0)
-						loot_root.add_child(c)
-			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 3.8, 5.2)
-			if not is_nan(pb_x):
+				if cx <= px - pw * 0.5 + 1.0 or cx >= px + pw * 0.5 - 1.0 or not _is_spot_clear_of_traps(cx, top_y, 2.2, 2.4) or _has_overhead_platform(cx, top_y, 2.2):
+					line_ok = false
+					break
+			if line_ok:
+				for k in range(3):
+					var c := RealCoinScene.instantiate()
+					c.position = Vector3(px + 1.6 + float(k) * 1.25, top_y + 1.10, 0.0)
+					loot_root.add_child(c)
+			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 4.8, 5.2)
+			if not is_nan(pb_x) and prize_blocks_spawned < 2 and absf(pb_x - last_prize_x) >= 16.0:
 				var pb := RealPrizeBlockScene.instantiate()
 				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
+				prize_blocks_spawned += 1
+				last_prize_x = pb_x
 		elif level_number <= 10 and not spawned_varied_trap and plat_idx >= 1 and traps_root != null and pw >= 8.0:
 			# Ensure Levels 2-8 also feature geometry-matched non-curved CoinTrailTraps (Line / Vertical / Diamond)
-			var tx := _find_clear_x_on_platform(px, pw, top_y, 4.2, 3.6)
+			var tx := _find_clear_x_on_platform(px, pw, top_y, 4.5, 3.6)
 			if not is_nan(tx) and not _has_overhead_platform(tx, top_y, 3.6):
 				var ct := CoinTrailTrapScene.instantiate()
 				var pat_idx: int = [1, 3, 2][(level_number + plat_idx) % 3] # 1=HORIZONTAL_LINE, 3=DIAMOND_CLUSTER, 2=VERTICAL_LINE
@@ -829,18 +837,52 @@ func _spawn_real_loot() -> void:
 				traps_root.add_child(ct)
 				spawned_varied_trap = true
 		elif plat_idx % 2 == 1:
-			var c_x := _find_clear_x_on_platform(px, pw, top_y, 3.2, 2.4)
+			var c_x := _find_clear_x_on_platform(px, pw, top_y, 3.6, 2.4)
 			if not is_nan(c_x):
 				for k in range(3):
 					var c := RealCoinScene.instantiate()
 					c.position = Vector3(c_x - 1.2 + float(k) * 1.2, top_y + 1.10, 0.0)
 					loot_root.add_child(c)
-		else:
-			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 4.0, 5.2)
-			if not is_nan(pb_x):
+		elif prize_blocks_spawned < 2:
+			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 5.2, 5.2)
+			if not is_nan(pb_x) and absf(pb_x - last_prize_x) >= 16.0:
 				var pb := RealPrizeBlockScene.instantiate()
 				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
+				prize_blocks_spawned += 1
+				last_prize_x = pb_x
+
+	_declutter_background_columns()
+
+
+func _declutter_background_columns() -> void:
+	# Nudge any BiomeProps background column that lines up directly behind key '?' blocks, spawn, or goals
+	var props_root := get_node_or_null("LivingWorkshop/BiomeProps")
+	if props_root == null:
+		return
+	var focal_xs: Array[float] = []
+	if player != null:
+		focal_xs.append(player.global_position.x)
+	for container_name in ["RealLoot", "Traps"]:
+		var cont := get_node_or_null(container_name)
+		if cont == null:
+			continue
+		for node in cont.get_children():
+			if not (node is Node3D):
+				continue
+			var sc: Script = node.get_script()
+			var sp := sc.resource_path if sc != null else ""
+			if sp.ends_with("copycat_block.gd") or sp.ends_with("real_prize_block.gd") or sp.ends_with("real_goal.gd") or sp.ends_with("fake_goal.gd"):
+				focal_xs.append((node as Node3D).global_position.x)
+
+	for prop in props_root.get_children():
+		if not (prop is Node3D):
+			continue
+		var p3 := prop as Node3D
+		for fx in focal_xs:
+			if absf(p3.position.x - fx) < 2.6:
+				p3.position.x += 3.4 if p3.position.x >= fx else -3.4
+				break
 
 
 func _spawn_secret_stash() -> void:

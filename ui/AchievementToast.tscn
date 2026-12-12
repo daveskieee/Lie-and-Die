@@ -11,7 +11,7 @@ visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -430.0
+offset_left = -398.0
 offset_top = 66.0
 offset_right = -18.0
 offset_bottom = 136.0
@@ -32,15 +32,19 @@ mouse_filter = 2
 theme_override_constants/separation = 3
 
 [node name="TitleLabel" type="Label" parent="Banner/Margin/VBox"]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.20, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "ACHIEVEMENT UNLOCKED"
+autowrap_mode = 3
 
 [node name="RewardLabel" type="Label" parent="Banner/Margin/VBox"]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.32, 1, 0.56, 1)
 theme_override_font_sizes/font_size = 13
 text = "REWARD: +25 Coins"
+autowrap_mode = 3

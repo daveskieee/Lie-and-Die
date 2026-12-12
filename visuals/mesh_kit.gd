@@ -646,7 +646,7 @@ static func spawn_biome_props(
 	parent.add_child(root)
 
 	var is_mobile := OS.has_feature("mobile")
-	var step := 11.5 if is_mobile else 8.5
+	var step := 13.5 if is_mobile else 11.5
 	var x := -8.0
 	var idx := 0
 
@@ -662,7 +662,7 @@ static func spawn_biome_props(
 	while x <= maxf(95.0, max_x + 12.0):
 		idx += 1
 		var prop := Node3D.new()
-		prop.position = Vector3(x, -1.8, -5.2 - float(idx % 3) * 0.9)
+		prop.position = Vector3(x, -1.8, -6.6 - float(idx % 3) * 1.1)
 
 		match world_theme:
 			1: # Sunlit Meadow: Pine trees & rotating windmills
