@@ -7,6 +7,7 @@ const DioramaKit := preload("res://visuals/diorama_kit.gd")
 const ArchitectNoteScene := preload("res://traps/architect_note.tscn")
 const RealCoinScene := preload("res://traps/real_coin.tscn")
 const RealPrizeBlockScene := preload("res://traps/real_prize_block.tscn")
+const CoinTrailTrapScene := preload("res://traps/coin_trail_trap.tscn")
 const SecretStashScript := preload("res://traps/secret_stash.gd")
 
 @export var level_number: int = 1
@@ -728,7 +729,10 @@ func _find_clear_x_on_platform(plat_x: float, plat_w: float, top_y: float, min_d
 
 
 func _spawn_real_loot() -> void:
-	# Spawn genuine collectible coins & real '?' prize blocks with guaranteed 2D + overhead clearance!
+	# Spawn geometry-matched loot across every level:
+	# 1) Genuine safe curved coin arcs ONLY over real jump gaps
+	# 2) Grounded horizontal coin lines & prize blocks on flat walkways
+	# 3) Varied multi-pattern CoinTrailTraps (HORIZONTAL_LINE, VERTICAL_LINE, DIAMOND_CLUSTER) on Levels 1-10
 	var geo := get_node_or_null("Geometry")
 	if geo == null:
 		return
@@ -736,7 +740,7 @@ func _spawn_real_loot() -> void:
 	loot_root.name = "RealLoot"
 	add_child(loot_root)
 
-	var plat_idx := 0
+	var plat_infos: Array[Dictionary] = []
 	for child in geo.get_children():
 		if not (child is StaticBody3D):
 			continue
@@ -745,41 +749,98 @@ func _spawn_real_loot() -> void:
 		if main_mesh == null or main_mesh.mesh == null:
 			continue
 		var sz := main_mesh.mesh.get_aabb().size
-		if sz.x < 6.0:
+		if sz.x < 3.0:
 			continue
-		# Skip ceiling platforms in Level 5 / Level 9 / World 3
 		if plat.position.y > 7.5 and level_number <= 10:
 			continue
+		plat_infos.append({
+			"x": plat.position.x,
+			"y": plat.position.y,
+			"w": sz.x,
+			"h": sz.y,
+			"left": plat.position.x - sz.x * 0.5,
+			"right": plat.position.x + sz.x * 0.5,
+			"top_y": plat.position.y + sz.y * 0.5,
+		})
 
-		var top_y: float = plat.position.y + sz.y * 0.5
+	plat_infos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
+
+	# 1. Spawn safe curved collectible jump arcs over real gaps between consecutive platforms (up to 2 per stage)
+	var gap_arcs_spawned := 0
+	for pi in range(plat_infos.size() - 1):
+		if gap_arcs_spawned >= 2:
+			break
+		var p1: Dictionary = plat_infos[pi]
+		var p2: Dictionary = plat_infos[pi + 1]
+		var gap_start: float = float(p1["right"])
+		var gap_end: float = float(p2["left"])
+		var gap_w := gap_end - gap_start
+		var dy := absf(float(p2["top_y"]) - float(p1["top_y"]))
+		if gap_w >= 2.2 and gap_w <= 8.5 and dy <= 3.6:
+			var mid_x := (gap_start + gap_end) * 0.5
+			var base_y := maxf(float(p1["top_y"]), float(p2["top_y"])) + 0.85
+			if _is_spot_clear_of_traps(mid_x, base_y, 2.4, 2.2) and not _has_overhead_platform(mid_x, base_y, 3.0):
+				var peak_h := clampf(gap_w * 0.28, 1.15, 2.05)
+				for k in range(5):
+					var t := float(k) / 4.0
+					var cx := lerpf(gap_start + 0.35, gap_end - 0.35, t)
+					var cy := lerpf(float(p1["top_y"]) + 0.9, float(p2["top_y"]) + 0.9, t) + sin(t * PI) * peak_h
+					var c := RealCoinScene.instantiate()
+					c.position = Vector3(cx, cy, 0.0)
+					loot_root.add_child(c)
+				gap_arcs_spawned += 1
+
+	# 2. Grounded horizontal coin lines & real '?' prize blocks on flat walkable surfaces
+	var traps_root := get_node_or_null("Traps")
+	var spawned_varied_trap := false
+	for plat_idx in range(plat_infos.size()):
+		var pi_d: Dictionary = plat_infos[plat_idx]
+		var px: float = float(pi_d["x"])
+		var pw: float = float(pi_d["w"])
+		var top_y: float = float(pi_d["top_y"])
+		if pw < 5.5:
+			continue
+
 		if plat_idx == 0:
-			# Friendly 2-coin welcome row near the start (away from spawn x=0 and sign x=3.2)
-			for k in range(2):
-				var cx: float = plat.position.x + 1.8 + float(k) * 1.35
-				if cx > plat.position.x - sz.x * 0.5 + 1.0 and cx < plat.position.x + sz.x * 0.5 - 1.0:
-					if _is_spot_clear_of_traps(cx, top_y, 2.2, 2.8) and not _has_overhead_platform(cx, top_y, 2.4):
+			# Friendly grounded horizontal welcome line near start
+			for k in range(3):
+				var cx: float = px + 1.6 + float(k) * 1.25
+				if cx > px - pw * 0.5 + 1.0 and cx < px + pw * 0.5 - 1.0:
+					if _is_spot_clear_of_traps(cx, top_y, 2.0, 2.4) and not _has_overhead_platform(cx, top_y, 2.2):
 						var c := RealCoinScene.instantiate()
-						c.position = Vector3(cx, top_y + 1.15, 0.0)
+						c.position = Vector3(cx, top_y + 1.10, 0.0)
 						loot_root.add_child(c)
-			var pb_x := _find_clear_x_on_platform(plat.position.x, sz.x, top_y, 3.8, 5.2)
+			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 3.8, 5.2)
 			if not is_nan(pb_x):
 				var pb := RealPrizeBlockScene.instantiate()
 				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
+		elif level_number <= 10 and not spawned_varied_trap and plat_idx >= 1 and traps_root != null and pw >= 8.0:
+			# Ensure Levels 2-8 also feature geometry-matched non-curved CoinTrailTraps (Line / Vertical / Diamond)
+			var tx := _find_clear_x_on_platform(px, pw, top_y, 4.2, 3.6)
+			if not is_nan(tx) and not _has_overhead_platform(tx, top_y, 3.6):
+				var ct := CoinTrailTrapScene.instantiate()
+				var pat_idx: int = [1, 3, 2][(level_number + plat_idx) % 3] # 1=HORIZONTAL_LINE, 3=DIAMOND_CLUSTER, 2=VERTICAL_LINE
+				ct.set("pattern", pat_idx)
+				ct.set("trigger_mode", 1 if (level_number % 2 == 0) else 0) # Mix FIRST_COIN & LAST_COIN
+				ct.set("spacing", 1.25)
+				var y_off := 1.15 if pat_idx == 1 else (2.15 if pat_idx == 3 else 1.20)
+				ct.position = Vector3(tx, top_y + y_off, 0.0)
+				traps_root.add_child(ct)
+				spawned_varied_trap = true
 		elif plat_idx % 2 == 1:
-			var c_x := _find_clear_x_on_platform(plat.position.x, sz.x, top_y, 3.0, 2.6)
+			var c_x := _find_clear_x_on_platform(px, pw, top_y, 3.2, 2.4)
 			if not is_nan(c_x):
-				for k in range(2):
+				for k in range(3):
 					var c := RealCoinScene.instantiate()
-					c.position = Vector3(c_x - 0.7 + float(k) * 1.4, top_y + 1.2, 0.0)
+					c.position = Vector3(c_x - 1.2 + float(k) * 1.2, top_y + 1.10, 0.0)
 					loot_root.add_child(c)
 		else:
-			var pb_x := _find_clear_x_on_platform(plat.position.x, sz.x, top_y, 4.0, 5.2)
+			var pb_x := _find_clear_x_on_platform(px, pw, top_y, 4.0, 5.2)
 			if not is_nan(pb_x):
 				var pb := RealPrizeBlockScene.instantiate()
 				pb.position = Vector3(pb_x, top_y + 3.5, 0.0)
 				loot_root.add_child(pb)
-		plat_idx += 1
 
 
 func _spawn_secret_stash() -> void:

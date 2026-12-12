@@ -202,7 +202,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
 mesh = SubResource("TopMesh_Mid1")
 
 [node name="CoinTrail1" parent="Traps" instance=ExtResource("ext_5")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 2.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 2.05, 0)
+pattern = 1
+trigger_mode = 0
+spacing = 1.35
 
 [node name="ShyBridge1" parent="Traps" instance=ExtResource("ext_6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 1.18, 0)
@@ -242,7 +245,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
 mesh = SubResource("TopMesh_Step")
 
 [node name="CoinTrail2" parent="Traps" instance=ExtResource("ext_5")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.5, 2.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.5, 2.65, 0)
+pattern = 3
+trigger_mode = 1
+spacing = 1.25
 
 [node name="End" type="StaticBody3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.5, 2.1, 0)

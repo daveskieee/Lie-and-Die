@@ -196,7 +196,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.2, 0)
 belt_length = 8.0
 
 [node name="CoinTrail1" parent="Traps" instance=ExtResource("ext_6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1.45, 0)
+pattern = 1
+trigger_mode = 0
+spacing = 1.35
 
 [node name="Mid1" type="StaticBody3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 0)
