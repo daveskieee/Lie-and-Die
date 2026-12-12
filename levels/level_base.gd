@@ -982,6 +982,52 @@ func _collect_solid_floor_aabbs() -> Array[AABB]:
 	return boxes
 
 
+func _collect_hazard_and_block_aabbs() -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	var block_or_hazard := [
+		"copycat_block.gd", "real_prize_block.gd", "jump_toggle_block.gd",
+		"z_pop_wall.gd", "hazard_spike.gd", "rising_lava.gd", "laser_gate.gd"
+	]
+	for cname in ["Traps", "RealLoot"]:
+		var cont := get_node_or_null(cname)
+		if cont == null:
+			continue
+		for child in cont.get_children():
+			if not (child is Node3D) or child.is_queued_for_deletion():
+				continue
+			var n3 := child as Node3D
+			var sc: Script = n3.get_script()
+			var sfile := sc.resource_path.get_file() if sc != null else ""
+			if sfile == "coin_trail_trap.gd":
+				for sub in n3.get_children():
+					if sub is Area3D:
+						var ap := (sub as Area3D).global_position
+						boxes.append(AABB(ap - Vector3(0.55, 0.55, 0.5), Vector3(1.1, 1.1, 1.0)))
+				continue
+			if not (sfile in block_or_hazard):
+				continue
+			var added := false
+			for sub in n3.find_children("*", "CollisionShape3D", true, false):
+				var cs := sub as CollisionShape3D
+				if cs.shape is BoxShape3D:
+					var sz: Vector3 = (cs.shape as BoxShape3D).size
+					boxes.append(AABB(cs.global_position - sz * 0.5, sz))
+					added = true
+			if not added:
+				var fallback_sz := Vector3(1.5, 1.5, 1.8)
+				boxes.append(AABB(n3.global_position - fallback_sz * 0.5, fallback_sz))
+	return boxes
+
+
+func _point_overlaps_any(gx: float, gy: float, boxes: Array[AABB], mx: float, my: float) -> bool:
+	for box in boxes:
+		if box.position.z > 0.6 or box.end.z < -0.6:
+			continue
+		if gx >= box.position.x - mx and gx <= box.end.x + mx and gy >= box.position.y - my and gy <= box.end.y + my:
+			return true
+	return false
+
+
 func _sanitize_all_coin_positions() -> void:
 	if not is_inside_tree():
 		return
@@ -996,13 +1042,15 @@ func _sanitize_all_coin_positions() -> void:
 			if t.has_method("enforce_clear_air"):
 				t.call("enforce_clear_air", solid_aabbs)
 
-	# 2. Sanitize every standalone RealCoin in RealLoot and Traps
+	var hazard_aabbs := _collect_hazard_and_block_aabbs()
+
+	# 2. Sanitize every standalone RealCoin against solid geometry, solid trap blocks, & active lethal hazards
 	for container_name in ["RealLoot", "Traps"]:
 		var container := get_node_or_null(container_name)
 		if container == null:
 			continue
 		for node in container.get_children():
-			if not (node is Node3D):
+			if not (node is Node3D) or node.is_queued_for_deletion():
 				continue
 			var sc: Script = node.get_script()
 			if sc == null or not sc.resource_path.ends_with("real_coin.gd"):
@@ -1010,9 +1058,15 @@ func _sanitize_all_coin_positions() -> void:
 			var coin := node as Node3D
 			var gx := coin.global_position.x
 			var gy := coin.global_position.y
-			var mx := 0.48
-			var my := 0.56
-			for _pass in range(2):
+			var mx := 0.50
+			var my := 0.58
+			for _pass in range(3):
+				for hbox in hazard_aabbs:
+					if hbox.position.z > 0.6 or hbox.end.z < -0.6:
+						continue
+					if gx >= hbox.position.x - mx and gx <= hbox.end.x + mx and gy >= hbox.position.y - my and gy <= hbox.end.y + my:
+						# Lift into fair risk-reward jump space (~0.62 units clear above the trap/spike)
+						gy = hbox.end.y + my + 0.14
 				for box in solid_aabbs:
 					if box.position.z > 0.6 or box.end.z < -0.6:
 						continue
@@ -1023,4 +1077,8 @@ func _sanitize_all_coin_positions() -> void:
 								gy = box.end.y + my + 0.08
 							else:
 								gy = box.position.y - my - 0.08
-			coin.global_position = Vector3(gx, gy, 0.0)
+			# If a coin is wedged in a tight pinch between a lethal hazard and an overhead ceiling, remove it cleanly
+			if _point_overlaps_any(gx, gy, solid_aabbs, 0.36, 0.36) or _point_overlaps_any(gx, gy, hazard_aabbs, 0.36, 0.36):
+				coin.queue_free()
+			else:
+				coin.global_position = Vector3(gx, gy, 0.0)
