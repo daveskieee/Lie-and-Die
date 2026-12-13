@@ -19,6 +19,8 @@ var _pv_hat: String = ""
 var _pv_back: String = ""
 var _pv_trail: String = ""
 var _pv_burst: String = ""
+var _selected_slot: String = ""
+var _selected_id: String = ""
 
 # Offscreen 3D Icon Studio (renders real 3D thumbnails for every item!)
 var _icon_svp: SubViewport
@@ -263,7 +265,18 @@ func _reset_preview_to_equipped() -> void:
 	_pv_back = GameManager.equipped_back
 	_pv_trail = GameManager.equipped_trail
 	_pv_burst = GameManager.equipped_burst
+	_selected_slot = ""
+	_selected_id = ""
 	_sync_live_preview()
+	refresh()
+
+
+func _select_card_preview(slot: String, item_id: String) -> void:
+	_selected_slot = slot
+	_selected_id = item_id
+	_preview_item(slot, item_id)
+	GameManager.play_sfx("ui_click", 0.05, 0.75)
+	refresh()
 
 
 func _preview_item(slot: String, item_id: String) -> void:
@@ -290,7 +303,7 @@ func _sync_live_preview() -> void:
 	if _preview_player != null:
 		_preview_player.apply_preview_cosmetics(_pv_skin, _pv_hat, _pv_back, _pv_trail)
 	if _preview_loadout_lbl != null:
-		_preview_loadout_lbl.text = "LIVE 3D PREVIEW (Hover items!)\n• Skin: %s\n• Hat: %s\n• Back: %s\n• Trail: %s\n• Burst: %s" % [
+		_preview_loadout_lbl.text = "LIVE 3D PREVIEW (Tap card to select)\n• Skin: %s\n• Hat: %s\n• Back: %s\n• Trail: %s\n• Burst: %s" % [
 			_pv_skin.replace("trix_", "").capitalize(),
 			_pv_hat.replace("hat_", "").capitalize(),
 			_pv_back.replace("back_", "").capitalize(),
@@ -494,14 +507,22 @@ func _add_item_card(
 	slot: String, item_id: String, item_name: String, desc: String, price: int, tier: String,
 	accent_col: Color, owned: bool, equipped: bool, on_action: Callable
 ) -> void:
+	var is_selected := (_selected_slot == slot and _selected_id == item_id)
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(0, 248)
-	var border_col := ParchmentTheme.WAX_GREEN if equipped else (ParchmentTheme.WAX_GOLD if owned else ParchmentTheme.INK_BORDER)
-	card.add_theme_stylebox_override("panel", ParchmentTheme.make_parchment_panel(ParchmentTheme.PARCHMENT_CARD, border_col, 0, 2))
-	card.mouse_entered.connect(func(): _preview_item(slot, item_id))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var border_col := ParchmentTheme.ACCENT_CYAN if is_selected else (ParchmentTheme.WAX_GREEN if equipped else (ParchmentTheme.WAX_GOLD if owned else ParchmentTheme.INK_BORDER))
+	card.add_theme_stylebox_override("panel", ParchmentTheme.make_parchment_panel(ParchmentTheme.PARCHMENT_CARD, border_col, 0, 3 if is_selected else 2))
+	card.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_select_card_preview(slot, item_id)
+		elif ev is InputEventScreenTouch and ev.pressed:
+			_select_card_preview(slot, item_id)
+	)
 
 	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_PASS
 	m.add_theme_constant_override("margin_left", 10)
 	m.add_theme_constant_override("margin_top", 8)
 	m.add_theme_constant_override("margin_right", 10)
@@ -509,10 +530,12 @@ func _add_item_card(
 	card.add_child(m)
 
 	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_PASS
 	vb.add_theme_constant_override("separation", 4)
 	m.add_child(vb)
 
 	var badge_row := HBoxContainer.new()
+	badge_row.mouse_filter = Control.MOUSE_FILTER_PASS
 	var tier_lbl := Label.new()
 	tier_lbl.text = "[%s]" % tier
 	tier_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -520,11 +543,18 @@ func _add_item_card(
 	tier_lbl.add_theme_color_override("font_color", _tier_color(tier))
 	badge_row.add_child(tier_lbl)
 
-	if equipped or owned:
+	if is_selected or equipped or owned:
 		var st_lbl := Label.new()
-		st_lbl.text = "EQUIPPED" if equipped else "OWNED"
+		if is_selected:
+			st_lbl.text = "SELECTED"
+			st_lbl.add_theme_color_override("font_color", ParchmentTheme.ACCENT_CYAN)
+		elif equipped:
+			st_lbl.text = "EQUIPPED"
+			st_lbl.add_theme_color_override("font_color", ParchmentTheme.WAX_GREEN)
+		else:
+			st_lbl.text = "OWNED"
+			st_lbl.add_theme_color_override("font_color", ParchmentTheme.WAX_GOLD)
 		st_lbl.add_theme_font_size_override("font_size", 11)
-		st_lbl.add_theme_color_override("font_color", ParchmentTheme.WAX_GREEN if equipped else ParchmentTheme.ACCENT_CYAN)
 		badge_row.add_child(st_lbl)
 	vb.add_child(badge_row)
 
