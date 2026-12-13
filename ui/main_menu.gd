@@ -96,16 +96,16 @@ func _add_special_mode_buttons() -> void:
 	var row := HBoxContainer.new()
 	row.name = "ModesRow"
 	row.add_theme_constant_override("separation", 10)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
 
 	_daily_btn = Button.new()
-	_daily_btn.custom_minimum_size = Vector2(215, 42)
+	_daily_btn.custom_minimum_size = Vector2(196, 38)
 	ParchmentTheme.style_parchment_button(_daily_btn, Color(0.14, 0.10, 0.22, 0.96), ParchmentTheme.ACCENT_CYAN)
 	_daily_btn.pressed.connect(func(): GameManager.start_daily_challenge())
 	row.add_child(_daily_btn)
 
 	_gauntlet_btn = Button.new()
-	_gauntlet_btn.custom_minimum_size = Vector2(215, 42)
+	_gauntlet_btn.custom_minimum_size = Vector2(194, 38)
 	ParchmentTheme.style_parchment_button(_gauntlet_btn, Color(0.22, 0.08, 0.10, 0.96), ParchmentTheme.WAX_RED)
 	_gauntlet_btn.pressed.connect(func(): GameManager.start_gauntlet())
 	row.add_child(_gauntlet_btn)

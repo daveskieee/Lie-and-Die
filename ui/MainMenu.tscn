@@ -18,15 +18,12 @@ script = ExtResource("2_diorama")
 layer = 5
 
 [node name="MenuRoot" type="VBoxContainer" parent="UILayer"]
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
+anchors_preset = 0
 offset_left = 68.0
-offset_top = -255.0
-offset_right = 490.0
-offset_bottom = 225.0
-grow_vertical = 2
-theme_override_constants/separation = 16
+offset_top = 22.0
+offset_right = 510.0
+offset_bottom = 620.0
+theme_override_constants/separation = 10
 
 [node name="LogoBox" type="HBoxContainer" parent="UILayer/MenuRoot"]
 layout_mode = 2
@@ -52,69 +49,69 @@ text = "TRUST NOTHING. SURVIVE EVERYTHING."
 
 [node name="Buttons" type="VBoxContainer" parent="UILayer/MenuRoot"]
 layout_mode = 2
-theme_override_constants/separation = 13
+theme_override_constants/separation = 8
 
 [node name="PlayButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(390, 56)
+custom_minimum_size = Vector2(400, 50)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 21
 text = "PLAY  //  1-1 FIRST STEPS"
 alignment = 0
 
 [node name="LevelSelectButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(345, 44)
+custom_minimum_size = Vector2(345, 38)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "STAGES  (100 LEVELS)"
 alignment = 0
 
 [node name="ShopButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(325, 44)
+custom_minimum_size = Vector2(325, 38)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "SHOP  (SKINS & AURAS)"
 alignment = 0
 
 [node name="RankButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(305, 44)
+custom_minimum_size = Vector2(305, 38)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "GLOBAL RANKINGS"
 alignment = 0
 
 [node name="AchievementsButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(295, 42)
+custom_minimum_size = Vector2(295, 38)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "ACHIEVEMENTS"
 alignment = 0
 
 [node name="JournalButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(285, 42)
+custom_minimum_size = Vector2(285, 38)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "TRAP FIELD GUIDE"
 alignment = 0
 
 [node name="SettingsButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(270, 48)
+custom_minimum_size = Vector2(270, 38)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "SETTINGS"
 alignment = 0
 
 [node name="ResetButton" type="Button" parent="UILayer/MenuRoot/Buttons"]
-custom_minimum_size = Vector2(230, 40)
+custom_minimum_size = Vector2(220, 34)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "RESET SAVE"
 alignment = 0
 
