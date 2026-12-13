@@ -4,6 +4,7 @@ signal closed
 
 const ParchmentTheme := preload("res://ui/parchment_theme.gd")
 const PlayerScene := preload("res://player/Player.tscn")
+const ParticleFxKit := preload("res://visuals/particle_fx_kit.gd")
 
 var _active_tab: int = 0
 var _filter_mode: int = 0 # 0=All, 1=Unowned, 2=Owned
@@ -158,9 +159,13 @@ func _build_3d_dressing_room() -> void:
 
 
 func _on_test_burst_pressed() -> void:
-	if _preview_player != null and _preview_player._gpu_death_burst != null:
-		_preview_player._gpu_death_burst.restart()
-		_preview_player._gpu_death_burst.emitting = true
+	if _preview_turntable != null and _preview_player != null:
+		ParticleFxKit.spawn_death_burst(
+			_preview_turntable,
+			_preview_player.global_position + Vector3(0.0, 0.75, 0.0),
+			GameManager.equipped_burst,
+			GameManager.effects_quality
+		)
 		GameManager.play_sfx("death", 0.08, 0.75)
 
 

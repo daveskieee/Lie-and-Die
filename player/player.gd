@@ -309,6 +309,7 @@ func _build_trix_model() -> void:
 	_gpu_trail.name = "GpuTrailParticles"
 	_gpu_trail.position = Vector3(0.0, 0.55, 0.0)
 	_gpu_trail.local_coords = false
+	_gpu_trail.visibility_aabb = AABB(Vector3(-18.0, -18.0, -18.0), Vector3(36.0, 36.0, 36.0))
 	_gpu_trail.emitting = false
 	add_child(_gpu_trail)
 
@@ -1161,9 +1162,8 @@ func die(cause: String = "") -> void:
 	for eye in _eye_meshes:
 		eye.material_override = _eye_mat_dead
 
-	if _gpu_death_burst != null:
-		_gpu_death_burst.restart()
-		_gpu_death_burst.emitting = true
+	var burst_host: Node = get_parent() if get_parent() != null else self
+	ParticleFxKit.spawn_death_burst(burst_host, global_position + Vector3(0.0, 0.75, 0.0), GameManager.equipped_burst, GameManager.effects_quality)
 	if _gpu_trail != null:
 		_gpu_trail.emitting = false
 	_shock_timer = 0.0

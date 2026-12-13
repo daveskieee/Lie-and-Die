@@ -320,6 +320,235 @@ static func configure_trail(gpu: GPUParticles3D, trail_id: String, quality_level
 	gpu.emitting = true
 
 
+static func _make_curve(pts: Array[Vector2]) -> Curve:
+	var c := Curve.new()
+	for p in pts:
+		c.add_point(p)
+	return c
+
+
+static func _make_gradient(offsets: PackedFloat32Array, colors: PackedColorArray) -> Gradient:
+	var g := Gradient.new()
+	g.offsets = offsets
+	g.colors = colors
+	return g
+
+
+## Spawns a guaranteed frame-0 visible, world-space death burst that lingers at the death
+## position even during 0.22s instant respawn and works identically on D3D12, Android, and SubViewports.
+static func spawn_death_burst(parent: Node, world_pos: Vector3, burst_id: String, quality_level: int = 1) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	var cpu := CPUParticles3D.new()
+	cpu.name = "DeathBurstFX"
+	cpu.one_shot = true
+	cpu.explosiveness = 0.96
+	cpu.local_coords = false
+	cpu.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	cpu.emission_sphere_radius = 0.28
+
+	if burst_id == "burst_confetti":
+		cpu.amount = _scaled_amount(46, quality_level)
+		cpu.lifetime = 0.72
+		cpu.direction = Vector3(0.0, 1.0, 0.0)
+		cpu.spread = 155.0
+		cpu.initial_velocity_min = 5.5
+		cpu.initial_velocity_max = 11.5
+		cpu.gravity = Vector3(0.0, -5.5, 0.0)
+		cpu.damping_min = 2.8
+		cpu.damping_max = 4.4
+		cpu.angle_min = -180.0
+		cpu.angle_max = 180.0
+		cpu.angular_velocity_min = -360.0
+		cpu.angular_velocity_max = 360.0
+		cpu.scale_amount_curve = _make_curve([Vector2(0.0, 1.0), Vector2(0.72, 0.92), Vector2(1.0, 0.0)])
+		cpu.color_initial_ramp = _make_gradient(
+			PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0]),
+			PackedColorArray([
+				Color(1.0, 0.24, 0.54), Color(1.0, 0.84, 0.16),
+				Color(0.24, 0.96, 0.56), Color(0.20, 0.88, 1.0), Color(0.86, 0.34, 1.0)
+			])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(0.42, 0.42, 0.42)
+		mat.emission_energy_multiplier = 0.8
+		var m := QuadMesh.new()
+		m.size = Vector2(0.32, 0.20)
+		m.material = mat
+		cpu.mesh = m
+
+	elif burst_id == "burst_hearts":
+		cpu.amount = _scaled_amount(38, quality_level)
+		cpu.lifetime = 0.70
+		cpu.direction = Vector3(0.0, 1.0, 0.0)
+		cpu.spread = 145.0
+		cpu.initial_velocity_min = 4.5
+		cpu.initial_velocity_max = 9.8
+		cpu.gravity = Vector3(0.0, -4.0, 0.0)
+		cpu.damping_min = 2.2
+		cpu.damping_max = 3.5
+		cpu.angular_velocity_min = -260.0
+		cpu.angular_velocity_max = 260.0
+		cpu.scale_amount_curve = _make_curve([Vector2(0.0, 0.5), Vector2(0.2, 1.0), Vector2(0.8, 0.9), Vector2(1.0, 0.0)])
+		cpu.color_ramp = _make_gradient(
+			PackedFloat32Array([0.0, 0.55, 1.0]),
+			PackedColorArray([Color(1.0, 0.34, 0.68, 1.0), Color(1.0, 0.14, 0.36, 0.95), Color(1.0, 0.72, 0.86, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.24, 0.56)
+		mat.emission_energy_multiplier = 2.0
+		var m := PrismMesh.new()
+		m.size = Vector3(0.32, 0.32, 0.16)
+		m.material = mat
+		cpu.mesh = m
+
+	elif burst_id == "burst_smoke":
+		cpu.amount = _scaled_amount(32, quality_level)
+		cpu.lifetime = 0.74
+		cpu.direction = Vector3(0.0, 0.6, 0.0)
+		cpu.spread = 180.0
+		cpu.initial_velocity_min = 2.4
+		cpu.initial_velocity_max = 6.0
+		cpu.gravity = Vector3(0.0, 2.2, 0.0)
+		cpu.damping_min = 3.0
+		cpu.damping_max = 4.5
+		cpu.scale_amount_min = 0.8
+		cpu.scale_amount_max = 1.4
+		cpu.scale_amount_curve = _make_curve([Vector2(0.0, 0.4), Vector2(0.45, 0.9), Vector2(1.0, 1.0)])
+		cpu.color_ramp = _make_gradient(
+			PackedFloat32Array([0.0, 0.4, 1.0]),
+			PackedColorArray([Color(0.68, 0.26, 1.0, 0.95), Color(0.26, 0.08, 0.52, 0.65), Color(0.06, 0.02, 0.14, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_texture = _get_soft_puff_texture()
+		var m := QuadMesh.new()
+		m.size = Vector2(1.05, 1.05)
+		m.material = mat
+		cpu.mesh = m
+
+	elif burst_id == "burst_nova":
+		cpu.amount = _scaled_amount(48, quality_level)
+		cpu.lifetime = 0.58
+		cpu.particle_flag_align_y = true
+		cpu.direction = Vector3(0.0, 1.0, 0.0)
+		cpu.spread = 180.0
+		cpu.initial_velocity_min = 8.0
+		cpu.initial_velocity_max = 15.5
+		cpu.gravity = Vector3(0.0, -4.5, 0.0)
+		cpu.damping_min = 3.5
+		cpu.damping_max = 5.5
+		cpu.scale_amount_curve = _make_curve([Vector2(0.0, 1.0), Vector2(0.55, 0.8), Vector2(1.0, 0.0)])
+		cpu.color_ramp = _make_gradient(
+			PackedFloat32Array([0.0, 0.45, 1.0]),
+			PackedColorArray([Color(1.0, 1.0, 0.92, 1.0), Color(0.26, 0.98, 1.0, 0.95), Color(1.0, 0.84, 0.22, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(0.45, 0.98, 1.0)
+		mat.emission_energy_multiplier = 2.8
+		var m := CylinderMesh.new()
+		m.top_radius = 0.02
+		m.bottom_radius = 0.13
+		m.height = 0.48
+		m.radial_segments = 4
+		m.material = mat
+		cpu.mesh = m
+
+	elif burst_id == "burst_pixel":
+		cpu.amount = _scaled_amount(38, quality_level)
+		cpu.lifetime = 0.52
+		cpu.direction = Vector3(0.0, 0.9, 0.0)
+		cpu.spread = 180.0
+		cpu.initial_velocity_min = 6.0
+		cpu.initial_velocity_max = 13.0
+		cpu.gravity = Vector3(0.0, -14.0, 0.0)
+		cpu.angular_velocity_min = -320.0
+		cpu.angular_velocity_max = 320.0
+		cpu.scale_amount_curve = _make_curve([Vector2(0.0, 1.0), Vector2(0.65, 0.8), Vector2(1.0, 0.0)])
+		cpu.color_initial_ramp = _make_gradient(
+			PackedFloat32Array([0.0, 0.5, 1.0]),
+			PackedColorArray([Color(0.14, 0.98, 1.0), Color(1.0, 0.18, 0.72), Color(0.95, 0.98, 1.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(0.18, 0.96, 1.0)
+		mat.emission_energy_multiplier = 2.0
+		var m := BoxMesh.new()
+		m.size = Vector3(0.28, 0.14, 0.18)
+		m.material = mat
+		cpu.mesh = m
+
+	elif burst_id == "burst_coins":
+		cpu.amount = _scaled_amount(34, quality_level)
+		cpu.lifetime = 0.68
+		cpu.direction = Vector3(0.0, 1.0, 0.0)
+		cpu.spread = 54.0
+		cpu.initial_velocity_min = 7.5
+		cpu.initial_velocity_max = 13.5
+		cpu.gravity = Vector3(0.0, -21.0, 0.0)
+		cpu.angular_velocity_min = -440.0
+		cpu.angular_velocity_max = 440.0
+		cpu.scale_amount_curve = _make_curve([Vector2(0.0, 1.0), Vector2(0.8, 0.95), Vector2(1.0, 0.0)])
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, 0.86, 0.18)
+		mat.metallic = 0.88
+		mat.roughness = 0.18
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.78, 0.14)
+		mat.emission_energy_multiplier = 1.4
+		var m := CylinderMesh.new()
+		m.top_radius = 0.21
+		m.bottom_radius = 0.21
+		m.height = 0.06
+		m.radial_segments = 10
+		m.material = mat
+		cpu.mesh = m
+
+	else:
+		# Classic radial crash-test spark shards with fast gravity arc
+		cpu.amount = _scaled_amount(34, quality_level)
+		cpu.lifetime = 0.52
+		cpu.particle_flag_align_y = true
+		cpu.direction = Vector3(0.0, 1.0, 0.0)
+		cpu.spread = 180.0
+		cpu.initial_velocity_min = 5.8
+		cpu.initial_velocity_max = 12.2
+		cpu.gravity = Vector3(0.0, -16.0, 0.0)
+		cpu.scale_amount_curve = _make_curve([Vector2(0.0, 1.0), Vector2(0.65, 0.7), Vector2(1.0, 0.0)])
+		cpu.color_ramp = _make_gradient(
+			PackedFloat32Array([0.0, 0.55, 1.0]),
+			PackedColorArray([Color(1.0, 0.86, 0.28, 1.0), Color(1.0, 0.24, 0.16, 0.95), Color(0.45, 0.06, 0.06, 0.0)])
+		)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.30, 0.16)
+		mat.emission_energy_multiplier = 2.1
+		var m := PrismMesh.new()
+		m.size = Vector3(0.22, 0.38, 0.16)
+		m.material = mat
+		cpu.mesh = m
+
+	parent.add_child(cpu)
+	cpu.global_position = world_pos
+	cpu.finished.connect(cpu.queue_free)
+	cpu.emitting = true
+
+
 static func configure_death_burst(gpu: GPUParticles3D, burst_id: String, quality_level: int = 1) -> void:
 	gpu.one_shot = true
 	gpu.explosiveness = 0.95
