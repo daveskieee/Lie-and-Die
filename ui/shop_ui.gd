@@ -5,6 +5,9 @@ signal closed
 const ParchmentTheme := preload("res://ui/parchment_theme.gd")
 const PlayerScene := preload("res://player/Player.tscn")
 const ParticleFxKit := preload("res://visuals/particle_fx_kit.gd")
+const BillingManagerScript := preload("res://autoload/billing_manager.gd")
+
+var _billing_ref: Node = null
 
 var _active_tab: int = 0
 var _filter_mode: int = 0 # 0=All, 1=Unowned, 2=Owned
@@ -77,11 +80,13 @@ func _ready() -> void:
 		refresh()
 	)
 	GameManager.helmet_changed.connect(func(_a, _s): refresh())
-	BillingManager.products_updated.connect(func(_prods):
-		if visible and _active_tab == 6:
-			refresh()
-	)
-	BillingManager.purchase_status_changed.connect(_on_billing_status_changed)
+	var bm := _get_billing()
+	if bm != null:
+		bm.products_updated.connect(func(_prods):
+			if visible and _active_tab == 6:
+				refresh()
+		)
+		bm.purchase_status_changed.connect(_on_billing_status_changed)
 
 	_build_3d_dressing_room()
 	_build_3d_icon_studio()
@@ -246,7 +251,9 @@ func _build_3d_dressing_room() -> void:
 	redeem_btn.text = "REDEEM RECEIPT"
 	ParchmentTheme.style_wax_button(redeem_btn)
 	redeem_btn.pressed.connect(func():
-		BillingManager.redeem_receipt_code(_receipt_input.text)
+		var bm := _get_billing()
+		if bm != null:
+			bm.call("redeem_receipt_code", _receipt_input.text)
 		_receipt_input.text = ""
 	)
 	_receipt_row.add_child(redeem_btn)
@@ -355,6 +362,21 @@ func _on_test_burst_pressed() -> void:
 			0.42
 		)
 		GameManager.play_sfx("death", 0.08, 0.75)
+
+
+func _get_billing() -> Node:
+	if _billing_ref != null and is_instance_valid(_billing_ref):
+		return _billing_ref
+	var auto_bm := get_node_or_null("/root/BillingManager")
+	if auto_bm != null:
+		_billing_ref = auto_bm
+		return _billing_ref
+	# Fallback if Godot Editor hasn't reloaded project.godot autoloads yet
+	var local_bm: Node = BillingManagerScript.new()
+	local_bm.name = "LocalBillingManager"
+	add_child(local_bm)
+	_billing_ref = local_bm
+	return _billing_ref
 
 
 func _on_billing_status_changed(status_text: String, status_kind: String) -> void:
@@ -549,20 +571,25 @@ func refresh() -> void:
 			false, false, func(): GameManager.buy_architect_tip()
 		)
 	else:
-		# Top-Up (Google Play Billing / PHP ₱) Tab
+		# Top-Up (Google Play Billing / PC Web Checkout / Sandbox) Tab
+		var bm := _get_billing()
 		var status_msg := _topup_status_text if not _topup_status_text.is_empty() else (
-			"%s  |  Cosmetics & gear only — rankings stay 100%% skill-based." % BillingManager.get_store_status_label()
+			"%s  |  Cosmetics & gear only — rankings stay 100%% skill-based." % (str(bm.call("get_store_status_label")) if bm != null else "Store Unavailable")
 		)
 		loadout_label.text = status_msg
 		loadout_label.add_theme_color_override("font_color", _topup_status_col)
-		for prod in BillingManager.get_products():
+		var prods: Array = bm.call("get_products") if bm != null else []
+		for prod in prods:
 			var pid := str(prod["product_id"])
 			var disp_price := str(prod["display_price"])
 			_add_item_card(
 				"topup", pid, "%s (%d COINS)" % [str(prod["name"]), int(prod["coins"])],
 				str(prod["desc"]), int(prod["coins"]), str(prod["tier"]),
 				prod["color"], false, false,
-				func(): BillingManager.purchase_product(pid),
+				func():
+					var b := _get_billing()
+					if b != null:
+						b.call("purchase_product", pid),
 				disp_price
 			)
 
