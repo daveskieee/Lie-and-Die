@@ -110,9 +110,9 @@ func _build_3d_dressing_room() -> void:
 	svp.add_child(key)
 
 	var cam := Camera3D.new()
-	cam.fov = 38.0
-	cam.position = Vector3(0.0, 1.25, 3.65)
-	cam.rotation_degrees.x = -8.0
+	cam.fov = 44.0
+	cam.position = Vector3(0.0, 1.15, 4.35)
+	cam.rotation_degrees.x = -7.0
 	svp.add_child(cam)
 
 	_preview_turntable = Node3D.new()
@@ -162,9 +162,10 @@ func _on_test_burst_pressed() -> void:
 	if _preview_turntable != null and _preview_player != null:
 		ParticleFxKit.spawn_death_burst(
 			_preview_turntable,
-			_preview_player.global_position + Vector3(0.0, 0.75, 0.0),
+			Vector3(0.0, 0.85, 0.0),
 			GameManager.equipped_burst,
-			GameManager.effects_quality
+			GameManager.effects_quality,
+			0.42
 		)
 		GameManager.play_sfx("death", 0.08, 0.75)
 
@@ -483,7 +484,9 @@ func refresh() -> void:
 				str(br.get("tier", "STARTER")),
 				_get_badge_preview(str(br["id"]), br["color"], "burst"), owned,
 				GameManager.equipped_burst == str(br["id"]),
-				func(): GameManager.buy_or_equip_burst(str(br["id"]))
+				func():
+					if GameManager.buy_or_equip_burst(str(br["id"])):
+						_on_test_burst_pressed()
 			)
 	else:
 		_add_item_card(

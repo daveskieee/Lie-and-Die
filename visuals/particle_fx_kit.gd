@@ -336,7 +336,7 @@ static func _make_gradient(offsets: PackedFloat32Array, colors: PackedColorArray
 
 ## Spawns a guaranteed frame-0 visible, world-space death burst that lingers at the death
 ## position even during 0.22s instant respawn and works identically on D3D12, Android, and SubViewports.
-static func spawn_death_burst(parent: Node, world_pos: Vector3, burst_id: String, quality_level: int = 1) -> void:
+static func spawn_death_burst(parent: Node, world_pos: Vector3, burst_id: String, quality_level: int = 1, velocity_scale: float = 1.0) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
 	var cpu := CPUParticles3D.new()
@@ -543,8 +543,16 @@ static func spawn_death_burst(parent: Node, world_pos: Vector3, burst_id: String
 		m.material = mat
 		cpu.mesh = m
 
+	if absf(velocity_scale - 1.0) > 0.01:
+		cpu.initial_velocity_min *= velocity_scale
+		cpu.initial_velocity_max *= velocity_scale
+		cpu.gravity *= velocity_scale
+		cpu.local_coords = true
 	parent.add_child(cpu)
-	cpu.global_position = world_pos
+	if cpu.local_coords:
+		cpu.position = world_pos
+	else:
+		cpu.global_position = world_pos
 	cpu.finished.connect(cpu.queue_free)
 	cpu.emitting = true
 
