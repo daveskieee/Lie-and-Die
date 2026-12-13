@@ -21,6 +21,8 @@ var _pv_trail: String = ""
 var _pv_burst: String = ""
 var _selected_slot: String = ""
 var _selected_id: String = ""
+var _topup_status_text: String = ""
+var _topup_status_col: Color = Color(0.76, 0.84, 0.94, 0.95)
 
 # Offscreen 3D Icon Studio (renders real 3D thumbnails for every item!)
 var _icon_svp: SubViewport
@@ -40,6 +42,7 @@ var _refresh_token: int = 0
 @onready var trails_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/TrailsTab
 @onready var bursts_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/BurstsTab
 @onready var gear_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/GearTab
+@onready var topup_tab: Button = $Center/ShopPanel/Margin/VBox/TabBar/TopUpTab
 @onready var all_filter: Button = $Center/ShopPanel/Margin/VBox/FilterRow/AllFilter
 @onready var unowned_filter: Button = $Center/ShopPanel/Margin/VBox/FilterRow/UnownedFilter
 @onready var owned_filter: Button = $Center/ShopPanel/Margin/VBox/FilterRow/OwnedFilter
@@ -60,6 +63,7 @@ func _ready() -> void:
 	trails_tab.pressed.connect(_select_tab.bind(3))
 	bursts_tab.pressed.connect(_select_tab.bind(4))
 	gear_tab.pressed.connect(_select_tab.bind(5))
+	topup_tab.pressed.connect(_select_tab.bind(6))
 	all_filter.pressed.connect(_select_filter.bind(0))
 	unowned_filter.pressed.connect(_select_filter.bind(1))
 	owned_filter.pressed.connect(_select_filter.bind(2))
@@ -71,6 +75,9 @@ func _ready() -> void:
 		refresh()
 	)
 	GameManager.helmet_changed.connect(func(_a, _s): refresh())
+	CoinTopUpService.purchase_pending.connect(_on_topup_pending)
+	CoinTopUpService.purchase_completed.connect(_on_topup_completed)
+	CoinTopUpService.purchase_failed.connect(_on_topup_failed)
 
 	_build_3d_dressing_room()
 	_build_3d_icon_studio()
@@ -325,6 +332,27 @@ func _on_test_burst_pressed() -> void:
 		GameManager.play_sfx("death", 0.08, 0.75)
 
 
+func _on_topup_pending(_pack_id: String, msg: String) -> void:
+	_topup_status_text = "PENDING: %s" % msg
+	_topup_status_col = ParchmentTheme.WAX_GOLD
+	if visible and _active_tab == 6:
+		refresh()
+
+
+func _on_topup_completed(_pack_id: String, coins_granted: int, _tx_id: String) -> void:
+	_topup_status_text = "COMPLETED: +%d Workshop Coins credited! (Cosmetics & gear only — rankings stay skill-based.)" % coins_granted
+	_topup_status_col = ParchmentTheme.WAX_GREEN
+	if visible:
+		refresh()
+
+
+func _on_topup_failed(_pack_id: String, reason: String) -> void:
+	_topup_status_text = "STATUS: %s" % reason
+	_topup_status_col = Color(1.0, 0.48, 0.42)
+	if visible and _active_tab == 6:
+		refresh()
+
+
 func open_shop() -> void:
 	visible = true
 	_reset_preview_to_equipped()
@@ -378,8 +406,9 @@ func refresh() -> void:
 	trails_tab.text = "TRAILS (%d)" % GameManager.SHOP_TRAILS.size()
 	bursts_tab.text = "BURSTS (%d)" % GameManager.SHOP_BURSTS.size()
 	gear_tab.text = "GEAR (4)"
+	topup_tab.text = "TOP-UP (₱)"
 
-	var tabs := [skins_tab, hats_tab, back_tab, trails_tab, bursts_tab, gear_tab]
+	var tabs := [skins_tab, hats_tab, back_tab, trails_tab, bursts_tab, gear_tab, topup_tab]
 	for ti in range(tabs.size()):
 		if ti == _active_tab:
 			ParchmentTheme.style_wax_button(tabs[ti])
@@ -387,7 +416,7 @@ func refresh() -> void:
 			ParchmentTheme.style_parchment_button(tabs[ti])
 
 	var filters := [all_filter, unowned_filter, owned_filter]
-	var show_filters := _active_tab != 5
+	var show_filters := _active_tab < 5
 	for fi in range(filters.size()):
 		filters[fi].visible = show_filters
 		if fi == _filter_mode:
@@ -405,6 +434,7 @@ func refresh() -> void:
 		+ GameManager.owned_backs.size() + GameManager.owned_trails.size()
 		+ GameManager.owned_bursts.size()
 	)
+	loadout_label.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94, 0.92))
 	loadout_label.text = "COLLECTION: %d / %d  |  SLOTS: 5 ACTIVE" % [total_owned, total_cosmetics]
 	_sync_live_preview()
 
@@ -473,7 +503,7 @@ func refresh() -> void:
 					if GameManager.buy_or_equip_burst(bid):
 						_preview_item("burst", bid)
 			)
-	else:
+	elif _active_tab == 5:
 		_add_item_card(
 			"gear", "gear_helmet", "Safety Helmet (x%d)" % GameManager.safety_helmets,
 			"Single-run shield! Survives 1 spike or trap hit per stage automatically.",
@@ -498,6 +528,23 @@ func refresh() -> void:
 			GameManager.ARCHITECT_TIP_PRICE, "FLEX", Color(1.0, 0.36, 0.68),
 			false, false, func(): GameManager.buy_architect_tip()
 		)
+	else:
+		# Top-Up (PHP ₱) Exchange Tab
+		var status_msg := _topup_status_text if not _topup_status_text.is_empty() else (
+			"Store: %s  |  Coins are for cosmetics & gear only — Global Rankings remain 100%% skill-based." % CoinTopUpService.get_store_backend_name()
+		)
+		loadout_label.text = status_msg
+		loadout_label.add_theme_color_override("font_color", _topup_status_col)
+		for pack in CoinTopUpService.query_packs():
+			var pid := str(pack["id"])
+			var disp_price := str(pack["display_price"])
+			_add_item_card(
+				"topup", pid, "%s (%d COINS)" % [str(pack["name"]), int(pack["coins"])],
+				str(pack["desc"]), int(pack["price_php"]), str(pack["tier"]),
+				pack["color"], false, false,
+				func(): CoinTopUpService.purchase_pack(pid),
+				disp_price
+			)
 
 	if visible and not _bake_queue.is_empty() and not _baking:
 		_process_icon_bake_queue(_refresh_token)
@@ -505,7 +552,7 @@ func refresh() -> void:
 
 func _add_item_card(
 	slot: String, item_id: String, item_name: String, desc: String, price: int, tier: String,
-	accent_col: Color, owned: bool, equipped: bool, on_action: Callable
+	accent_col: Color, owned: bool, equipped: bool, on_action: Callable, custom_price_label: String = ""
 ) -> void:
 	var is_selected := (_selected_slot == slot and _selected_id == item_id)
 	var card := PanelContainer.new()
@@ -602,6 +649,10 @@ func _add_item_card(
 		btn.text = "ACHIEVEMENT ONLY"
 		btn.disabled = true
 		ParchmentTheme.style_parchment_button(btn, Color(0.12, 0.10, 0.16, 0.85), Color(0.45, 0.35, 0.55, 0.8))
+	elif not custom_price_label.is_empty():
+		btn.text = "TOP-UP (%s)" % custom_price_label
+		ParchmentTheme.style_wax_button(btn)
+		btn.pressed.connect(on_action)
 	else:
 		btn.text = "BUY (%d COINS)" % price
 		if GameManager.coins >= price:
@@ -677,6 +728,11 @@ func _setup_icon_stage(slot: String, item_id: String, accent: Color) -> void:
 		_icon_cam.position = Vector3(0.0, 0.85, 2.85)
 		_icon_cam.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
 		_spawn_3d_fx_prop(item_id, accent, false)
+	elif slot == "topup":
+		_icon_player.visible = false
+		_icon_cam.position = Vector3(0.0, 0.80, 2.65)
+		_icon_cam.rotation_degrees = Vector3(-14.0, 0.0, 0.0)
+		_spawn_3d_topup_prop(item_id, accent)
 	else:
 		# Real 3D Gear items (Safety Helmet, 5-Pack, Coin Charm, Tip Jar)
 		_icon_player.visible = false
@@ -735,6 +791,32 @@ func _spawn_3d_fx_prop(item_id: String, accent: Color, is_trail: bool) -> void:
 			mi.rotation_degrees = Vector3(idx * 22.0, idx * 35.0, idx * 42.0)
 		mi.position = offsets[idx] + (Vector3(-0.35, 0.0, -0.25) if is_trail else Vector3.ZERO)
 		_icon_prop_root.add_child(mi)
+
+
+func _spawn_3d_topup_prop(pack_id: String, accent: Color) -> void:
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(1.0, 0.84, 0.18)
+	gold.metallic = 0.88
+	gold.roughness = 0.18
+	gold.emission_enabled = true
+	gold.emission = accent
+	gold.emission_energy_multiplier = 0.45
+
+	var stacks := 1 if pack_id == "pack_pouch" else (2 if pack_id == "pack_crate" else (3 if pack_id == "pack_vault" else 4))
+	for s in range(stacks):
+		var sx := (float(s) - float(stacks - 1) * 0.5) * 0.48
+		var coins_high := 2 + s
+		for c in range(coins_high):
+			var coin := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.24
+			cm.bottom_radius = 0.24
+			cm.height = 0.10
+			cm.radial_segments = 14
+			cm.material = gold
+			coin.mesh = cm
+			coin.position = Vector3(sx, 0.32 + float(c) * 0.13, -absf(sx) * 0.25)
+			_icon_prop_root.add_child(coin)
 
 
 func _spawn_3d_gear_prop(item_id: String, accent: Color) -> void:
