@@ -196,9 +196,13 @@ func _populate_world_grid() -> void:
 		var best := GameManager.get_best_deaths(num)
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(194, 102)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 108)
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.disabled = not unlocked
 		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.add_theme_font_size_override("font_size", 13)
 
 		var status_text := ""
 		var best_t := GameManager.get_best_time(num)
@@ -214,12 +218,12 @@ func _populate_world_grid() -> void:
 				tags.append("0D")
 			if bool(GameManager.turbo_clears.get(num, false)):
 				tags.append("TURBO")
-			var tag_str := ("[" + "/".join(tags) + "] ") if not tags.is_empty() else ""
-			status_text = "%s%s | %dD" % [tag_str, time_str, best]
+			var badge_line := ("[" + "·".join(tags) + "]") if not tags.is_empty() else "CLEARED"
+			status_text = "%s | %dD\n%s" % [time_str, best, badge_line]
 		else:
 			status_text = "OPEN"
 
-		btn.text = "%s %s\n%s\n%s" % [lvl["code"], str(lvl["name"]).to_upper(), lvl["theme"], status_text]
+		btn.text = "%s %s\n%s" % [lvl["code"], str(lvl["name"]).to_upper(), status_text]
 
 		if not unlocked:
 			ParchmentTheme.style_parchment_button(btn, Color(0.08, 0.09, 0.13, 0.78), Color(0.22, 0.24, 0.30, 0.7))
