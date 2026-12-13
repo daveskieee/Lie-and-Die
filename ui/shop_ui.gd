@@ -23,6 +23,8 @@ var _selected_slot: String = ""
 var _selected_id: String = ""
 var _topup_status_text: String = ""
 var _topup_status_col: Color = Color(0.76, 0.84, 0.94, 0.95)
+var _receipt_row: HBoxContainer
+var _receipt_input: LineEdit
 
 # Offscreen 3D Icon Studio (renders real 3D thumbnails for every item!)
 var _icon_svp: SubViewport
@@ -230,6 +232,27 @@ func _build_3d_dressing_room() -> void:
 	vbox.add_child(body_row)
 	vbox.move_child(body_row, scroll_idx)
 
+	# PC Web Checkout Receipt / Order Code bar (shown on TOP-UP tab)
+	_receipt_row = HBoxContainer.new()
+	_receipt_row.name = "ReceiptRow"
+	_receipt_row.add_theme_constant_override("separation", 8)
+	_receipt_row.visible = false
+	_receipt_input = LineEdit.new()
+	_receipt_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_receipt_input.placeholder_text = "PC Order / Receipt Code (e.g. PayMongo/Stripe receipt or TEST-500)"
+	_receipt_row.add_child(_receipt_input)
+	var redeem_btn := Button.new()
+	redeem_btn.custom_minimum_size = Vector2(150, 34)
+	redeem_btn.text = "REDEEM RECEIPT"
+	ParchmentTheme.style_wax_button(redeem_btn)
+	redeem_btn.pressed.connect(func():
+		BillingManager.redeem_receipt_code(_receipt_input.text)
+		_receipt_input.text = ""
+	)
+	_receipt_row.add_child(redeem_btn)
+	vbox.add_child(_receipt_row)
+	vbox.move_child(_receipt_row, scroll_idx + 1)
+
 
 func _build_3d_icon_studio() -> void:
 	_icon_svp = SubViewport.new()
@@ -412,6 +435,8 @@ func refresh() -> void:
 
 	var filters := [all_filter, unowned_filter, owned_filter]
 	var show_filters := _active_tab < 5
+	if _receipt_row != null:
+		_receipt_row.visible = (_active_tab == 6)
 	for fi in range(filters.size()):
 		filters[fi].visible = show_filters
 		if fi == _filter_mode:
