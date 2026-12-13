@@ -75,9 +75,11 @@ func _ready() -> void:
 		refresh()
 	)
 	GameManager.helmet_changed.connect(func(_a, _s): refresh())
-	CoinTopUpService.purchase_pending.connect(_on_topup_pending)
-	CoinTopUpService.purchase_completed.connect(_on_topup_completed)
-	CoinTopUpService.purchase_failed.connect(_on_topup_failed)
+	BillingManager.products_updated.connect(func(_prods):
+		if visible and _active_tab == 6:
+			refresh()
+	)
+	BillingManager.purchase_status_changed.connect(_on_billing_status_changed)
 
 	_build_3d_dressing_room()
 	_build_3d_icon_studio()
@@ -332,24 +334,17 @@ func _on_test_burst_pressed() -> void:
 		GameManager.play_sfx("death", 0.08, 0.75)
 
 
-func _on_topup_pending(_pack_id: String, msg: String) -> void:
-	_topup_status_text = "PENDING: %s" % msg
-	_topup_status_col = ParchmentTheme.WAX_GOLD
-	if visible and _active_tab == 6:
-		refresh()
-
-
-func _on_topup_completed(_pack_id: String, coins_granted: int, _tx_id: String) -> void:
-	_topup_status_text = "COMPLETED: +%d Workshop Coins credited! (Cosmetics & gear only — rankings stay skill-based.)" % coins_granted
-	_topup_status_col = ParchmentTheme.WAX_GREEN
+func _on_billing_status_changed(status_text: String, status_kind: String) -> void:
+	_topup_status_text = status_text
+	if status_kind == "success":
+		_topup_status_col = ParchmentTheme.WAX_GREEN
+	elif status_kind == "pending":
+		_topup_status_col = ParchmentTheme.WAX_GOLD
+	elif status_kind == "error":
+		_topup_status_col = Color(1.0, 0.44, 0.42)
+	else:
+		_topup_status_col = Color(0.76, 0.84, 0.94, 0.95)
 	if visible:
-		refresh()
-
-
-func _on_topup_failed(_pack_id: String, reason: String) -> void:
-	_topup_status_text = "STATUS: %s" % reason
-	_topup_status_col = Color(1.0, 0.48, 0.42)
-	if visible and _active_tab == 6:
 		refresh()
 
 
@@ -529,20 +524,20 @@ func refresh() -> void:
 			false, false, func(): GameManager.buy_architect_tip()
 		)
 	else:
-		# Top-Up (PHP ₱) Exchange Tab
+		# Top-Up (Google Play Billing / PHP ₱) Tab
 		var status_msg := _topup_status_text if not _topup_status_text.is_empty() else (
-			"Store: %s  |  Coins are for cosmetics & gear only — Global Rankings remain 100%% skill-based." % CoinTopUpService.get_store_backend_name()
+			"%s  |  Cosmetics & gear only — rankings stay 100%% skill-based." % BillingManager.get_store_status_label()
 		)
 		loadout_label.text = status_msg
 		loadout_label.add_theme_color_override("font_color", _topup_status_col)
-		for pack in CoinTopUpService.query_packs():
-			var pid := str(pack["id"])
-			var disp_price := str(pack["display_price"])
+		for prod in BillingManager.get_products():
+			var pid := str(prod["product_id"])
+			var disp_price := str(prod["display_price"])
 			_add_item_card(
-				"topup", pid, "%s (%d COINS)" % [str(pack["name"]), int(pack["coins"])],
-				str(pack["desc"]), int(pack["price_php"]), str(pack["tier"]),
-				pack["color"], false, false,
-				func(): CoinTopUpService.purchase_pack(pid),
+				"topup", pid, "%s (%d COINS)" % [str(prod["name"]), int(prod["coins"])],
+				str(prod["desc"]), int(prod["coins"]), str(prod["tier"]),
+				prod["color"], false, false,
+				func(): BillingManager.purchase_product(pid),
 				disp_price
 			)
 
@@ -802,7 +797,7 @@ func _spawn_3d_topup_prop(pack_id: String, accent: Color) -> void:
 	gold.emission = accent
 	gold.emission_energy_multiplier = 0.45
 
-	var stacks := 1 if pack_id == "pack_pouch" else (2 if pack_id == "pack_crate" else (3 if pack_id == "pack_vault" else 4))
+	var stacks := 1 if pack_id == "coins_500" else (2 if pack_id == "coins_1500" else 4)
 	for s in range(stacks):
 		var sx := (float(s) - float(stacks - 1) * 0.5) * 0.48
 		var coins_high := 2 + s

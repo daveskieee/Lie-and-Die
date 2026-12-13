@@ -25,6 +25,7 @@ GameManager="*res://autoload/game_manager.gd"
 LeaderboardManager="*res://autoload/leaderboard_manager.gd"
 AchievementManager="*res://autoload/achievement_manager.gd"
 CoinTopUpService="*res://autoload/coin_topup_service.gd"
+BillingManager="*res://autoload/billing_manager.gd"
 
 [display]
 
