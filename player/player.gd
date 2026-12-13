@@ -35,6 +35,7 @@ var invert_controls: bool = false
 var gravity_scale: float = 1.0
 var speed_scale: float = 1.0
 var jump_scale: float = 1.0
+var is_preview_dummy: bool = false
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
@@ -85,20 +86,27 @@ var _shadow_mat: ShaderMaterial
 
 
 func _ready() -> void:
-	add_to_group("player")
+	if not is_preview_dummy:
+		add_to_group("player")
 	axis_lock_linear_z = true
 	axis_lock_angular_x = true
 	axis_lock_angular_y = true
 	axis_lock_angular_z = true
 	spawn_position = Vector3(global_position.x, global_position.y, 0.0)
-	global_position.z = 0.0
+	if not is_preview_dummy:
+		global_position.z = 0.0
 	_base_visual_y = visual_pivot.position.y
 	_build_trix_model()
 	if death_particles != null:
 		death_particles.emitting = false
-	GameManager.cosmetics_changed.connect(_apply_equipped_cosmetics)
-	GameManager.graphics_changed.connect(_apply_equipped_cosmetics)
-	GameManager.trap_mutated.connect(_on_trap_mutated_react)
+	if is_preview_dummy:
+		set_physics_process(false)
+		if _blob_shadow != null:
+			_blob_shadow.visible = false
+	else:
+		GameManager.cosmetics_changed.connect(_apply_equipped_cosmetics)
+		GameManager.graphics_changed.connect(_apply_equipped_cosmetics)
+		GameManager.trap_mutated.connect(_on_trap_mutated_react)
 	_apply_equipped_cosmetics()
 
 
@@ -372,8 +380,20 @@ func _build_trix_model() -> void:
 
 
 func _apply_equipped_cosmetics() -> void:
-	var skin := GameManager.get_equipped_skin_data()
-	var skin_id := str(skin["id"])
+	apply_preview_cosmetics(
+		GameManager.equipped_skin,
+		GameManager.equipped_hat,
+		GameManager.equipped_back,
+		GameManager.equipped_trail
+	)
+
+
+func apply_preview_cosmetics(skin_id: String, hat_id: String, back_id: String, trail_id: String) -> void:
+	var skin: Dictionary = GameManager.SHOP_SKINS[0]
+	for s in GameManager.SHOP_SKINS:
+		if str(s["id"]) == skin_id:
+			skin = s
+			break
 	if _body_mat != null:
 		_body_mat.albedo_color = skin["body"]
 		_body_mat.metallic = 0.78 if (skin_id == "trix_gold" or skin_id == "trix_obsidian" or skin_id == "trix_diamond") else 0.08
@@ -385,31 +405,35 @@ func _apply_equipped_cosmetics() -> void:
 	if _eye_mat_alive != null:
 		_eye_mat_alive.albedo_color = skin["eye"]
 		_eye_mat_alive.emission = skin["eye"]
-	var trail_data := GameManager.get_equipped_trail_data()
-	var lantern_col: Color = trail_data["color"] if GameManager.equipped_trail != "trail_none" else skin["accent"]
+	var trail_data: Dictionary = GameManager.SHOP_TRAILS[0]
+	for tr in GameManager.SHOP_TRAILS:
+		if str(tr["id"]) == trail_id:
+			trail_data = tr
+			break
+	var lantern_col: Color = trail_data["color"] if trail_id != "trail_none" else skin["accent"]
 	if _orb_mat != null:
 		_orb_mat.albedo_color = lantern_col
 		_orb_mat.emission = lantern_col
 	if _beacon_light != null and not is_dead:
-		_beacon_light.light_color = lantern_col if GameManager.equipped_trail != "trail_none" else skin["eye"]
+		_beacon_light.light_color = lantern_col if trail_id != "trail_none" else skin["eye"]
 
 	if _gpu_trail != null:
-		ParticleFxKit.configure_trail(_gpu_trail, GameManager.equipped_trail, GameManager.effects_quality)
+		ParticleFxKit.configure_trail(_gpu_trail, trail_id, GameManager.effects_quality)
 
-	_rebuild_equipped_hat()
-	_rebuild_equipped_back()
+	_rebuild_equipped_hat(hat_id)
+	_rebuild_equipped_back(back_id)
 	if _gpu_death_burst != null:
 		ParticleFxKit.configure_death_burst(_gpu_death_burst, GameManager.equipped_burst, GameManager.effects_quality)
 
 
-func _rebuild_equipped_hat() -> void:
+func _rebuild_equipped_hat(override_hat_id: String = "") -> void:
 	if _hat_root == null:
 		return
 	for c in _hat_root.get_children():
 		c.queue_free()
 	_propeller_node = null
 
-	var hat_id := GameManager.equipped_hat
+	var hat_id := override_hat_id if not override_hat_id.is_empty() else GameManager.equipped_hat
 	if hat_id == "hat_none":
 		return
 
@@ -708,7 +732,7 @@ func _rebuild_equipped_hat() -> void:
 			_hat_root.add_child(rod)
 
 
-func _rebuild_equipped_back() -> void:
+func _rebuild_equipped_back(override_back_id: String = "") -> void:
 	if _back_root == null:
 		return
 	for c in _back_root.get_children():
@@ -717,7 +741,7 @@ func _rebuild_equipped_back() -> void:
 	_wing_left_node = null
 	_wing_right_node = null
 
-	var back_id := GameManager.equipped_back
+	var back_id := override_back_id if not override_back_id.is_empty() else GameManager.equipped_back
 	if back_id == "back_none":
 		return
 
@@ -892,6 +916,8 @@ func _rebuild_equipped_back() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_preview_dummy:
+		return
 	global_position.z = 0.0
 	_anim_time += delta
 

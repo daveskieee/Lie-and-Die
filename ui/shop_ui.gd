@@ -9,9 +9,25 @@ const ParticleFxKit := preload("res://visuals/particle_fx_kit.gd")
 var _active_tab: int = 0
 var _filter_mode: int = 0 # 0=All, 1=Unowned, 2=Owned
 var _preview_cache: Dictionary = {}
+
+# Live 3D Dressing Room state
 var _preview_turntable: Node3D
 var _preview_player: Player
 var _preview_loadout_lbl: Label
+var _pv_skin: String = ""
+var _pv_hat: String = ""
+var _pv_back: String = ""
+var _pv_trail: String = ""
+var _pv_burst: String = ""
+
+# Offscreen 3D Icon Studio (renders real 3D thumbnails for every item!)
+var _icon_svp: SubViewport
+var _icon_cam: Camera3D
+var _icon_player: Player
+var _icon_prop_root: Node3D
+var _bake_queue: Array[Dictionary] = []
+var _baking: bool = false
+var _refresh_token: int = 0
 
 @onready var panel: PanelContainer = $Center/ShopPanel
 @onready var title_label: Label = $Center/ShopPanel/Margin/VBox/HeaderRow/Title
@@ -48,15 +64,32 @@ func _ready() -> void:
 	close_btn.pressed.connect(_on_close_pressed)
 
 	GameManager.coins_changed.connect(func(_c): refresh())
-	GameManager.cosmetics_changed.connect(refresh)
+	GameManager.cosmetics_changed.connect(func():
+		_reset_preview_to_equipped()
+		refresh()
+	)
 	GameManager.helmet_changed.connect(func(_a, _s): refresh())
+
 	_build_3d_dressing_room()
+	_build_3d_icon_studio()
+	_reset_preview_to_equipped()
 	refresh()
 
 
 func _process(delta: float) -> void:
-	if visible and _preview_turntable != null:
-		_preview_turntable.rotate_y(0.75 * delta)
+	if not visible:
+		return
+	if _preview_turntable != null:
+		_preview_turntable.rotate_y(0.65 * delta)
+	if _preview_player != null:
+		if _preview_player._propeller_node != null:
+			_preview_player._propeller_node.rotate_y(14.0 * delta)
+		if _preview_player._clockwork_key_node != null:
+			_preview_player._clockwork_key_node.rotate_x(3.6 * delta)
+		if _preview_player._wing_left_node != null and _preview_player._wing_right_node != null:
+			var flap := sin(Time.get_ticks_msec() * 0.005) * 10.0
+			_preview_player._wing_left_node.rotation_degrees.y = flap
+			_preview_player._wing_right_node.rotation_degrees.y = -flap
 
 
 func _build_3d_dressing_room() -> void:
@@ -67,16 +100,32 @@ func _build_3d_dressing_room() -> void:
 	if vbox == null or vbox.get_node_or_null("ShopBodyRow") != null:
 		return
 
+	# Eliminate horizontal scrollbar & add clean right padding so 3 columns fit edge-to-edge
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var scroll_pad := MarginContainer.new()
+	scroll_pad.name = "ScrollPad"
+	scroll_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_pad.add_theme_constant_override("margin_left", 2)
+	scroll_pad.add_theme_constant_override("margin_top", 2)
+	scroll_pad.add_theme_constant_override("margin_right", 14)
+	scroll_pad.add_theme_constant_override("margin_bottom", 4)
+	scroll.remove_child(grid)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	scroll_pad.add_child(grid)
+	scroll.add_child(scroll_pad)
+
 	var scroll_idx := scroll.get_index()
 	var body_row := HBoxContainer.new()
 	body_row.name = "ShopBodyRow"
 	body_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_row.add_theme_constant_override("separation", 14)
 
-	# Left column: Live 3D Dressing Room turntable + Test Burst button
+	# Left column: Live 3D Dressing Room turntable + Preview controls
 	var left_col := VBoxContainer.new()
-	left_col.custom_minimum_size = Vector2(240, 0)
-	left_col.add_theme_constant_override("separation", 8)
+	left_col.custom_minimum_size = Vector2(236, 0)
+	left_col.add_theme_constant_override("separation", 7)
 	body_row.add_child(left_col)
 
 	var vp_frame := PanelContainer.new()
@@ -84,14 +133,14 @@ func _build_3d_dressing_room() -> void:
 	left_col.add_child(vp_frame)
 
 	var vpc := SubViewportContainer.new()
-	vpc.custom_minimum_size = Vector2(232, 290)
+	vpc.custom_minimum_size = Vector2(228, 268)
 	vpc.stretch = true
 	vp_frame.add_child(vpc)
 
 	var svp := SubViewport.new()
 	svp.own_world_3d = true
 	svp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	svp.size = Vector2i(232, 290)
+	svp.size = Vector2i(228, 268)
 	vpc.add_child(svp)
 
 	var env_node := WorldEnvironment.new()
@@ -99,19 +148,25 @@ func _build_3d_dressing_room() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.06, 0.08, 0.14)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.45, 0.55, 0.72)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.55, 0.65, 0.82)
+	env.ambient_light_energy = 0.95
 	env_node.environment = env
 	svp.add_child(env_node)
 
 	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-32.0, 28.0, 0.0)
-	key.light_energy = 1.45
+	key.rotation_degrees = Vector3(-30.0, 28.0, 0.0)
+	key.light_energy = 1.65
 	svp.add_child(key)
 
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-18.0, -145.0, 0.0)
+	rim.light_color = Color(0.55, 0.88, 1.0)
+	rim.light_energy = 0.85
+	svp.add_child(rim)
+
 	var cam := Camera3D.new()
-	cam.fov = 44.0
-	cam.position = Vector3(0.0, 1.15, 4.35)
+	cam.fov = 42.0
+	cam.position = Vector3(0.0, 1.15, 4.15)
 	cam.rotation_degrees.x = -7.0
 	svp.add_child(cam)
 
@@ -133,16 +188,24 @@ func _build_3d_dressing_room() -> void:
 	_preview_turntable.add_child(ped)
 
 	_preview_player = PlayerScene.instantiate() as Player
-	_preview_player.set_physics_process(false)
+	_preview_player.is_preview_dummy = true
 	_preview_player.position = Vector3(0.0, 0.0, 0.0)
+	_preview_player.rotation_degrees.y = -32.0
 	_preview_turntable.add_child(_preview_player)
 
 	var test_burst_btn := Button.new()
-	test_burst_btn.custom_minimum_size = Vector2(0, 36)
+	test_burst_btn.custom_minimum_size = Vector2(0, 34)
 	test_burst_btn.text = "TEST DEATH BURST"
 	ParchmentTheme.style_parchment_button(test_burst_btn, ParchmentTheme.PARCHMENT_CARD, ParchmentTheme.ACCENT_CYAN)
 	test_burst_btn.pressed.connect(_on_test_burst_pressed)
 	left_col.add_child(test_burst_btn)
+
+	var reset_pv_btn := Button.new()
+	reset_pv_btn.custom_minimum_size = Vector2(0, 30)
+	reset_pv_btn.text = "RESET TO EQUIPPED"
+	ParchmentTheme.style_parchment_button(reset_pv_btn, ParchmentTheme.PARCHMENT_CARD, ParchmentTheme.WAX_GOLD)
+	reset_pv_btn.pressed.connect(_reset_preview_to_equipped)
+	left_col.add_child(reset_pv_btn)
 
 	_preview_loadout_lbl = Label.new()
 	_preview_loadout_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -150,7 +213,6 @@ func _build_3d_dressing_room() -> void:
 	_preview_loadout_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94, 0.92))
 	left_col.add_child(_preview_loadout_lbl)
 
-	# Reparent Scroll into the right side of ShopBodyRow
 	vbox.remove_child(scroll)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_row.add_child(scroll)
@@ -158,12 +220,92 @@ func _build_3d_dressing_room() -> void:
 	vbox.move_child(body_row, scroll_idx)
 
 
+func _build_3d_icon_studio() -> void:
+	_icon_svp = SubViewport.new()
+	_icon_svp.name = "IconStudioVP"
+	_icon_svp.own_world_3d = true
+	_icon_svp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_icon_svp.size = Vector2i(144, 112)
+	add_child(_icon_svp)
+
+	var env_node := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.06, 0.08, 0.14)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.60, 0.70, 0.86)
+	env.ambient_light_energy = 1.05
+	env_node.environment = env
+	_icon_svp.add_child(env_node)
+
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-28.0, 32.0, 0.0)
+	key.light_energy = 1.75
+	_icon_svp.add_child(key)
+
+	_icon_cam = Camera3D.new()
+	_icon_cam.fov = 38.0
+	_icon_cam.position = Vector3(0.0, 0.95, 3.35)
+	_icon_svp.add_child(_icon_cam)
+
+	_icon_player = PlayerScene.instantiate() as Player
+	_icon_player.is_preview_dummy = true
+	_icon_player.position = Vector3.ZERO
+	_icon_svp.add_child(_icon_player)
+
+	_icon_prop_root = Node3D.new()
+	_icon_svp.add_child(_icon_prop_root)
+
+
+func _reset_preview_to_equipped() -> void:
+	_pv_skin = GameManager.equipped_skin
+	_pv_hat = GameManager.equipped_hat
+	_pv_back = GameManager.equipped_back
+	_pv_trail = GameManager.equipped_trail
+	_pv_burst = GameManager.equipped_burst
+	_sync_live_preview()
+
+
+func _preview_item(slot: String, item_id: String) -> void:
+	match slot:
+		"skin":
+			_pv_skin = item_id
+		"hat":
+			_pv_hat = item_id
+		"back":
+			_pv_back = item_id
+			if _preview_turntable != null:
+				_preview_turntable.rotation_degrees.y = 145.0 # Show Trix's back clearly!
+		"trail":
+			_pv_trail = item_id
+		"burst":
+			_pv_burst = item_id
+			_sync_live_preview()
+			_on_test_burst_pressed()
+			return
+	_sync_live_preview()
+
+
+func _sync_live_preview() -> void:
+	if _preview_player != null:
+		_preview_player.apply_preview_cosmetics(_pv_skin, _pv_hat, _pv_back, _pv_trail)
+	if _preview_loadout_lbl != null:
+		_preview_loadout_lbl.text = "LIVE 3D PREVIEW (Hover items!)\n• Skin: %s\n• Hat: %s\n• Back: %s\n• Trail: %s\n• Burst: %s" % [
+			_pv_skin.replace("trix_", "").capitalize(),
+			_pv_hat.replace("hat_", "").capitalize(),
+			_pv_back.replace("back_", "").capitalize(),
+			_pv_trail.replace("trail_", "").capitalize(),
+			_pv_burst.replace("burst_", "").capitalize()
+		]
+
+
 func _on_test_burst_pressed() -> void:
 	if _preview_turntable != null and _preview_player != null:
+		var bid := _pv_burst if not _pv_burst.is_empty() else GameManager.equipped_burst
 		ParticleFxKit.spawn_death_burst(
 			_preview_turntable,
 			Vector3(0.0, 0.85, 0.0),
-			GameManager.equipped_burst,
+			bid,
 			GameManager.effects_quality,
 			0.42
 		)
@@ -172,6 +314,7 @@ func _on_test_burst_pressed() -> void:
 
 func open_shop() -> void:
 	visible = true
+	_reset_preview_to_equipped()
 	refresh()
 
 
@@ -183,173 +326,6 @@ func _select_tab(idx: int) -> void:
 func _select_filter(mode: int) -> void:
 	_filter_mode = mode
 	refresh()
-
-
-func _fill_rect(img: Image, x0: int, y0: int, w: int, h: int, col: Color) -> void:
-	var iw := img.get_width()
-	var ih := img.get_height()
-	for y in range(maxi(0, y0), mini(ih, y0 + h)):
-		for x in range(maxi(0, x0), mini(iw, x0 + w)):
-			img.set_pixel(x, y, col)
-
-
-func _fill_circle(img: Image, cx: int, cy: int, r: int, col: Color) -> void:
-	var iw := img.get_width()
-	var ih := img.get_height()
-	var r2 := r * r
-	for y in range(maxi(0, cy - r), mini(ih, cy + r + 1)):
-		for x in range(maxi(0, cx - r), mini(iw, cx + r + 1)):
-			var dx := x - cx
-			var dy := y - cy
-			if dx * dx + dy * dy <= r2:
-				img.set_pixel(x, y, col)
-
-
-func _get_skin_preview(skin: Dictionary) -> ImageTexture:
-	var key := "skin_%s" % str(skin["id"])
-	if _preview_cache.has(key):
-		return _preview_cache[key]
-
-	const W := 112
-	const H := 96
-	var img := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
-	var body_c: Color = skin["body"]
-	var accent_c: Color = skin["accent"]
-	var dark_c: Color = skin["dark"]
-	var eye_c: Color = skin["eye"]
-
-	# Dark studio backdrop with radial glow matching the skin's LED eye color
-	var bg_base := Color(0.06, 0.07, 0.11, 1.0)
-	for y in range(H):
-		for x in range(W):
-			var d := Vector2(float(x - W / 2), float(y - H / 2)).length() / 56.0
-			var glow := clampf(1.0 - d, 0.0, 1.0)
-			var c := bg_base.lerp(eye_c.darkened(0.55), glow * 0.45)
-			if x < 2 or x >= W - 2 or y < 2 or y >= H - 2:
-				c = accent_c.darkened(0.15)
-			img.set_pixel(x, y, c)
-
-	# Ground pedestal reflection
-	_fill_rect(img, 24, 82, 64, 6, dark_c.lightened(0.18))
-	_fill_rect(img, 26, 82, 60, 2, accent_c)
-
-	# Antenna stalk + glowing bobble orb
-	_fill_rect(img, 54, 14, 4, 14, dark_c.lightened(0.1))
-	_fill_circle(img, 56, 12, 6, accent_c)
-	_fill_circle(img, 54, 10, 2, Color(1, 1, 1, 1))
-
-	# Ceramic square head with subtle highlight & bottom shadow
-	_fill_rect(img, 34, 26, 44, 30, body_c)
-	_fill_rect(img, 34, 26, 44, 4, body_c.lightened(0.18))
-	_fill_rect(img, 34, 52, 44, 4, body_c.darkened(0.18))
-
-	# Dark LED visor + glowing twin eyes
-	_fill_rect(img, 39, 32, 34, 18, dark_c)
-	_fill_rect(img, 45, 36, 7, 10, eye_c)
-	_fill_rect(img, 60, 36, 7, 10, eye_c)
-
-	# Torso + hazard chest plate + floating hands + boots
-	_fill_rect(img, 40, 57, 32, 18, body_c.darkened(0.06))
-	_fill_rect(img, 46, 61, 20, 9, accent_c)
-	_fill_circle(img, 29, 66, 6, accent_c)
-	_fill_circle(img, 83, 66, 6, accent_c)
-	_fill_rect(img, 41, 75, 11, 7, dark_c)
-	_fill_rect(img, 60, 75, 11, 7, dark_c)
-
-	var tex := ImageTexture.create_from_image(img)
-	_preview_cache[key] = tex
-	return tex
-
-
-func _get_trail_preview(tr: Dictionary) -> ImageTexture:
-	var key := "trail_%s" % str(tr["id"])
-	if _preview_cache.has(key):
-		return _preview_cache[key]
-
-	const W := 112
-	const H := 96
-	var img := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
-	var col: Color = tr["color"]
-	var has_trail := str(tr["id"]) != "trail_none"
-	var glow_c := col if has_trail else Color(0.32, 0.36, 0.46)
-
-	var bg_base := Color(0.06, 0.07, 0.11, 1.0)
-	for y in range(H):
-		for x in range(W):
-			var d := Vector2(float(x - 76), float(y - 46)).length() / 68.0
-			var g := clampf(1.0 - d, 0.0, 1.0)
-			var c := bg_base.lerp(glow_c.darkened(0.45), g * 0.45)
-			if x < 2 or x >= W - 2 or y < 2 or y >= H - 2:
-				c = glow_c.darkened(0.2)
-			img.set_pixel(x, y, c)
-
-	# Action trail cubes arcing behind mini Trix silhouette
-	if has_trail:
-		var pts := [
-			[14, 68, 5], [24, 62, 6], [34, 54, 7], [46, 48, 8],
-			[22, 74, 4], [38, 66, 5], [52, 58, 6], [62, 46, 9]
-		]
-		for p in pts:
-			_fill_rect(img, p[0], p[1], p[2], p[2], col)
-			_fill_rect(img, p[0] + 1, p[1] + 1, maxi(1, p[2] - 3), maxi(1, p[2] - 3), col.lightened(0.35))
-	else:
-		_fill_rect(img, 20, 46, 36, 4, Color(0.35, 0.38, 0.46))
-
-	# Mini dashing Trix silhouette on the right
-	_fill_rect(img, 70, 26, 26, 20, Color(0.95, 0.96, 0.99))
-	_fill_rect(img, 74, 30, 20, 12, Color(0.12, 0.14, 0.20))
-	_fill_rect(img, 82, 33, 4, 6, Color(0.22, 0.98, 0.88))
-	_fill_rect(img, 89, 33, 4, 6, Color(0.22, 0.98, 0.88))
-	_fill_rect(img, 73, 47, 20, 14, Color(0.92, 0.94, 0.98))
-	_fill_rect(img, 77, 50, 12, 6, Color(1.0, 0.78, 0.16))
-
-	var tex := ImageTexture.create_from_image(img)
-	_preview_cache[key] = tex
-	return tex
-
-
-func _get_badge_preview(key_id: String, accent: Color, icon_kind: String) -> ImageTexture:
-	var key := "badge_%s" % key_id
-	if _preview_cache.has(key):
-		return _preview_cache[key]
-	const W := 112
-	const H := 96
-	var img := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
-	var bg_base := Color(0.06, 0.07, 0.11, 1.0)
-	for y in range(H):
-		for x in range(W):
-			var d := Vector2(float(x - W / 2), float(y - H / 2)).length() / 56.0
-			var c := bg_base.lerp(accent.darkened(0.50), clampf(1.0 - d, 0.0, 1.0) * 0.5)
-			if x < 2 or x >= W - 2 or y < 2 or y >= H - 2:
-				c = accent.darkened(0.15)
-			img.set_pixel(x, y, c)
-	if icon_kind == "hat":
-		_fill_rect(img, 36, 48, 40, 26, Color(0.92, 0.94, 0.98))
-		_fill_rect(img, 42, 54, 28, 12, Color(0.12, 0.14, 0.20))
-		_fill_rect(img, 47, 57, 6, 6, Color(0.22, 0.98, 0.88))
-		_fill_rect(img, 59, 57, 6, 6, Color(0.22, 0.98, 0.88))
-		_fill_rect(img, 32, 32, 48, 16, accent)
-		_fill_rect(img, 42, 22, 28, 12, accent.lightened(0.2))
-	elif icon_kind == "back":
-		# Mini Trix side silhouette with glowing cape/wings/pack on the left (back)
-		_fill_rect(img, 20, 34, 32, 34, accent)
-		_fill_rect(img, 24, 38, 22, 24, accent.lightened(0.22))
-		_fill_rect(img, 50, 28, 30, 22, Color(0.92, 0.94, 0.98))
-		_fill_rect(img, 60, 33, 18, 12, Color(0.12, 0.14, 0.20))
-		_fill_rect(img, 69, 36, 5, 6, Color(0.22, 0.98, 0.88))
-		_fill_rect(img, 52, 52, 24, 22, Color(0.88, 0.90, 0.96))
-	elif icon_kind == "burst":
-		for p in [[26, 26, 10], [74, 24, 11], [52, 42, 14], [24, 66, 9], [78, 64, 10], [44, 70, 8], [66, 48, 9]]:
-			_fill_rect(img, p[0], p[1], p[2], p[2], accent)
-			_fill_rect(img, p[0] + 2, p[1] + 2, maxi(2, p[2] - 4), maxi(2, p[2] - 4), accent.lightened(0.35))
-	else:
-		# Safety Helmet shield icon
-		_fill_circle(img, 56, 46, 26, accent)
-		_fill_rect(img, 26, 52, 60, 10, accent.lightened(0.2))
-		_fill_rect(img, 52, 26, 8, 26, Color(1, 1, 1, 1))
-	var tex := ImageTexture.create_from_image(img)
-	_preview_cache[key] = tex
-	return tex
 
 
 func _tier_color(tier: String) -> Color:
@@ -379,6 +355,9 @@ func _passes_filter(owned: bool) -> bool:
 
 
 func refresh() -> void:
+	_refresh_token += 1
+	_bake_queue.clear()
+
 	coins_label.text = "COINS: %d" % GameManager.coins
 	skins_tab.text = "SKINS (%d)" % GameManager.SHOP_SKINS.size()
 	hats_tab.text = "HATS (%d)" % GameManager.SHOP_HATS.size()
@@ -414,136 +393,125 @@ func refresh() -> void:
 		+ GameManager.owned_bursts.size()
 	)
 	loadout_label.text = "COLLECTION: %d / %d  |  SLOTS: 5 ACTIVE" % [total_owned, total_cosmetics]
-	if _preview_loadout_lbl != null:
-		_preview_loadout_lbl.text = "LIVE 3D PREVIEW\n• Skin: %s\n• Hat: %s\n• Back: %s\n• Trail: %s\n• Burst: %s" % [
-			GameManager.equipped_skin.replace("trix_", "").capitalize(),
-			GameManager.equipped_hat.replace("hat_", "").capitalize(),
-			GameManager.equipped_back.replace("back_", "").capitalize(),
-			GameManager.equipped_trail.replace("trail_", "").capitalize(),
-			GameManager.equipped_burst.replace("burst_", "").capitalize()
-		]
+	_sync_live_preview()
 
 	for c in grid.get_children():
 		c.queue_free()
 
 	if _active_tab == 0:
 		for skin in GameManager.SHOP_SKINS:
-			var owned := GameManager.is_skin_owned(str(skin["id"]))
+			var sid := str(skin["id"])
+			var owned := GameManager.is_skin_owned(sid)
 			if not _passes_filter(owned):
 				continue
 			_add_item_card(
-				str(skin["name"]), str(skin["desc"]), int(skin["price"]),
-				str(skin.get("tier", "STARTER")),
-				_get_skin_preview(skin), owned,
-				GameManager.equipped_skin == str(skin["id"]),
-				func(): GameManager.buy_or_equip_skin(str(skin["id"]))
+				"skin", sid, str(skin["name"]), str(skin["desc"]), int(skin["price"]),
+				str(skin.get("tier", "STARTER")), skin["accent"], owned,
+				GameManager.equipped_skin == sid,
+				func(): GameManager.buy_or_equip_skin(sid)
 			)
 	elif _active_tab == 1:
 		for hat in GameManager.SHOP_HATS:
-			var owned := GameManager.is_hat_owned(str(hat["id"]))
+			var hid := str(hat["id"])
+			var owned := GameManager.is_hat_owned(hid)
 			if not _passes_filter(owned):
 				continue
 			_add_item_card(
-				str(hat["name"]), str(hat["desc"]), int(hat["price"]),
-				str(hat.get("tier", "STARTER")),
-				_get_badge_preview(str(hat["id"]), hat["color"], "hat"), owned,
-				GameManager.equipped_hat == str(hat["id"]),
-				func(): GameManager.buy_or_equip_hat(str(hat["id"]))
+				"hat", hid, str(hat["name"]), str(hat["desc"]), int(hat["price"]),
+				str(hat.get("tier", "STARTER")), hat["color"], owned,
+				GameManager.equipped_hat == hid,
+				func(): GameManager.buy_or_equip_hat(hid)
 			)
 	elif _active_tab == 2:
 		for bk in GameManager.SHOP_BACKS:
-			var owned := GameManager.is_back_owned(str(bk["id"]))
+			var bkid := str(bk["id"])
+			var owned := GameManager.is_back_owned(bkid)
 			if not _passes_filter(owned):
 				continue
 			_add_item_card(
-				str(bk["name"]), str(bk["desc"]), int(bk["price"]),
-				str(bk.get("tier", "STARTER")),
-				_get_badge_preview(str(bk["id"]), bk["color"], "back"), owned,
-				GameManager.equipped_back == str(bk["id"]),
-				func(): GameManager.buy_or_equip_back(str(bk["id"]))
+				"back", bkid, str(bk["name"]), str(bk["desc"]), int(bk["price"]),
+				str(bk.get("tier", "STARTER")), bk["color"], owned,
+				GameManager.equipped_back == bkid,
+				func(): GameManager.buy_or_equip_back(bkid)
 			)
 	elif _active_tab == 3:
 		for tr in GameManager.SHOP_TRAILS:
-			var owned := GameManager.is_trail_owned(str(tr["id"]))
+			var tid := str(tr["id"])
+			var owned := GameManager.is_trail_owned(tid)
 			if not _passes_filter(owned):
 				continue
 			_add_item_card(
-				str(tr["name"]), str(tr["desc"]), int(tr["price"]),
-				str(tr.get("tier", "STARTER")),
-				_get_trail_preview(tr), owned,
-				GameManager.equipped_trail == str(tr["id"]),
-				func(): GameManager.buy_or_equip_trail(str(tr["id"]))
+				"trail", tid, str(tr["name"]), str(tr["desc"]), int(tr["price"]),
+				str(tr.get("tier", "STARTER")), tr["color"], owned,
+				GameManager.equipped_trail == tid,
+				func(): GameManager.buy_or_equip_trail(tid)
 			)
 	elif _active_tab == 4:
 		for br in GameManager.SHOP_BURSTS:
-			var owned := GameManager.is_burst_owned(str(br["id"]))
+			var bid := str(br["id"])
+			var owned := GameManager.is_burst_owned(bid)
 			if not _passes_filter(owned):
 				continue
 			_add_item_card(
-				str(br["name"]), str(br["desc"]), int(br["price"]),
-				str(br.get("tier", "STARTER")),
-				_get_badge_preview(str(br["id"]), br["color"], "burst"), owned,
-				GameManager.equipped_burst == str(br["id"]),
+				"burst", bid, str(br["name"]), str(br["desc"]), int(br["price"]),
+				str(br.get("tier", "STARTER")), br["color"], owned,
+				GameManager.equipped_burst == bid,
 				func():
-					if GameManager.buy_or_equip_burst(str(br["id"])):
-						_on_test_burst_pressed()
+					if GameManager.buy_or_equip_burst(bid):
+						_preview_item("burst", bid)
 			)
 	else:
 		_add_item_card(
-			"Safety Helmet (x%d)" % GameManager.safety_helmets,
+			"gear", "gear_helmet", "Safety Helmet (x%d)" % GameManager.safety_helmets,
 			"Single-run shield! Survives 1 spike or trap hit per stage automatically.",
-			GameManager.SAFETY_HELMET_PRICE, "PERK",
-			_get_badge_preview("safety_helmet", Color(0.28, 0.96, 0.52), "gear"),
-			false, false,
-			func(): GameManager.buy_safety_helmet()
+			GameManager.SAFETY_HELMET_PRICE, "PERK", Color(0.28, 0.96, 0.52),
+			false, false, func(): GameManager.buy_safety_helmet()
 		)
 		_add_item_card(
-			"Helmet 5-Pack (x%d)" % GameManager.safety_helmets,
+			"gear", "gear_pack", "Helmet 5-Pack (x%d)" % GameManager.safety_helmets,
 			"Bulk discount! Stock up +5 Safety Helmets for brutal boss gauntlets.",
-			GameManager.HELMET_PACK_PRICE, "RARE",
-			_get_badge_preview("helmet_pack", Color(0.22, 0.88, 1.0), "gear"),
-			false, false,
-			func(): GameManager.buy_helmet_pack()
+			GameManager.HELMET_PACK_PRICE, "RARE", Color(0.22, 0.88, 1.0),
+			false, false, func(): GameManager.buy_helmet_pack()
 		)
 		_add_item_card(
-			"Coin Magnet Charm (x%d)" % GameManager.coin_charms,
+			"gear", "gear_charm", "Coin Magnet Charm (x%d)" % GameManager.coin_charms,
 			"Single-run charm! +50% bonus coins on your next stage clear.",
-			GameManager.COIN_CHARM_PRICE, "PERK",
-			_get_badge_preview("coin_charm", Color(1.0, 0.84, 0.18), "gear"),
-			false, false,
-			func(): GameManager.buy_coin_charm()
+			GameManager.COIN_CHARM_PRICE, "PERK", Color(1.0, 0.84, 0.18),
+			false, false, func(): GameManager.buy_coin_charm()
 		)
 		_add_item_card(
-			"Architect's Tip Jar (%d)" % GameManager.architect_tips,
+			"gear", "gear_tip", "Architect's Tip Jar (%d)" % GameManager.architect_tips,
 			"High-roller coin sink! Donate 500 coins to fund even meaner traps.",
-			GameManager.ARCHITECT_TIP_PRICE, "FLEX",
-			_get_badge_preview("tip_jar", Color(1.0, 0.36, 0.68), "gear"),
-			false, false,
-			func(): GameManager.buy_architect_tip()
+			GameManager.ARCHITECT_TIP_PRICE, "FLEX", Color(1.0, 0.36, 0.68),
+			false, false, func(): GameManager.buy_architect_tip()
 		)
+
+	if visible and not _bake_queue.is_empty() and not _baking:
+		_process_icon_bake_queue(_refresh_token)
 
 
 func _add_item_card(
-	item_name: String, desc: String, price: int, tier: String,
-	preview_tex: Texture2D, owned: bool, equipped: bool, on_action: Callable
+	slot: String, item_id: String, item_name: String, desc: String, price: int, tier: String,
+	accent_col: Color, owned: bool, equipped: bool, on_action: Callable
 ) -> void:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(252, 256)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, 248)
 	var border_col := ParchmentTheme.WAX_GREEN if equipped else (ParchmentTheme.WAX_GOLD if owned else ParchmentTheme.INK_BORDER)
 	card.add_theme_stylebox_override("panel", ParchmentTheme.make_parchment_panel(ParchmentTheme.PARCHMENT_CARD, border_col, 0, 2))
+	card.mouse_entered.connect(func(): _preview_item(slot, item_id))
 
 	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 12)
-	m.add_theme_constant_override("margin_top", 10)
-	m.add_theme_constant_override("margin_right", 12)
-	m.add_theme_constant_override("margin_bottom", 10)
+	m.add_theme_constant_override("margin_left", 10)
+	m.add_theme_constant_override("margin_top", 8)
+	m.add_theme_constant_override("margin_right", 10)
+	m.add_theme_constant_override("margin_bottom", 8)
 	card.add_child(m)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 5)
+	vb.add_theme_constant_override("separation", 4)
 	m.add_child(vb)
 
-	# Tier + Status badge row
 	var badge_row := HBoxContainer.new()
 	var tier_lbl := Label.new()
 	tier_lbl.text = "[%s]" % tier
@@ -560,19 +528,24 @@ func _add_item_card(
 		badge_row.add_child(st_lbl)
 	vb.add_child(badge_row)
 
-	# Crisp procedural character / trail preview artwork
+	# Real 3D Rendered Item Icon!
 	var preview := TextureRect.new()
-	preview.texture = preview_tex
 	preview.custom_minimum_size = Vector2(0, 96)
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var cache_key := "%s_%s" % [slot, item_id]
+	if _preview_cache.has(cache_key):
+		preview.texture = _preview_cache[cache_key]
+	else:
+		_bake_queue.append({"key": cache_key, "slot": slot, "id": item_id, "color": accent_col, "rect": preview})
 	vb.add_child(preview)
 
 	var nl := Label.new()
 	nl.text = item_name.to_upper()
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nl.add_theme_font_override("font", ParchmentTheme.get_ui_font())
-	nl.add_theme_font_size_override("font_size", 15)
+	nl.add_theme_font_size_override("font_size", 14)
 	nl.add_theme_color_override("font_color", ParchmentTheme.WAX_GOLD if equipped else ParchmentTheme.INK_DARK)
 	vb.add_child(nl)
 
@@ -581,12 +554,12 @@ func _add_item_card(
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	dl.add_theme_font_size_override("font_size", 12)
+	dl.add_theme_font_size_override("font_size", 11)
 	dl.add_theme_color_override("font_color", ParchmentTheme.INK_MUTED)
 	vb.add_child(dl)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(0, 36)
+	btn.custom_minimum_size = Vector2(0, 34)
 	if equipped:
 		btn.text = "EQUIPPED"
 		btn.disabled = true
@@ -601,8 +574,7 @@ func _add_item_card(
 		ParchmentTheme.style_parchment_button(btn, Color(0.12, 0.10, 0.16, 0.85), Color(0.45, 0.35, 0.55, 0.8))
 	else:
 		btn.text = "BUY (%d COINS)" % price
-		var can_afford := GameManager.coins >= price
-		if can_afford:
+		if GameManager.coins >= price:
 			ParchmentTheme.style_wax_button(btn)
 		else:
 			ParchmentTheme.style_parchment_button(btn, Color(0.14, 0.11, 0.13, 0.8), Color(0.35, 0.25, 0.28, 0.7))
@@ -610,6 +582,183 @@ func _add_item_card(
 	vb.add_child(btn)
 
 	grid.add_child(card)
+
+
+func _process_icon_bake_queue(token: int) -> void:
+	if _icon_svp == null or _icon_player == null:
+		return
+	_baking = true
+	while not _bake_queue.is_empty():
+		if token != _refresh_token or not is_inside_tree():
+			break
+		var job: Dictionary = _bake_queue.pop_front()
+		var key: String = str(job["key"])
+		var slot: String = str(job["slot"])
+		var item_id: String = str(job["id"])
+		var col: Color = job["color"]
+		var rect: TextureRect = job["rect"]
+
+		if not _preview_cache.has(key):
+			_setup_icon_stage(slot, item_id, col)
+			_icon_svp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			if not is_inside_tree():
+				break
+			var img := _icon_svp.get_texture().get_image()
+			if img != null and not img.is_empty():
+				_preview_cache[key] = ImageTexture.create_from_image(img)
+
+		if is_instance_valid(rect) and _preview_cache.has(key):
+			rect.texture = _preview_cache[key]
+	_baking = false
+
+
+func _setup_icon_stage(slot: String, item_id: String, accent: Color) -> void:
+	for c in _icon_prop_root.get_children():
+		c.queue_free()
+
+	if slot == "skin":
+		_icon_player.visible = true
+		_icon_player.rotation_degrees = Vector3(0.0, -32.0, 0.0)
+		_icon_player.apply_preview_cosmetics(item_id, "hat_none", "back_none", "trail_none")
+		_icon_cam.position = Vector3(0.0, 0.92, 3.15)
+		_icon_cam.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
+	elif slot == "hat":
+		_icon_player.visible = true
+		_icon_player.rotation_degrees = Vector3(0.0, -28.0, 0.0)
+		_icon_player.apply_preview_cosmetics("trix_default", item_id, "back_none", "trail_none")
+		_icon_cam.position = Vector3(0.0, 1.48, 2.25)
+		_icon_cam.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
+	elif slot == "back":
+		_icon_player.visible = true
+		_icon_player.rotation_degrees = Vector3(0.0, 138.0, 0.0)
+		_icon_player.apply_preview_cosmetics("trix_default", "hat_none", item_id, "trail_none")
+		_icon_cam.position = Vector3(0.0, 0.92, 2.85)
+		_icon_cam.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
+	elif slot == "trail":
+		_icon_player.visible = true
+		_icon_player.rotation_degrees = Vector3(0.0, -25.0, 0.0)
+		_icon_player.apply_preview_cosmetics("trix_default", "hat_none", "back_none", item_id)
+		_icon_cam.position = Vector3(0.0, 1.05, 3.25)
+		_icon_cam.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
+		_spawn_3d_fx_prop(item_id, accent, true)
+	elif slot == "burst":
+		_icon_player.visible = false
+		_icon_cam.position = Vector3(0.0, 0.85, 2.85)
+		_icon_cam.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
+		_spawn_3d_fx_prop(item_id, accent, false)
+	else:
+		# Real 3D Gear items (Safety Helmet, 5-Pack, Coin Charm, Tip Jar)
+		_icon_player.visible = false
+		_icon_cam.position = Vector3(0.0, 0.80, 2.55)
+		_icon_cam.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
+		_spawn_3d_gear_prop(item_id, accent)
+
+
+func _spawn_3d_fx_prop(item_id: String, accent: Color, is_trail: bool) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = accent
+	mat.emission_enabled = true
+	mat.emission = accent
+	mat.emission_energy_multiplier = 1.6
+	var offsets := [
+		Vector3(-0.75, 0.72, 0.0), Vector3(-0.35, 1.15, 0.2), Vector3(0.35, 1.25, -0.1),
+		Vector3(0.75, 0.80, 0.15), Vector3(0.0, 0.88, 0.35), Vector3(-0.45, 0.45, 0.1), Vector3(0.45, 0.45, -0.1)
+	]
+	for idx in range(offsets.size()):
+		var mi := MeshInstance3D.new()
+		if item_id == "trail_plasma":
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.14
+			tm.outer_radius = 0.22
+			tm.material = mat
+			mi.mesh = tm
+		elif item_id == "burst_coins":
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.22
+			cm.bottom_radius = 0.22
+			cm.height = 0.06
+			cm.material = mat
+			mi.mesh = cm
+			mi.rotation_degrees = Vector3(65.0, idx * 35.0, 20.0)
+		elif item_id == "trail_stars" or item_id == "trail_shadow" or item_id == "burst_smoke":
+			var sm := SphereMesh.new()
+			sm.radius = 0.22 if ("shadow" in item_id or "smoke" in item_id) else 0.14
+			sm.height = sm.radius * 2.0
+			sm.material = mat
+			mi.mesh = sm
+		elif item_id == "burst_confetti" or item_id == "trail_rainbow" or item_id == "trail_sakura":
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.28, 0.04, 0.18)
+			var cmat := mat.duplicate() as StandardMaterial3D
+			var cols := [Color(1.0, 0.26, 0.56), Color(1.0, 0.84, 0.18), Color(0.24, 0.96, 0.58), Color(0.20, 0.88, 1.0)]
+			cmat.albedo_color = cols[idx % cols.size()]
+			cmat.emission = cmat.albedo_color
+			bm.material = cmat
+			mi.mesh = bm
+			mi.rotation_degrees = Vector3(idx * 25.0, idx * 40.0, idx * 30.0)
+		else:
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.22, 0.34, 0.18)
+			pm.material = mat
+			mi.mesh = pm
+			mi.rotation_degrees = Vector3(idx * 22.0, idx * 35.0, idx * 42.0)
+		mi.position = offsets[idx] + (Vector3(-0.35, 0.0, -0.25) if is_trail else Vector3.ZERO)
+		_icon_prop_root.add_child(mi)
+
+
+func _spawn_3d_gear_prop(item_id: String, accent: Color) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = accent
+	mat.metallic = 0.45
+	mat.roughness = 0.25
+	mat.emission_enabled = true
+	mat.emission = accent
+	mat.emission_energy_multiplier = 0.55
+
+	if item_id == "gear_helmet" or item_id == "gear_pack":
+		var count := 1 if item_id == "gear_helmet" else 3
+		for i in range(count):
+			var off_x := (float(i) - float(count - 1) * 0.5) * 0.55
+			var dome := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.42
+			sm.height = 0.52
+			sm.is_hemisphere = true
+			sm.material = mat
+			dome.mesh = sm
+			dome.position = Vector3(off_x, 0.65, -absf(off_x) * 0.3)
+			_icon_prop_root.add_child(dome)
+			var brim := MeshInstance3D.new()
+			var bm := CylinderMesh.new()
+			bm.top_radius = 0.50
+			bm.bottom_radius = 0.52
+			bm.height = 0.08
+			bm.material = mat
+			brim.mesh = bm
+			brim.position = Vector3(off_x, 0.65, -absf(off_x) * 0.3)
+			_icon_prop_root.add_child(brim)
+	elif item_id == "gear_charm":
+		var coin := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.54
+		cm.bottom_radius = 0.54
+		cm.height = 0.16
+		cm.material = mat
+		coin.mesh = cm
+		coin.position = Vector3(0.0, 0.78, 0.0)
+		coin.rotation_degrees = Vector3(82.0, 24.0, 0.0)
+		_icon_prop_root.add_child(coin)
+	else:
+		var jar := MeshInstance3D.new()
+		var jm := CylinderMesh.new()
+		jm.top_radius = 0.38
+		jm.bottom_radius = 0.46
+		jm.height = 0.82
+		jm.material = mat
+		jar.mesh = jm
+		jar.position = Vector3(0.0, 0.75, 0.0)
+		_icon_prop_root.add_child(jar)
 
 
 func _on_close_pressed() -> void:
