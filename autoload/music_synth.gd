@@ -5,8 +5,8 @@ extends Node
 ##   workshop, factory, crystal, cyber, boss
 ## Automatically muffles volume slightly while paused and respects Master & Music volume.
 
-const SAMPLE_RATE := 22050
-const LOOP_SECONDS := 8.0
+const SAMPLE_RATE := 11025
+const LOOP_SECONDS := 4.0
 
 var _player: AudioStreamPlayer
 var _tracks: Dictionary = {}
@@ -19,8 +19,7 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.name = "WorkshopMusicPlayer"
 	add_child(_player)
-	_bake_all_tracks()
-	set_track("workshop")
+	call_deferred("set_track", "workshop")
 
 
 func _process(_delta: float) -> void:
@@ -60,9 +59,11 @@ func set_track_for_level(level_num: int) -> void:
 
 
 func set_track(track_name: String) -> void:
-	var target := track_name if _tracks.has(track_name) else "workshop"
+	var target := track_name if track_name in ["workshop", "factory", "crystal", "cyber", "boss"] else "workshop"
 	if target == _current_track and _player.playing:
 		return
+	if not _tracks.has(target):
+		_tracks[target] = _bake_track_by_name(target)
 	_current_track = target
 	_player.stream = _tracks[target]
 	update_volume()
@@ -80,42 +81,38 @@ func update_volume() -> void:
 		_player.volume_db = linear_to_db(clampf(eff, 0.001, 1.0))
 
 
-func _bake_all_tracks() -> void:
-	# 1. Sunlit Workshop: playful C-major/A-minor music-box & marimba
-	_tracks["workshop"] = _bake_loop(
-		[523.25, 659.25, 783.99, 659.25, 440.00, 523.25, 659.25, 587.33,
-		 349.23, 440.00, 523.25, 659.25, 392.00, 493.88, 587.33, 493.88],
-		[130.81, 130.81, 110.00, 110.00, 87.31, 87.31, 98.00, 98.00],
-		"bell"
-	)
-	# 2. Clockwork Foundry: punchy industrial bass + metallic syncopation
-	_tracks["factory"] = _bake_loop(
-		[293.66, 440.00, 349.23, 440.00, 329.63, 493.88, 392.00, 440.00,
-		 293.66, 587.33, 523.25, 440.00, 329.63, 392.00, 440.00, 349.23],
-		[110.00, 110.00, 123.47, 110.00, 98.00, 110.00, 82.41, 110.00],
-		"square"
-	)
-	# 3. Crystal / Abyss / Glacier: shimmering eerie glass harmonics
-	_tracks["crystal"] = _bake_loop(
-		[659.25, 783.99, 987.77, 783.99, 622.25, 783.99, 932.33, 783.99,
-		 587.33, 739.99, 880.00, 739.99, 523.25, 659.25, 783.99, 987.77],
-		[164.81, 164.81, 155.56, 155.56, 146.83, 146.83, 130.81, 146.83],
-		"glass"
-	)
-	# 4. Cyber Grid: driving neon synthwave pulse
-	_tracks["cyber"] = _bake_loop(
-		[440.00, 523.25, 659.25, 880.00, 783.99, 659.25, 523.25, 659.25,
-		 392.00, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88, 587.33],
-		[110.00, 110.00, 110.00, 110.00, 98.00, 98.00, 98.00, 123.47],
-		"saw"
-	)
-	# 5. Magma / Throne / Boss / Gauntlet: intense minor-key drive
-	_tracks["boss"] = _bake_loop(
-		[329.63, 392.00, 493.88, 466.16, 440.00, 392.00, 329.63, 392.00,
-		 329.63, 493.88, 587.33, 523.25, 493.88, 440.00, 392.00, 369.99],
-		[82.41, 82.41, 98.00, 82.41, 110.00, 98.00, 87.31, 82.41],
-		"boss"
-	)
+func _bake_track_by_name(track_name: String) -> AudioStreamWAV:
+	match track_name:
+		"factory":
+			return _bake_loop(
+				[293.66, 440.00, 349.23, 440.00, 329.63, 493.88, 392.00, 440.00],
+				[110.00, 123.47, 98.00, 110.00],
+				"square"
+			)
+		"crystal":
+			return _bake_loop(
+				[659.25, 783.99, 987.77, 783.99, 622.25, 783.99, 932.33, 783.99],
+				[164.81, 155.56, 146.83, 130.81],
+				"glass"
+			)
+		"cyber":
+			return _bake_loop(
+				[440.00, 523.25, 659.25, 880.00, 392.00, 493.88, 587.33, 783.99],
+				[110.00, 110.00, 98.00, 123.47],
+				"saw"
+			)
+		"boss":
+			return _bake_loop(
+				[329.63, 392.00, 493.88, 466.16, 440.00, 392.00, 329.63, 369.99],
+				[82.41, 98.00, 110.00, 82.41],
+				"boss"
+			)
+		_:
+			return _bake_loop(
+				[523.25, 659.25, 783.99, 659.25, 440.00, 523.25, 659.25, 587.33],
+				[130.81, 110.00, 87.31, 98.00],
+				"bell"
+			)
 
 
 func _bake_loop(melody: Array, bass: Array, voice: String) -> AudioStreamWAV:
