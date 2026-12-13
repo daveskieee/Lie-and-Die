@@ -974,6 +974,7 @@ func _physics_process(delta: float) -> void:
 			if _beacon_light != null:
 				_beacon_light.light_energy = 2.4
 			GameManager.play_sfx("jump", 0.08, 0.9)
+			GameManager.vibrate(14)
 			jumped.emit(global_position)
 		elif _can_double_jump:
 			velocity.y = DOUBLE_JUMP_VELOCITY * jump_scale * grav_sign
@@ -987,6 +988,7 @@ func _physics_process(delta: float) -> void:
 			if _beacon_light != null:
 				_beacon_light.light_energy = 2.8
 			GameManager.play_sfx("double_jump", 0.06, 0.95)
+			GameManager.vibrate(20)
 			jumped.emit(global_position)
 
 	# Variable jump height on release
@@ -1172,6 +1174,7 @@ func die(cause: String = "") -> void:
 		_beacon_light.light_energy = 3.0
 
 	GameManager.play_sfx("death", 0.08, 1.0)
+	GameManager.vibrate(48)
 	GameManager.request_camera_shake(0.45, 0.22)
 	GameManager.register_death(cause)
 	died.emit()

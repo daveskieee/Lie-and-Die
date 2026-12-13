@@ -3,10 +3,14 @@ extends Control
 signal closed
 
 const ParchmentTheme := preload("res://ui/parchment_theme.gd")
+const PlayerScene := preload("res://player/Player.tscn")
 
 var _active_tab: int = 0
 var _filter_mode: int = 0 # 0=All, 1=Unowned, 2=Owned
 var _preview_cache: Dictionary = {}
+var _preview_turntable: Node3D
+var _preview_player: Player
+var _preview_loadout_lbl: Label
 
 @onready var panel: PanelContainer = $Center/ShopPanel
 @onready var title_label: Label = $Center/ShopPanel/Margin/VBox/HeaderRow/Title
@@ -45,7 +49,119 @@ func _ready() -> void:
 	GameManager.coins_changed.connect(func(_c): refresh())
 	GameManager.cosmetics_changed.connect(refresh)
 	GameManager.helmet_changed.connect(func(_a, _s): refresh())
+	_build_3d_dressing_room()
 	refresh()
+
+
+func _process(delta: float) -> void:
+	if visible and _preview_turntable != null:
+		_preview_turntable.rotate_y(0.75 * delta)
+
+
+func _build_3d_dressing_room() -> void:
+	var scroll := grid.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var vbox := scroll.get_parent() as VBoxContainer
+	if vbox == null or vbox.get_node_or_null("ShopBodyRow") != null:
+		return
+
+	var scroll_idx := scroll.get_index()
+	var body_row := HBoxContainer.new()
+	body_row.name = "ShopBodyRow"
+	body_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_row.add_theme_constant_override("separation", 14)
+
+	# Left column: Live 3D Dressing Room turntable + Test Burst button
+	var left_col := VBoxContainer.new()
+	left_col.custom_minimum_size = Vector2(240, 0)
+	left_col.add_theme_constant_override("separation", 8)
+	body_row.add_child(left_col)
+
+	var vp_frame := PanelContainer.new()
+	vp_frame.add_theme_stylebox_override("panel", ParchmentTheme.make_parchment_panel(Color(0.05, 0.06, 0.10, 0.98), ParchmentTheme.WAX_GOLD, 8, 2))
+	left_col.add_child(vp_frame)
+
+	var vpc := SubViewportContainer.new()
+	vpc.custom_minimum_size = Vector2(232, 290)
+	vpc.stretch = true
+	vp_frame.add_child(vpc)
+
+	var svp := SubViewport.new()
+	svp.own_world_3d = true
+	svp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	svp.size = Vector2i(232, 290)
+	vpc.add_child(svp)
+
+	var env_node := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.06, 0.08, 0.14)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.45, 0.55, 0.72)
+	env.ambient_light_energy = 0.75
+	env_node.environment = env
+	svp.add_child(env_node)
+
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-32.0, 28.0, 0.0)
+	key.light_energy = 1.45
+	svp.add_child(key)
+
+	var cam := Camera3D.new()
+	cam.fov = 38.0
+	cam.position = Vector3(0.0, 1.25, 3.65)
+	cam.rotation_degrees.x = -8.0
+	svp.add_child(cam)
+
+	_preview_turntable = Node3D.new()
+	svp.add_child(_preview_turntable)
+
+	var ped := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.92
+	pm.bottom_radius = 1.05
+	pm.height = 0.24
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.18, 0.20, 0.28)
+	pmat.metallic = 0.65
+	pmat.roughness = 0.3
+	pm.material = pmat
+	ped.mesh = pm
+	ped.position = Vector3(0.0, -0.12, 0.0)
+	_preview_turntable.add_child(ped)
+
+	_preview_player = PlayerScene.instantiate() as Player
+	_preview_player.set_physics_process(false)
+	_preview_player.position = Vector3(0.0, 0.0, 0.0)
+	_preview_turntable.add_child(_preview_player)
+
+	var test_burst_btn := Button.new()
+	test_burst_btn.custom_minimum_size = Vector2(0, 36)
+	test_burst_btn.text = "TEST DEATH BURST"
+	ParchmentTheme.style_parchment_button(test_burst_btn, ParchmentTheme.PARCHMENT_CARD, ParchmentTheme.ACCENT_CYAN)
+	test_burst_btn.pressed.connect(_on_test_burst_pressed)
+	left_col.add_child(test_burst_btn)
+
+	_preview_loadout_lbl = Label.new()
+	_preview_loadout_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview_loadout_lbl.add_theme_font_size_override("font_size", 12)
+	_preview_loadout_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94, 0.92))
+	left_col.add_child(_preview_loadout_lbl)
+
+	# Reparent Scroll into the right side of ShopBodyRow
+	vbox.remove_child(scroll)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_row.add_child(scroll)
+	vbox.add_child(body_row)
+	vbox.move_child(body_row, scroll_idx)
+
+
+func _on_test_burst_pressed() -> void:
+	if _preview_player != null and _preview_player._gpu_death_burst != null:
+		_preview_player._gpu_death_burst.restart()
+		_preview_player._gpu_death_burst.emitting = true
+		GameManager.play_sfx("death", 0.08, 0.75)
 
 
 func open_shop() -> void:
@@ -292,6 +408,14 @@ func refresh() -> void:
 		+ GameManager.owned_bursts.size()
 	)
 	loadout_label.text = "COLLECTION: %d / %d  |  SLOTS: 5 ACTIVE" % [total_owned, total_cosmetics]
+	if _preview_loadout_lbl != null:
+		_preview_loadout_lbl.text = "LIVE 3D PREVIEW\n• Skin: %s\n• Hat: %s\n• Back: %s\n• Trail: %s\n• Burst: %s" % [
+			GameManager.equipped_skin.replace("trix_", "").capitalize(),
+			GameManager.equipped_hat.replace("hat_", "").capitalize(),
+			GameManager.equipped_back.replace("back_", "").capitalize(),
+			GameManager.equipped_trail.replace("trail_", "").capitalize(),
+			GameManager.equipped_burst.replace("burst_", "").capitalize()
+		]
 
 	for c in grid.get_children():
 		c.queue_free()

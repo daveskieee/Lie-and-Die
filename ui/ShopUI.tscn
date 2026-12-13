@@ -31,7 +31,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="ShopPanel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(880, 650)
+custom_minimum_size = Vector2(1060, 660)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Center/ShopPanel"]

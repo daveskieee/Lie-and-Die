@@ -9,6 +9,9 @@ const RealCoinScene := preload("res://traps/real_coin.tscn")
 const RealPrizeBlockScene := preload("res://traps/real_prize_block.tscn")
 const CoinTrailTrapScene := preload("res://traps/coin_trail_trap.tscn")
 const SecretStashScript := preload("res://traps/secret_stash.gd")
+const TaxCoinScript := preload("res://traps/tax_collector_coin.gd")
+const RunawayCpScript := preload("res://traps/runaway_checkpoint.gd")
+const GhostRecorderScript := preload("res://player/ghost_recorder.gd")
 
 @export var level_number: int = 1
 @export var fall_limit_y: float = -10.0
@@ -26,6 +29,9 @@ var _parallax_clouds: Array[Dictionary] = []
 var _parallax_root: Node3D
 var _parallax_base_y: float = 0.0
 var _bait_fired_this_stage: bool = false
+var _ghost_recorder: Node3D
+var _chalk_marks_root: Node3D
+var _chalk_count: int = 0
 
 const NOTE_POSITIONS: Dictionary = {
 	1: Vector3(14.5, 1.4, 0.0),
@@ -277,9 +283,18 @@ func _ready() -> void:
 
 	if player != null:
 		player.respawned.connect(_on_player_respawned)
+		player.died.connect(_on_player_died_juice)
 		if camera != null:
 			camera.set_target(player)
 			player.gravity_changed.connect(camera.set_gravity_tilt)
+		_ghost_recorder = Node3D.new()
+		_ghost_recorder.name = "GhostRecorder"
+		_ghost_recorder.set_script(GhostRecorderScript)
+		add_child(_ghost_recorder)
+		_ghost_recorder.call("setup", level_number, player)
+		_chalk_marks_root = Node3D.new()
+		_chalk_marks_root.name = "ChalkDeathMarks"
+		add_child(_chalk_marks_root)
 
 	if hud != null:
 		hud.setup_level(level_number)
@@ -402,6 +417,41 @@ func _process(delta: float) -> void:
 		# Gentle vertical parallax tracking so high climbs & deep drops always show rich horizon depth!
 		var target_py := _parallax_base_y + (camera.global_position.y - 3.2) * 0.42
 		_parallax_root.position.y = lerpf(_parallax_root.position.y, target_py, minf(1.0, 6.0 * delta))
+
+
+func _on_player_died_juice() -> void:
+	if player == null or _chalk_marks_root == null:
+		return
+	# Leave a cheeky glowing chalk 'X' mark at the exact spot Trix died (up to 25 per stage attempt!)
+	if _chalk_count < 25:
+		_chalk_count += 1
+		var mark := Node3D.new()
+		mark.position = Vector3(player.global_position.x, player.global_position.y + 0.65, 0.28)
+		var cmat := StandardMaterial3D.new()
+		cmat.albedo_color = Color(1.0, 0.96, 0.88, 0.85)
+		cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cmat.emission_enabled = true
+		cmat.emission = Color(1.0, 0.32, 0.36)
+		cmat.emission_energy_multiplier = 0.9
+		for ang in [45.0, -45.0]:
+			var bar := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.52, 0.09, 0.04)
+			bm.material = cmat
+			bar.mesh = bm
+			bar.rotation_degrees.z = ang
+			mark.add_child(bar)
+		_chalk_marks_root.add_child(mark)
+
+	# Gauntlet mode life check
+	if GameManager.gauntlet_mode:
+		GameManager.gauntlet_lives = maxi(0, GameManager.gauntlet_lives - 1)
+		if GameManager.gauntlet_lives <= 0:
+			GameManager.trap_mutated.emit("gauntlet_over", "GAUNTLET OVER! STREAK: %d (BEST: %d)" % [GameManager.gauntlet_streak, GameManager.best_gauntlet_streak])
+			get_tree().create_timer(1.2).timeout.connect(func():
+				if is_inside_tree():
+					GameManager.go_to_main_menu()
+			)
 
 
 func _on_player_respawned() -> void:
@@ -953,6 +1003,15 @@ func _spawn_secret_stash() -> void:
 	# Tucked behind/above the starting ledge as a classic curiosity-rewarding false wall!
 	stash.position = Vector3(spawn_x - 3.6, spawn_y + 1.8, 0.0)
 	add_child(stash)
+
+	# Viral Rage-Bait Cameos: Tax Collector Mega-Coin on even stages (2,4,6,8)
+	var traps_root := get_node_or_null("Traps")
+	if traps_root != null and level_number in [2, 4, 6, 8]:
+		var tax := Area3D.new()
+		tax.name = "TaxCollectorMegaCoin"
+		tax.set_script(TaxCoinScript)
+		tax.position = Vector3(spawn_x + 7.5, spawn_y + 2.4, 0.0)
+		traps_root.add_child(tax)
 
 
 func _collect_solid_floor_aabbs() -> Array[AABB]:

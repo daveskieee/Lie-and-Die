@@ -32,6 +32,7 @@ const FPS_OPTIONS := [30, 60, 120]
 @onready var touch_editor: Control = $TouchLayoutEditor
 var _music_slider: HSlider
 var _music_val: Label
+var _haptics_btn: Button
 
 
 func _ready() -> void:
@@ -55,6 +56,14 @@ func _ready() -> void:
 	voice_button.pressed.connect(_on_voice_toggled)
 	customize_touch_btn.pressed.connect(_on_customize_touch_pressed)
 	close_button.pressed.connect(_on_close_pressed)
+
+	var action_row := fullscreen_button.get_parent() as HBoxContainer
+	if action_row != null and action_row.get_node_or_null("HapticsToggle") == null:
+		_haptics_btn = Button.new()
+		_haptics_btn.name = "HapticsToggle"
+		ParchmentTheme.style_parchment_button(_haptics_btn)
+		_haptics_btn.pressed.connect(_on_haptics_toggled)
+		action_row.add_child(_haptics_btn)
 
 	var vbox := master_slider.get_parent().get_parent() as VBoxContainer
 	if vbox != null and vbox.get_node_or_null("MusicRow") == null:
@@ -114,6 +123,16 @@ func _update_labels() -> void:
 	sfx_val.text = "%d%%" % int(round(sfx_slider.value))
 	fullscreen_button.text = "Fullscreen: ON" if GameManager.fullscreen else "Fullscreen: OFF"
 	voice_button.text = "Voice Taunts: ON" if GameManager.voice_taunts_enabled else "Voice Taunts: OFF"
+	if _haptics_btn != null:
+		_haptics_btn.text = "Haptics: ON" if GameManager.haptics_enabled else "Haptics: OFF"
+
+
+func _on_haptics_toggled() -> void:
+	GameManager.haptics_enabled = not GameManager.haptics_enabled
+	GameManager.save_progress()
+	if GameManager.haptics_enabled:
+		GameManager.vibrate(30)
+	_update_labels()
 
 
 func _on_music_changed(_val: float) -> void:

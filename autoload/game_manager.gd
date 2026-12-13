@@ -325,6 +325,14 @@ var turbo_clears: Dictionary = {} # int -> bool
 var deaths_by_trap: Dictionary = {} # String -> int
 var found_secrets: Array[String] = []
 var turbo_challenge_enabled: bool = false
+var daily_mode: bool = false
+var daily_seed_code: int = 0
+var daily_best_date: String = ""
+var daily_best_time: float = -1.0
+var gauntlet_mode: bool = false
+var gauntlet_streak: int = 0
+var gauntlet_lives: int = 3
+var best_gauntlet_streak: int = 0
 var current_run_time: float = 0.0
 var last_clear_time: float = 0.0
 var last_clear_medal: String = ""
@@ -365,6 +373,7 @@ var music_volume: float = 0.45
 var sfx_volume: float = 0.85
 var fullscreen: bool = false
 var voice_taunts_enabled: bool = true
+var haptics_enabled: bool = true
 
 var _tts_voice_id: String = ""
 var _last_quip_speak_msec: int = 0
@@ -778,6 +787,8 @@ func start_level(level_num: int) -> void:
 	_last_trap_threat = "hazard"
 	_last_trap_threat_msec = 0
 	Engine.time_scale = 1.22 if turbo_challenge_enabled else 1.0
+	if _music != null and _music.has_method("set_track_for_level"):
+		_music.call("set_track_for_level", current_level)
 	deaths_changed.emit(level_deaths, total_deaths)
 	helmet_changed.emit(helmet_active_this_run, safety_helmets)
 	var info := get_level_info(current_level)
@@ -785,8 +796,60 @@ func start_level(level_num: int) -> void:
 	get_tree().change_scene_to_file(info["path"])
 
 
+func get_today_date_key() -> String:
+	var d := Time.get_date_dict_from_system()
+	return "%04d-%02d-%02d" % [int(d["year"]), int(d["month"]), int(d["day"])]
+
+
+func start_daily_challenge() -> void:
+	daily_mode = true
+	gauntlet_mode = false
+	var d := Time.get_date_dict_from_system()
+	daily_seed_code = int(d["year"]) * 10000 + int(d["month"]) * 100 + int(d["day"])
+	var stage_num := 11 + (daily_seed_code % 90)
+	start_level(stage_num)
+
+
+func start_gauntlet() -> void:
+	daily_mode = false
+	gauntlet_mode = true
+	gauntlet_streak = 0
+	gauntlet_lives = 3
+	var stage_num := 11 + (randi() % 90)
+	start_level(stage_num)
+
+
+func advance_gauntlet() -> void:
+	gauntlet_streak += 1
+	if gauntlet_streak > best_gauntlet_streak:
+		best_gauntlet_streak = gauntlet_streak
+	save_progress()
+	var stage_num := 11 + (randi() % 90)
+	start_level(stage_num)
+
+
+func vibrate(duration_ms: int = 25) -> void:
+	if not haptics_enabled:
+		return
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(duration_ms)
+
+
+func spend_coins_penalty(amount: int) -> int:
+	var taken := mini(coins, maxi(0, amount))
+	if taken > 0:
+		coins -= taken
+		mark_save_dirty()
+		coins_changed.emit(coins)
+	return taken
+
+
 func go_to_main_menu() -> void:
+	daily_mode = false
+	gauntlet_mode = false
 	Engine.time_scale = 1.0
+	if _music != null and _music.has_method("set_track"):
+		_music.call("set_track", "workshop")
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://ui/MainMenu.tscn")
 
@@ -1130,8 +1193,13 @@ func complete_current_level() -> void:
 	top_times_per_level[current_level] = top_list
 	last_clear_medal = get_medal_for_time(current_level, last_clear_time)
 
-	# Stage clear coin reward (+15 base, +10 flawless, +50% Turbo Chaos, +50% Coin Magnet Charm)
-	var reward := 15 + (10 if level_deaths == 0 else 0)
+	# Stage clear coin reward (+15 base, +10 flawless, +25 Gauntlet/Daily bonus, +50% Turbo, +50% Coin Charm)
+	var reward := 15 + (10 if level_deaths == 0 else 0) + (25 if (gauntlet_mode or daily_mode) else 0)
+	if daily_mode:
+		var today := get_today_date_key()
+		if daily_best_date != today or daily_best_time < 0.0 or last_clear_time < daily_best_time:
+			daily_best_date = today
+			daily_best_time = last_clear_time
 	if turbo_challenge_enabled:
 		turbo_clears[current_level] = true
 		reward = int(round(float(reward) * 1.5))
@@ -1343,6 +1411,10 @@ func save_progress() -> void:
 	cfg.set_value("settings", "sfx_volume", sfx_volume)
 	cfg.set_value("settings", "fullscreen", fullscreen)
 	cfg.set_value("settings", "voice_taunts_enabled", voice_taunts_enabled)
+	cfg.set_value("settings", "haptics_enabled", haptics_enabled)
+	cfg.set_value("modes", "best_gauntlet_streak", best_gauntlet_streak)
+	cfg.set_value("modes", "daily_best_date", daily_best_date)
+	cfg.set_value("modes", "daily_best_time", daily_best_time)
 	cfg.set_value("touch_controls", "scale", touch_scale)
 	cfg.set_value("touch_controls", "opacity", touch_opacity)
 	for key in DEFAULT_TOUCH_OFFSETS.keys():
@@ -1461,6 +1533,10 @@ func load_progress() -> void:
 	sfx_volume = clampf(float(cfg.get_value("settings", "sfx_volume", 0.85)), 0.0, 1.0)
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	voice_taunts_enabled = bool(cfg.get_value("settings", "voice_taunts_enabled", true))
+	haptics_enabled = bool(cfg.get_value("settings", "haptics_enabled", true))
+	best_gauntlet_streak = maxi(0, int(cfg.get_value("modes", "best_gauntlet_streak", 0)))
+	daily_best_date = str(cfg.get_value("modes", "daily_best_date", ""))
+	daily_best_time = float(cfg.get_value("modes", "daily_best_time", -1.0))
 
 	touch_scale = clampf(float(cfg.get_value("touch_controls", "scale", 1.0)), 0.7, 1.5)
 	touch_opacity = clampf(float(cfg.get_value("touch_controls", "opacity", 0.88)), 0.3, 1.0)

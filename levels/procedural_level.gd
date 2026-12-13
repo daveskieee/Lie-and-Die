@@ -7,6 +7,10 @@ extends LevelBase
 const StageBlueprints := preload("res://levels/stage_blueprints.gd")
 
 const SCENE_COIN_TRAIL := preload("res://traps/coin_trail_trap.tscn")
+const SCRIPT_TAX_COIN := preload("res://traps/tax_collector_coin.gd")
+const SCRIPT_RUNAWAY_CP := preload("res://traps/runaway_checkpoint.gd")
+const SCRIPT_LASER_CRUSHER := preload("res://traps/laser_crusher.gd")
+const SCRIPT_LIAR_SEESAW := preload("res://traps/liar_seesaw.gd")
 const SCENE_SHY_BRIDGE := preload("res://traps/shy_bridge.tscn")
 const SCENE_COPYCAT := preload("res://traps/copycat_block.tscn")
 const SCENE_ELASTIC := preload("res://traps/elastic_gap.tscn")
@@ -1050,7 +1054,7 @@ func _spawn_gap_bridge(traps: Node3D, cur_x: float, cur_y: float, next_y: float,
 
 
 func _spawn_on_plat_hazard(traps: Node3D, x: float, y: float, seed_idx: int, rng: RandomNumberGenerator, gentle_laser: bool = false) -> void:
-	match seed_idx % 6:
+	match seed_idx % 9:
 		0:
 			var lg := SCENE_LASER_GATE.instantiate()
 			lg.position = Vector3(x, y, 0.0)
@@ -1082,6 +1086,24 @@ func _spawn_on_plat_hazard(traps: Node3D, x: float, y: float, seed_idx: int, rng
 			fcp.trap_mode = rng.randi() % 2
 			fcp.position = Vector3(x, y, 0.0)
 			traps.add_child(fcp)
+		5:
+			var lc := Node3D.new()
+			lc.name = "LaserCrusher_%d" % int(x)
+			lc.set_script(SCRIPT_LASER_CRUSHER)
+			lc.position = Vector3(x, y + 6.0, 0.0)
+			traps.add_child(lc)
+		6:
+			var tax := Area3D.new()
+			tax.name = "TaxCoin_%d" % int(x)
+			tax.set_script(SCRIPT_TAX_COIN)
+			tax.position = Vector3(x, y + 2.2, 0.0)
+			traps.add_child(tax)
+		7:
+			var rcp := Node3D.new()
+			rcp.name = "RunawayCP_%d" % int(x)
+			rcp.set_script(SCRIPT_RUNAWAY_CP)
+			rcp.position = Vector3(x, y, 0.0)
+			traps.add_child(rcp)
 		_:
 			var cc := SCENE_COPYCAT.instantiate()
 			cc.position = Vector3(x, y + 3.5, 0.0)

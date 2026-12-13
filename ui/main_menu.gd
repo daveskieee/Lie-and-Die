@@ -81,7 +81,37 @@ func _ready() -> void:
 	GameManager.coins_changed.connect(func(_c): _refresh_ui())
 
 	level_overlay.visible = false
+	_add_special_mode_buttons()
 	_refresh_ui()
+
+
+var _daily_btn: Button
+var _gauntlet_btn: Button
+
+
+func _add_special_mode_buttons() -> void:
+	var btn_parent := play_button.get_parent()
+	if btn_parent == null or btn_parent.get_node_or_null("ModesRow") != null:
+		return
+	var row := HBoxContainer.new()
+	row.name = "ModesRow"
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	_daily_btn = Button.new()
+	_daily_btn.custom_minimum_size = Vector2(215, 42)
+	ParchmentTheme.style_parchment_button(_daily_btn, Color(0.14, 0.10, 0.22, 0.96), ParchmentTheme.ACCENT_CYAN)
+	_daily_btn.pressed.connect(func(): GameManager.start_daily_challenge())
+	row.add_child(_daily_btn)
+
+	_gauntlet_btn = Button.new()
+	_gauntlet_btn.custom_minimum_size = Vector2(215, 42)
+	ParchmentTheme.style_parchment_button(_gauntlet_btn, Color(0.22, 0.08, 0.10, 0.96), ParchmentTheme.WAX_RED)
+	_gauntlet_btn.pressed.connect(func(): GameManager.start_gauntlet())
+	row.add_child(_gauntlet_btn)
+
+	btn_parent.add_child(row)
+	btn_parent.move_child(row, play_button.get_index() + 1)
 
 
 func _refresh_ui() -> void:
@@ -96,6 +126,14 @@ func _refresh_ui() -> void:
 	stats_label.text = "TIER: %s   //   COINS: %d   //   STAGES: %d/100   //   DEATHS: %d" % [
 		tier, GameManager.coins, GameManager.unlocked_level, GameManager.total_deaths
 	]
+	if _daily_btn != null:
+		var today := GameManager.get_today_date_key()
+		if GameManager.daily_best_date == today and GameManager.daily_best_time >= 0.0:
+			_daily_btn.text = "DAILY SEED (%s)" % GameManager.format_time(GameManager.daily_best_time)
+		else:
+			_daily_btn.text = "DAILY SEED CHALLENGE"
+	if _gauntlet_btn != null:
+		_gauntlet_btn.text = "GAUNTLET (BEST: %d)" % GameManager.best_gauntlet_streak
 
 	_populate_world_tabs()
 	_populate_world_grid()

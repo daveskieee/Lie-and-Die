@@ -15,6 +15,8 @@ var _using_gamepad: bool = false
 var _skip_troll_step: int = 0
 var _skip_troll_btn: Button
 var _bait_fired_this_stage: bool = false
+var split_label: Label
+var _death_flash: ColorRect
 
 @onready var top_bar: PanelContainer = $TopBar
 @onready var level_label: Label = $TopBar/Margin/HBox/LevelLabel
@@ -93,6 +95,22 @@ func _ready() -> void:
 	GameManager.trap_mutated.connect(_on_trap_mutated)
 
 	_add_troll_skip_button()
+	var top_hbox := timer_label.get_parent() as HBoxContainer
+	if top_hbox != null and top_hbox.get_node_or_null("SplitLabel") == null:
+		split_label = Label.new()
+		split_label.name = "SplitLabel"
+		split_label.add_theme_font_size_override("font_size", 15)
+		split_label.text = ""
+		split_label.visible = false
+		top_hbox.add_child(split_label)
+		top_hbox.move_child(split_label, timer_label.get_index() + 1)
+
+	_death_flash = ColorRect.new()
+	_death_flash.name = "DeathFlash"
+	_death_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_death_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_death_flash.color = Color(0.95, 0.10, 0.16, 0.0)
+	add_child(_death_flash)
 	setup_level(GameManager.current_level)
 	_on_helmet_changed(GameManager.helmet_active_this_run, GameManager.safety_helmets)
 
@@ -159,6 +177,15 @@ func _process(delta: float) -> void:
 					FakeUIBait.fire_random_bait(_current_level_num * 13)
 	if timer_label != null:
 		timer_label.text = GameManager.format_time(GameManager.current_run_time)
+	if split_label != null:
+		var pb := GameManager.get_best_time(_current_level_num)
+		if pb > 0.0 and _timer_started:
+			var diff := GameManager.current_run_time - pb
+			split_label.visible = true
+			split_label.text = ("%+.2fs" % diff)
+			split_label.add_theme_color_override("font_color", Color(0.28, 1.0, 0.56) if diff <= 0.0 else Color(1.0, 0.34, 0.38))
+		else:
+			split_label.visible = false
 
 
 func _on_helmet_changed(active: bool, _stock: int) -> void:
@@ -196,9 +223,23 @@ func setup_level(level_num: int) -> void:
 	if _skip_troll_btn != null:
 		_skip_troll_btn.text = FakeUIBait.SKIP_TROLL_STEPS[0]
 	var info := GameManager.get_level_info(level_num)
-	level_label.text = "%s %s — %s" % [info["code"], info["name"], info["theme"]]
+	if GameManager.gauntlet_mode:
+		level_label.text = "GAUNTLET #%d  [LIVES: %d]  —  %s" % [GameManager.gauntlet_streak + 1, GameManager.gauntlet_lives, info["name"]]
+	elif GameManager.daily_mode:
+		level_label.text = "DAILY SEED %s  —  %s" % [GameManager.get_today_date_key(), info["name"]]
+	else:
+		level_label.text = "%s %s — %s" % [info["code"], info["name"], info["theme"]]
 	if timer_label != null:
 		timer_label.text = GameManager.format_time(GameManager.current_run_time)
+	if split_label != null:
+		var pb := GameManager.get_best_time(_current_level_num)
+		if pb > 0.0 and _timer_started:
+			var diff := GameManager.current_run_time - pb
+			split_label.visible = true
+			split_label.text = ("%+.2fs" % diff)
+			split_label.add_theme_color_override("font_color", Color(0.28, 1.0, 0.56) if diff <= 0.0 else Color(1.0, 0.34, 0.38))
+		else:
+			split_label.visible = false
 	_refresh_death_labels()
 
 
@@ -300,7 +341,11 @@ func _on_menu_pressed() -> void:
 
 func _on_next_level_pressed() -> void:
 	get_tree().paused = false
-	if _current_level_num < GameManager.TOTAL_LEVELS:
+	if GameManager.gauntlet_mode:
+		GameManager.advance_gauntlet()
+	elif GameManager.daily_mode:
+		GameManager.go_to_main_menu()
+	elif _current_level_num < GameManager.TOTAL_LEVELS:
 		GameManager.start_level(_current_level_num + 1)
 	else:
 		GameManager.go_to_main_menu()
@@ -341,6 +386,10 @@ func _on_trap_mutated(_trap_type: String, quip: String) -> void:
 
 
 func _on_player_died(taunt: String) -> void:
+	if _death_flash != null:
+		_death_flash.color.a = 0.32
+		var ftw := create_tween()
+		ftw.tween_property(_death_flash, "color:a", 0.0, 0.24)
 	taunt_label.text = taunt
 	taunt_panel.visible = true
 	taunt_panel.modulate = Color(1, 1, 1, 1)
