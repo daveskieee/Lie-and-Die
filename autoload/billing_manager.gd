@@ -23,8 +23,8 @@ var pc_checkout_urls: Dictionary = {
 }
 var receipt_verify_url: String = "" # e.g. "https://your-api.example.com/verify-receipt"
 
-## Sandbox Test Mode: enabled by default in Editor / Debug builds when no live store is active.
-var sandbox_mode: bool = true
+## Sandbox Test Mode: disabled while Top-Up is set to COMING SOON.
+var sandbox_mode: bool = false
 
 const PRODUCT_CATALOG: Array[Dictionary] = [
 	{

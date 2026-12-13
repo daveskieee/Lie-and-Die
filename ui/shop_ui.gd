@@ -458,7 +458,7 @@ func refresh() -> void:
 	var filters := [all_filter, unowned_filter, owned_filter]
 	var show_filters := _active_tab < 5
 	if _receipt_row != null:
-		_receipt_row.visible = (_active_tab == 6)
+		_receipt_row.visible = false
 	for fi in range(filters.size()):
 		filters[fi].visible = show_filters
 		if fi == _filter_mode:
@@ -571,26 +571,20 @@ func refresh() -> void:
 			false, false, func(): GameManager.buy_architect_tip()
 		)
 	else:
-		# Top-Up (Google Play Billing / PC Web Checkout / Sandbox) Tab
+		# Top-Up (PHP ₱) Tab — Disabled for now (COMING SOON)
+		loadout_label.text = "TOP-UP COMING SOON  |  Earn Workshop Coins by clearing stages, finding secret stashes & unlocking achievements!"
+		loadout_label.add_theme_color_override("font_color", ParchmentTheme.WAX_GOLD)
 		var bm := _get_billing()
-		var status_msg := _topup_status_text if not _topup_status_text.is_empty() else (
-			"%s  |  Cosmetics & gear only — rankings stay 100%% skill-based." % (str(bm.call("get_store_status_label")) if bm != null else "Store Unavailable")
-		)
-		loadout_label.text = status_msg
-		loadout_label.add_theme_color_override("font_color", _topup_status_col)
 		var prods: Array = bm.call("get_products") if bm != null else []
 		for prod in prods:
 			var pid := str(prod["product_id"])
-			var disp_price := str(prod["display_price"])
 			_add_item_card(
 				"topup", pid, "%s (%d COINS)" % [str(prod["name"]), int(prod["coins"])],
-				str(prod["desc"]), int(prod["coins"]), str(prod["tier"]),
+				"%s  (%s — Coming Soon!)" % [str(prod["desc"]), str(prod["display_price"])],
+				int(prod["coins"]), "COMING SOON",
 				prod["color"], false, false,
-				func():
-					var b := _get_billing()
-					if b != null:
-						b.call("purchase_product", pid),
-				disp_price
+				Callable(),
+				"COMING SOON"
 			)
 
 	if visible and not _bake_queue.is_empty() and not _baking:
@@ -696,6 +690,10 @@ func _add_item_card(
 		btn.text = "ACHIEVEMENT ONLY"
 		btn.disabled = true
 		ParchmentTheme.style_parchment_button(btn, Color(0.12, 0.10, 0.16, 0.85), Color(0.45, 0.35, 0.55, 0.8))
+	elif custom_price_label == "COMING SOON":
+		btn.text = "COMING SOON"
+		btn.disabled = true
+		ParchmentTheme.style_parchment_button(btn, Color(0.12, 0.11, 0.16, 0.85), Color(0.55, 0.48, 0.30, 0.8))
 	elif not custom_price_label.is_empty():
 		btn.text = "TOP-UP (%s)" % custom_price_label
 		ParchmentTheme.style_wax_button(btn)
